@@ -29,6 +29,7 @@ import { ANALYTICS_EVENT, trackEvent } from './services/analytics.js';
 import { setAnalyticsAudience } from './services/analyticsAudience.js';
 import { initializeGa4 } from './services/ga4.js';
 import { localeUrl, rememberAuthLocale, resolveLocale } from './services/locale.js';
+import { localizeExampleQuestion } from './services/exampleQuestion.js';
 import { applySeoMetadata } from './services/seo.js';
 import { buildShareUrl, normalizeSharedPostId, rememberSharedPostForAuth } from './services/share.js';
 import { supabase } from './services/supabaseClient.js';
@@ -1682,8 +1683,9 @@ function localizeCategories(source, locale) {
 
 /** 정의: 영어권 사용자는 원본 피드 데이터는 바꾸지 않고, 한국어 샘플 문구의 영어 표시 사본만 본다. */
 function localizeCard(card, locale) {
-  if (locale !== 'en') return card;
-  return { ...card, question: translateKorean(card.question), subtext: translateKorean(card.subtext), timestamp: translateKorean(card.timestamp), comments: (card.comments ?? []).map((comment) => ({ ...comment, body: translateKorean(comment.body), createdAt: translateKorean(comment.createdAt), replies: (comment.replies ?? []).map((reply) => ({ ...reply, body: translateKorean(reply.body), createdAt: translateKorean(reply.createdAt) })) })) };
+  const question = localizeExampleQuestion(card.question, locale);
+  if (locale !== 'en') return question === card.question ? card : { ...card, question };
+  return { ...card, question: translateKorean(question), subtext: translateKorean(card.subtext), timestamp: translateKorean(card.timestamp), comments: (card.comments ?? []).map((comment) => ({ ...comment, body: translateKorean(comment.body), createdAt: translateKorean(comment.createdAt), replies: (comment.replies ?? []).map((reply) => ({ ...reply, body: translateKorean(reply.body), createdAt: translateKorean(reply.createdAt) })) })) };
 }
 
 const EN_COPY = {

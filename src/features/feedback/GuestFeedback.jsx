@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { localizeExampleQuestion } from '../../services/exampleQuestion.js';
 import { externalRequest } from './feedbackClient.js';
 import { entryUrl, invitationLocale } from './entryIntent.js';
 
@@ -127,7 +128,7 @@ export default function GuestFeedback() {
 
       {url && photo && !loading && !done && (
         <>
-          <h2>{photo.question}</h2>
+          <h2 lang={locale}>{localizeExampleQuestion(photo.question, locale)}</h2>
           <img src={url} alt={ko ? '작성자가 초대한 사진' : 'Photo shared by its author'}
             style={{ display: 'block', width: '100%', maxHeight: 'min(46svh, 380px)', objectFit: 'contain' }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 8 }}>
