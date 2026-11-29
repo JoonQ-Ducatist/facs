@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import MothMark from '../../components/brand/MothMark.jsx';
 import RatingDemoCard from './RatingDemoCard.jsx';
 import ParticipationFeedback from '../feed/ParticipationFeedback.jsx';
 import googleLogoUrl from '../../assets/google-g-logo.svg';
-import { selectAuthFeaturedPosts } from './authFeaturedPosts.js';
+import loginOutfit from '../../assets/auth-entry-outfit.webp';
 import { EMAIL_OTP_LENGTH, isCompleteEmailOtp, sanitizeEmailOtp } from './emailOtp.js';
 import LocalQaAccountSwitcher from '../../components/ui/LocalQaAccountSwitcher.jsx';
 import { clearPendingEmailAuth, readPendingEmailAuth, savePendingEmailAuth } from './pendingEmailAuth.js';
 
-export default function AuthEntryView({ cards, locale = 'ko', entryIntent, autoOpenDemo = true, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
-  const featuredCards = useMemo(() => selectAuthFeaturedPosts(cards), [cards]);
-  const [activeIndex, setActiveIndex] = useState(0);
+export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo = true, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
   const [pendingEmailAuth] = useState(readPendingEmailAuth);
   const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
   const continueToRating = useRef(false);
@@ -92,21 +90,12 @@ export default function AuthEntryView({ cards, locale = 'ko', entryIntent, autoO
     setEmailNotice(result?.message ?? (locale === 'en' ? 'That code is not valid. Request a new one.' : '인증 코드가 맞지 않아요. 새 코드를 요청해 주세요.'));
   }
 
-  useEffect(() => {
-    if (demoOpen || featuredCards.length < 2) return undefined;
-    const timer = window.setInterval(() => setActiveIndex((index) => (index + 1) % featuredCards.length), 3600);
-    return () => window.clearInterval(timer);
-  }, [demoOpen, featuredCards.length]);
-
-  const activeCard = featuredCards.length ? featuredCards[activeIndex % featuredCards.length] : null;
   const demoLabel = locale === 'en' ? 'Try a rating without signing in' : '로그인 없이 평가 체험';
 
   return (
     <main data-app-scroll-root className="auth-entry-screen relative mx-auto max-w-none bg-[#f9f7f2] text-[#1b1c19] shadow-2xl">
-      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-        {activeCard && <img key={activeCard.id} className={`auth-entry-photo ${!demoOpen && featuredCards.length > 1 ? 'splash-media ' : ''}h-full w-full object-cover`} style={{ objectPosition: activeCard.objectPosition }} src={activeCard.imageUrl} alt="" />}
-        <div className="auth-entry-photo-wash absolute inset-0" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(197,160,89,0.08),transparent_30%)]" />
+      <div className="auth-entry-backdrop" aria-hidden="true">
+        <img className="auth-entry-photo" src={loginOutfit} width="640" height="800" alt="" />
       </div>
 
       <div className="auth-entry-screen__content relative z-10 flex min-h-full flex-col px-5 pb-6 pt-10">
@@ -122,7 +111,7 @@ export default function AuthEntryView({ cards, locale = 'ko', entryIntent, autoO
           </div>}
         </header>
 
-        <div className="flex-1" />
+        <div className="auth-entry-spacer flex-1" />
 
         <div className="auth-entry-actions">
         <section className="auth-entry-headline mb-4 text-center">

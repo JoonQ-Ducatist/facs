@@ -62,12 +62,12 @@ test('authentication restores the photo-backed login and opens rating practice i
   const authSource = await readFile(resolve(featureRoot, 'AuthEntryView.jsx'), 'utf8');
   const demoSource = await readFile(resolve(featureRoot, 'RatingDemoCard.jsx'), 'utf8');
   const styles = await readFile(resolve(featureRoot, '../../styles/global.css'), 'utf8');
-  assert.match(appSource, /listSupabaseAuthFeaturedPhotos\(\)[\s\S]*?<AuthEntryView cards=\{authFeaturedCards\}/);
-  assert.match(authSource, /auth-entry-photo-wash[\s\S]*?Ready to be seen differently\?/);
+  assert.doesNotMatch(appSource, /listSupabaseAuthFeaturedPhotos/);
+  assert.match(authSource, /auth-entry-backdrop[\s\S]*?Ready to be seen differently\?/);
   assert.match(authSource, /useState\(\(\) => autoOpenDemo && !entryIntent && !pendingEmailAuth\)/);
   assert.match(authSource, /<Dialog.Trigger[\s\S]*?<Dialog.Overlay[\s\S]*?<Dialog.Content[\s\S]*?<Dialog.Close[\s\S]*?<RatingDemoCard[\s\S]*?<\/Dialog.Content>/);
   assert.match(appSource, /autoOpenDemo=\{!policyOpen && !sharedPostId\}/);
-  assert.match(styles, /\.auth-entry-photo-wash \{[^}]*linear-gradient\(0deg, #f9f7f2,[^}]*\.08\) 17%/);
+  assert.match(styles, /\.auth-entry-backdrop \{[^}]*height: clamp\(11\.5rem, 40svh, 24rem\)/);
   assert.doesNotMatch(demoSource, /Skip example|예시 건너뛰기/);
   assert.match(demoSource, /photo=\{isAge \? agePhoto : outfitPhoto\}/);
   assert.match(styles, /\.auth-demo-dialog \{[^}]*max-height: min\(78dvh/);

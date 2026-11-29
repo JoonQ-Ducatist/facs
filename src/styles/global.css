@@ -42,30 +42,38 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 .auth-entry-brand { position: absolute; top: calc(1rem + env(safe-area-inset-top)); left: calc(1rem + env(safe-area-inset-left)); z-index: 2; height: 1.8rem; }
 .splash-language-toggle:hover { background: rgba(255,255,255,.14); }
 .splash-auth-card { transition: transform .2s cubic-bezier(.2,.7,.2,1); }
-.splash-media { animation: splash-media 3.6s ease-in-out both; }
-@keyframes splash-media {
-  0% { opacity: 0; transform: translateX(24%) scale(1.06); }
-  16%, 80% { opacity: 1; transform: translateX(0) scale(1); }
-  100% { opacity: 0; transform: translateX(-16%) scale(1.03); }
+.auth-entry-backdrop {
+  position: absolute;
+  inset: calc(3rem + env(safe-area-inset-top)) 0 auto;
+  height: clamp(11.5rem, 40svh, 24rem);
+  overflow: hidden;
+  pointer-events: none;
 }
-.auth-entry-photo-wash {
-  /* Keep the original hero wash and finish the safe-area edge in ivory. */
-  background: linear-gradient(0deg, #f9f7f2, transparent calc(1.5rem + env(safe-area-inset-bottom))),
-    linear-gradient(180deg, rgba(249,247,242,.92) 0%, rgba(249,247,242,.08) 17%, rgba(249,247,242,.04) 100%);
+.auth-entry-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
 }
+.auth-entry-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #f9f7f2 0%, transparent 4%, transparent 67%, #f9f7f2 100%);
+}
+.auth-entry-spacer { min-height: clamp(5rem, 26svh, 14rem); }
 .auth-entry-actions { position: relative; isolation: isolate; width: 100%; flex: 0 0 auto; }
 .auth-entry-actions::before {
   content: '';
   position: absolute;
   z-index: -1;
-  top: -120px;
-  right: calc(-1 * max(1.25rem, env(safe-area-inset-right)));
-  bottom: calc(-1.5rem - env(safe-area-inset-bottom));
-  left: calc(-1 * max(1.25rem, env(safe-area-inset-left)));
+  inset: -2rem calc(-1 * max(1.25rem, env(safe-area-inset-right))) 0 calc(-1 * max(1.25rem, env(safe-area-inset-left)));
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(249,247,242,0), rgba(249,247,242,.95) 100px, #f9f7f2 180px);
+  background: linear-gradient(transparent, #f9f7f2 2rem);
 }
 .auth-entry-headline > p { color: #735c00; }
+.auth-entry-headline h1 { text-wrap: balance; word-break: keep-all; }
 .auth-demo-trigger {
   display: block;
   width: fit-content;
@@ -199,7 +207,7 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 .auth-entry-screen .splash-auth-card input::placeholder { color: #62665f; }
 .brand-wordmark__facs { color: var(--xc-brand-red); }
 .brand-ai-mark { align-items: center; justify-content: center; height: 1.15rem; min-width: 1.65rem; padding: 0 .25rem; border: 1px solid rgba(197,160,89,.7); border-radius: .2rem; color: var(--xc-accent); font-family: Inter, sans-serif; font-size: .56rem; font-weight: 800; line-height: 1; letter-spacing: .06em; }
-@media (prefers-reduced-motion: reduce) { .scan-line, .splash-media, .feed-card--exit-up, .feed-card--exit-down, .feed-card--enter-up, .feed-card--enter-down, .live-reaction { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scan-line, .feed-card--exit-up, .feed-card--exit-down, .feed-card--enter-up, .feed-card--enter-down, .live-reaction { animation: none; } }
 
 /* 정의: 모바일 전체 폭과 PC·태블릿 중앙 콘텐츠 컬럼을 구분하는 반응형 레이아웃 규칙이다. */
 /* The root shell stays in normal flow so iOS WebKit never has to composite the
@@ -505,11 +513,12 @@ html, body, #root { width: 100%; height: 100%; min-height: 0; overflow: hidden; 
   /* Preserve the photo-led login layout in landscape. */
   .auth-entry-screen { width: 100%; height: 100%; min-height: 100%; margin: 0; box-shadow: none; overflow-y: auto; }
   .auth-entry-screen__content { min-height: max(100%, 460px); justify-content: center; align-items: flex-end; }
-  .auth-entry-screen__content > .flex-1 { display: none; }
+  .auth-entry-spacer { display: none; }
   .auth-entry-actions { width: min(60%, 430px); }
-  .auth-entry-screen .auth-entry-photo { width: 44%; }
-  .auth-entry-photo-wash {
-    background: linear-gradient(0deg, #f9f7f2, transparent 2rem), linear-gradient(180deg, rgb(249 247 242 / .92), transparent 80px), linear-gradient(90deg, rgb(249 247 242 / .04), rgb(249 247 242 / .08) 32%, rgb(249 247 242 / .97) 48%, #f9f7f2 62%);
+  .auth-entry-backdrop { inset-inline-end: auto; width: 43%; height: min(calc(100% - 3rem - env(safe-area-inset-top)), 24rem); }
+  .auth-entry-backdrop::after {
+    background: linear-gradient(to right, transparent 62%, #f9f7f2 100%),
+      linear-gradient(to bottom, #f9f7f2, transparent 4%, transparent 74%, #f9f7f2);
   }
   .auth-entry-actions::before { display: none; }
 }
