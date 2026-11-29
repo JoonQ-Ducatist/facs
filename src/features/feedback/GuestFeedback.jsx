@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { externalRequest } from './feedbackClient.js';
-import { entryUrl } from './entryIntent.js';
+import { entryUrl, invitationLocale } from './entryIntent.js';
 
 const button = {
   minHeight: 44, padding: '10px 14px', border: '1px solid #c5a059',
@@ -9,12 +9,13 @@ const button = {
 
 export default function GuestFeedback() {
   const token = location.hash.slice(1);
-  const [locale, setLocale] = useState(() => new URLSearchParams(location.search).get('locale') === 'ko' ? 'ko' : 'en');
+  const [selectedLocale, setSelectedLocale] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const locale = selectedLocale ?? invitationLocale(location.search, photo?.question);
   const ko = locale === 'ko';
   const home = ko ? '/ko/' : '/';
   const [age, setAge] = useState(false);
   const [reported, setReported] = useState(false);
-  const [photo, setPhoto] = useState(null);
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -27,6 +28,11 @@ export default function GuestFeedback() {
     let objectUrl;
     setLoading(true);
     setError('');
+    setPhoto(null);
+    setUrl('');
+    setDone('');
+    setAge(false);
+    setReported(false);
 
     async function load() {
       try {
@@ -38,10 +44,11 @@ export default function GuestFeedback() {
           }
           return;
         }
+        if (!alive) return;
+        setPhoto(invitation);
         const blob = await externalRequest(token, 'image');
         if (!alive) return;
         objectUrl = URL.createObjectURL(blob);
-        setPhoto(invitation);
         setUrl(objectUrl);
       } catch (failure) {
         if (alive) setError(failure.message === 'LIMIT' ? 'limit' : 'load');
@@ -59,7 +66,7 @@ export default function GuestFeedback() {
 
   function switchLocale() {
     const next = ko ? 'en' : 'ko';
-    setLocale(next);
+    setSelectedLocale(next);
     const nextUrl = new URL(location.href);
     nextUrl.searchParams.set('locale', next);
     history.replaceState(null, '', nextUrl);
@@ -93,10 +100,12 @@ export default function GuestFeedback() {
     }
   }
 
+  const canVote = age && !busy;
+  const labels = ko ? { yes: '예', no: '아니요' } : { yes: 'Yes', no: 'No' };
   const messages = ko ? {
     load: '초대가 종료되었거나 지금 열 수 없어요.',
     limit: '요청이 많아 잠시 쉬고 있어요. 나중에 다시 시도해 주세요.',
-    save: '의견을 저장하지 못했어요. YES 또는 NO를 다시 눌러 주세요.',
+    save: '의견을 저장하지 못했어요. 답을 다시 눌러 주세요.',
     report: '신고를 보내지 못했어요.',
   } : {
     load: 'This invitation has ended or is unavailable.',
@@ -113,23 +122,26 @@ export default function GuestFeedback() {
       </header>
 
       <h1>{ko ? '초대받은 사진에 의견 남기기' : 'Give feedback on an invited photo'}</h1>
-      {!done && <p>{ko ? '가입 없이 YES 또는 NO로 한 번만 골라 주세요.' : 'Pick YES or NO. No account needed.'}</p>}
+      {!done && <p>{ko ? '가입 없이 한 번 의견을 남길 수 있어요.' : 'Pick YES or NO. No account needed.'}</p>}
       {loading && <p role="status">{ko ? '사진을 불러오고 있어요…' : 'Loading the invited photo…'}</p>}
 
-      {photo && !loading && !done && (
+      {url && photo && !loading && !done && (
         <>
           <h2>{photo.question}</h2>
           <img src={url} alt={ko ? '작성자가 초대한 사진' : 'Photo shared by its author'}
-            style={{ width: '100%', maxHeight: 'min(32dvh, 280px)', objectFit: 'contain' }} />
-          <label style={{ display: 'block', marginTop: 12 }}>
-            <input type="checkbox" checked={age} onChange={event => setAge(event.target.checked)} />
+            style={{ display: 'block', width: '100%', maxHeight: 'min(46svh, 380px)', objectFit: 'contain' }} />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 8 }}>
+            <input type="checkbox" checked={age} aria-describedby={!age ? 'invite-age-help' : undefined} onChange={event => setAge(event.target.checked)} />
             {ko ? '만 14세 이상입니다.' : 'I am 14 years of age or older.'}
           </label>
-          <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
-            {['yes', 'no'].map(choice => (
-              <button type="button" key={choice} disabled={busy || !age} onClick={() => vote(choice)}
-                style={{ ...button, flex: 1, background: '#c52a52', color: 'white' }}>
-                {choice.toUpperCase()}
+          {!age && <p id="invite-age-help" style={{ margin: '0 0 8px', color: '#525650' }}>
+            {ko ? '연령을 확인하면 답을 고를 수 있어요.' : 'Confirm your age to choose an answer.'}
+          </p>}
+          <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+            {Object.entries(labels).map(([choice, label]) => (
+              <button type="button" key={choice} disabled={!canVote} onClick={() => vote(choice)}
+                style={{ ...button, flex: 1, borderColor: canVote ? '#a91e49' : '#b2ada4', background: canVote ? '#a91e49' : '#ede9e1', color: canVote ? 'white' : '#525650' }}>
+                {label}
               </button>
             ))}
           </div>
@@ -144,6 +156,7 @@ export default function GuestFeedback() {
               ? (ko ? '이 브라우저에서는 이미 의견을 보냈어요.' : 'This browser has already submitted feedback.')
               : (ko ? '의견을 저장했어요. 고마워요!' : 'Your feedback is saved. Thank you!')}
           </h2>
+          <p>{ko ? '사진을 올리지 않아도 다른 코디에 의견을 남길 수 있어요.' : 'You can give feedback on other outfits without uploading a photo.'}</p>
           <a style={{ ...button, display: 'inline-block', background: '#a91e49', color: 'white' }} href={entryUrl('rate', locale)}>
             {ko ? '로그인하고 다른 사진도 평가하기' : 'Sign in to rate more photos'}
           </a>
@@ -153,10 +166,13 @@ export default function GuestFeedback() {
       {error && (
         <div role="alert">
           <p>{messages[error]}</p>
-          {!photo && !loading && (
-            <button type="button" style={button} onClick={() => setAttempt(value => value + 1)}>
-              {ko ? '사진 다시 불러오기' : 'Try loading again'}
-            </button>
+          {!url && !loading && !done && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <button type="button" style={button} onClick={() => setAttempt(value => value + 1)}>
+                {ko ? '사진 다시 불러오기' : 'Try loading again'}
+              </button>
+              <a style={button} href={home}>{ko ? '다른 코디 평가 체험하기' : 'Try rating another outfit'}</a>
+            </div>
           )}
         </div>
       )}

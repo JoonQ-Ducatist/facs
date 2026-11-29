@@ -141,6 +141,10 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
   function moveCategoryDrag(event) { if (!categoryDrag.current || !categoryRailRef.current) return; categoryRailRef.current.scrollLeft = categoryDrag.current.scrollLeft - (event.clientX - categoryDrag.current.x); }
   function endCategoryDrag() { categoryDrag.current = null; }
 
+  const publishedPhoto = publishedConfirmation?.card;
+  const canInviteForPublishedPhoto = publishedPhoto?.visibility === 'public'
+    && publishedPhoto.evaluationType === 'BINARY'
+    && publishedPhoto.mediaType === 'image';
   const expandedCard = expandedPost ? cards.find((item) => item.id === expandedPost.card.id) : null;
   return <>
     <div ref={categoryRailRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={endCategoryDrag} onPointerCancel={endCategoryDrag} className="feed-category-rail relative z-40 mb-0 flex w-full shrink-0 cursor-grab items-center gap-1 overflow-x-auto px-4 py-0.5 no-scrollbar touch-pan-x active:cursor-grabbing">
@@ -149,7 +153,7 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     </div>
     {feedMode==='waiting'&&<aside data-no-translate className="mx-4 mb-1.5 rounded-lg border border-[#d9d4c9] bg-[#fbf9f4] px-3 py-2 text-[11px] text-[#1b1c19]">{locale==='en'?'Photos with fewer ratings, which you have not rated yet. Choose one, or skip any photo. You do not need to upload your own.':'평가가 적고 내가 아직 평가하지 않은 사진입니다. 한 장을 골라보세요. 언제든 건너뛸 수 있고, 내 사진을 올릴 필요는 없어요.'}</aside>}
     {ratingEligible && <RatingParticipation locale={locale} participation={participation} />}
-    {publishedConfirmation ? <FeedUploadNudge locale={locale} kind="published" onAction={onDismissPublishedConfirmation} onShare={publishedConfirmation.card?.visibility === 'public' ? onOpenInvitations : undefined} /> : draftReminder ? <FeedUploadNudge locale={locale} kind="draft" onAction={onStartUpload} /> : showParticipationPrompt ? <FeedUploadNudge locale={locale} kind="prompt" onAction={onStartUpload} /> : null}
+    {publishedConfirmation ? <FeedUploadNudge locale={locale} kind="published" onAction={onDismissPublishedConfirmation} onShare={canInviteForPublishedPhoto && onOpenInvitations ? () => onOpenInvitations(publishedConfirmation.id) : undefined} /> : draftReminder ? <FeedUploadNudge locale={locale} kind="draft" onAction={onStartUpload} /> : showParticipationPrompt ? <FeedUploadNudge locale={locale} kind="prompt" onAction={onStartUpload} /> : null}
 
     {ratingEligible && <div className="mx-4 mb-1.5 shrink-0 text-right"><ParticipationFeedback locale={locale} className="min-h-8 text-[10px] text-[#66686d] underline underline-offset-2" /></div>}
     {(cards.length || hasMore) ? <section ref={feedRef} className="editorial-feed editorial-feed--scroll relative flex w-full min-h-0 flex-col items-center">
@@ -197,7 +201,7 @@ function FeedUploadNudge({ locale, kind, onAction, onShare }) {
       ? { icon: 'edit_note', title: korean ? '작성 중인 게시물이 있어요' : 'You have an unfinished post', body: korean ? '선택한 사진과 작성 내용은 이번 방문 동안 그대로 유지돼요.' : 'Your selected media and details stay here for this visit.', action: korean ? '계속 작성' : 'Continue' }
       : { icon: 'add_a_photo', title: korean ? '오늘의 한 장' : 'One photo for today', body: korean ? prompt.ko : prompt.en, action: korean ? '평가받기' : 'Get feedback' };
   const action = kind === 'prompt' ? () => onAction?.({ category: prompt.category, question: korean ? prompt.ko : prompt.en }) : onAction;
-  return <aside className="mx-4 mb-1.5 flex shrink-0 items-center gap-2 rounded-lg border border-[#d9d4c9] bg-[#fbf9f4] px-3 py-2 text-[#1b1c19] shadow-sm" aria-label={content.title}><span className="material-symbols-outlined text-[19px] text-[#d94c70]" aria-hidden="true">{content.icon}</span><div className="min-w-0 flex-1"><strong className="block text-[11px]">{content.title}</strong><p className="truncate text-[10px] text-[#66686d]">{content.body}</p></div><div data-no-translate className="flex shrink-0 flex-col items-end gap-1">{onShare && <button type="button" onClick={onShare} className="min-h-8 rounded-full border border-[#735c00]/50 px-2.5 py-1 text-[10px] font-bold text-[#735c00]">{korean ? '가입 없는 초대 설정' : 'Set up guest invitation'}</button>}<button type="button" onClick={action} className="min-h-8 shrink-0 rounded-full border border-[#d94c70]/60 px-2.5 py-1 text-[10px] font-bold text-[#a22d50]">{content.action}</button></div></aside>;
+  return <aside className="mx-4 mb-1.5 flex shrink-0 items-center gap-2 rounded-lg border border-[#d9d4c9] bg-[#fbf9f4] px-3 py-2 text-[#1b1c19] shadow-sm" aria-label={content.title}><span className="material-symbols-outlined text-[19px] text-[#d94c70]" aria-hidden="true">{content.icon}</span><div className="min-w-0 flex-1"><strong className="block text-[11px]">{content.title}</strong><p className="truncate text-[10px] text-[#66686d]">{content.body}</p></div><div data-no-translate className="flex shrink-0 flex-col items-end gap-1">{onShare && <button type="button" onClick={onShare} className="min-h-8 rounded-full border border-[#735c00]/50 px-2.5 py-1 text-[10px] font-bold text-[#735c00]">{korean ? '이 사진의 초대 설정' : 'Set up an invite for this photo'}</button>}<button type="button" onClick={action} className="min-h-8 shrink-0 rounded-full border border-[#d94c70]/60 px-2.5 py-1 text-[10px] font-bold text-[#a22d50]">{content.action}</button></div></aside>;
 }
 
 function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, hasVoted, isOwnPost, boostEligible, boostRequested, liveReactions, saved, following, currentUserId, onVote, onNext, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onOpenComments }) {
