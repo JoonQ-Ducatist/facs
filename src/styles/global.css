@@ -42,8 +42,92 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 .auth-entry-brand { position: absolute; top: calc(1rem + env(safe-area-inset-top)); left: calc(1rem + env(safe-area-inset-left)); z-index: 2; height: 1.8rem; }
 .splash-language-toggle:hover { background: rgba(255,255,255,.14); }
 .splash-auth-card { transition: transform .2s cubic-bezier(.2,.7,.2,1); }
-/* The example photo belongs to the rating card. The login and footer share one opaque surface. */
-.auth-entry-actions { width: 100%; flex: 0 0 auto; }
+.splash-media { animation: splash-media 3.6s ease-in-out both; }
+@keyframes splash-media {
+  0% { opacity: 0; transform: translateX(24%) scale(1.06); }
+  16%, 80% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-16%) scale(1.03); }
+}
+.auth-entry-photo-wash {
+  /* Keep the original hero wash and finish the safe-area edge in ivory. */
+  background: linear-gradient(0deg, #f9f7f2, transparent calc(1.5rem + env(safe-area-inset-bottom))),
+    linear-gradient(180deg, rgba(249,247,242,.92) 0%, rgba(249,247,242,.08) 17%, rgba(249,247,242,.04) 100%);
+}
+.auth-entry-actions { position: relative; isolation: isolate; width: 100%; flex: 0 0 auto; }
+.auth-entry-actions::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  right: calc(-1 * max(1.25rem, env(safe-area-inset-right)));
+  bottom: calc(-1.5rem - env(safe-area-inset-bottom));
+  left: calc(-1 * max(1.25rem, env(safe-area-inset-left)));
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(249,247,242,0), rgba(249,247,242,.95) 100px, #f9f7f2 180px);
+}
+.auth-entry-headline > p { color: #735c00; }
+.auth-demo-trigger {
+  display: block;
+  width: fit-content;
+  min-height: 44px;
+  margin: .5rem auto 0;
+  padding: 0 .875rem;
+  border: 1px solid #d9aabb;
+  border-radius: 999px;
+  background: #fff0f4;
+  color: #8d2343;
+  font-size: .75rem;
+  font-weight: 750;
+}
+.auth-demo-trigger:hover { background: #f9e2ea; }
+.auth-demo-overlay { position: fixed; inset: 0; z-index: 70; background: rgb(27 28 25 / .24); }
+.auth-demo-dialog {
+  position: fixed;
+  z-index: 71;
+  top: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  width: min(23.5rem, calc(100% - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: min(78vh, 46rem);
+  max-height: min(78dvh, calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 46rem);
+  overflow: hidden;
+  border: 1px solid #ded3c4;
+  border-radius: 1.25rem;
+  background: #fbfaf6;
+  color: #1b1c19;
+  box-shadow: 0 16px 54px rgb(27 28 25 / .22);
+}
+.auth-demo-dialog__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .5rem .75rem .5rem 1rem;
+  border-bottom: 1px solid #e5ded1;
+}
+.auth-demo-dialog__close {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #e5ded1;
+  border-radius: 50%;
+  background: #f4efe6;
+  color: #45473f;
+}
+.auth-demo-dialog__close:hover { background: #ebe4d8; }
+.auth-demo-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .75rem;
+}
+.auth-demo-dialog .rating-demo__photo { width: 100%; max-height: 38vh; max-height: 38dvh; }
+.auth-demo-dialog .rating-demo__photo img { object-position: center 25%; }
 .rating-demo__mode, .rating-demo__choice {
   min-height: 48px;
   border: 1px solid var(--rating-control-accent);
@@ -115,7 +199,7 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 .auth-entry-screen .splash-auth-card input::placeholder { color: #62665f; }
 .brand-wordmark__facs { color: var(--xc-brand-red); }
 .brand-ai-mark { align-items: center; justify-content: center; height: 1.15rem; min-width: 1.65rem; padding: 0 .25rem; border: 1px solid rgba(197,160,89,.7); border-radius: .2rem; color: var(--xc-accent); font-family: Inter, sans-serif; font-size: .56rem; font-weight: 800; line-height: 1; letter-spacing: .06em; }
-@media (prefers-reduced-motion: reduce) { .scan-line, .feed-card--exit-up, .feed-card--exit-down, .feed-card--enter-up, .feed-card--enter-down, .live-reaction { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scan-line, .splash-media, .feed-card--exit-up, .feed-card--exit-down, .feed-card--enter-up, .feed-card--enter-down, .live-reaction { animation: none; } }
 
 /* 정의: 모바일 전체 폭과 PC·태블릿 중앙 콘텐츠 컬럼을 구분하는 반응형 레이아웃 규칙이다. */
 /* The root shell stays in normal flow so iOS WebKit never has to composite the
@@ -418,10 +502,21 @@ html, body, #root { width: 100%; height: 100%; min-height: 0; overflow: hidden; 
 }
 
 @media (orientation: landscape) and (max-width: 1023px) {
-  /* Keep the photo and rating controls together on short landscape screens. */
+  /* Preserve the photo-led login layout in landscape. */
   .auth-entry-screen { width: 100%; height: 100%; min-height: 100%; margin: 0; box-shadow: none; overflow-y: auto; }
-  .rating-demo { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 1.4fr); }
-  .rating-demo__photo { aspect-ratio: auto; min-height: 180px; }
+  .auth-entry-screen__content { min-height: max(100%, 460px); justify-content: center; align-items: flex-end; }
+  .auth-entry-screen__content > .flex-1 { display: none; }
+  .auth-entry-actions { width: min(60%, 430px); }
+  .auth-entry-screen .auth-entry-photo { width: 44%; }
+  .auth-entry-photo-wash {
+    background: linear-gradient(0deg, #f9f7f2, transparent 2rem), linear-gradient(180deg, rgb(249 247 242 / .92), transparent 80px), linear-gradient(90deg, rgb(249 247 242 / .04), rgb(249 247 242 / .08) 32%, rgb(249 247 242 / .97) 48%, #f9f7f2 62%);
+  }
+  .auth-entry-actions::before { display: none; }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-width: 1023px) {
+  .auth-demo-dialog { width: min(33rem, calc(100% - 3rem - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .auth-demo-dialog .rating-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .auth-demo-dialog .rating-demo__photo { max-height: none; aspect-ratio: auto; min-height: 180px; }
 }
 
 /* 정의: 로그인/인증과 분리된 3초 브랜드 스플래시다. 원본 나방 자산의 검은 바탕을

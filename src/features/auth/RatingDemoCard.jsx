@@ -16,7 +16,7 @@ export default function RatingDemoCard({ locale, onContinueRating }) {
     no: en ? 'I’d choose another' : '다른 코디가 더 좋아요',
   };
   const isAge = mode === 'age';
-  const hasAnswer = answer !== null && answer !== 'skip';
+  const hasAnswer = answer !== null;
   const question = isAge
     ? (en ? 'How old does this person look?' : '몇 살로 보이나요?')
     : (en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?');
@@ -28,7 +28,6 @@ export default function RatingDemoCard({ locale, onContinueRating }) {
   }
 
   function answerMessage() {
-    if (!hasAnswer) return en ? 'Example skipped.' : '예시를 건너뛰었어요.';
     const choice = isAge ? (en ? `${answer} years` : `${answer}세`) : answerLabels[answer];
     return en ? `You chose: ${choice}.` : `고른 답 · ${choice}`;
   }
@@ -50,7 +49,7 @@ export default function RatingDemoCard({ locale, onContinueRating }) {
             : (en ? 'Light blazer and dark wide-leg trousers' : '밝은 재킷과 검은 와이드 팬츠를 입은 출근 코디')}
         />
         <div className="rating-demo__prompt p-3.5">
-          <h1 id="rating-demo-question" className="font-headline text-xl font-extrabold leading-tight">{question}</h1>
+          <h2 id="rating-demo-question" className="font-headline text-xl font-extrabold leading-tight">{question}</h2>
           <p className="rating-demo__intro mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-2 text-xs font-semibold leading-snug">
             <strong>{en ? 'No sign-in needed' : '로그인 없이 체험'}</strong>
             <span>{en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.'}</span>
@@ -72,9 +71,9 @@ export default function RatingDemoCard({ locale, onContinueRating }) {
           {hasAnswer && <button type="button" onClick={onContinueRating} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
             {en ? 'Sign in to rate photos' : '로그인하고 피드에서 평가하기'}
           </button>}
-          <button type="button" onClick={() => setAnswer(answer === null ? 'skip' : null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
-            {answer === null ? (en ? 'Skip example' : '예시 건너뛰기') : (en ? 'Try again' : '다시 체험하기')}
-          </button>
+          {hasAnswer && <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
+            {en ? 'Try again' : '다시 체험하기'}
+          </button>}
         </div>
       </div>
     </section>

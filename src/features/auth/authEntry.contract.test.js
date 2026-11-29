@@ -57,18 +57,22 @@ test('brand entry never performs synchronous pixel conversion before its timed t
   assert.match(markSource, /src=\{mothLogoUrl\}/);
 });
 
-test('authentication keeps the photo inside the interactive demo and an opaque safe-area footer', async () => {
+test('authentication restores the photo-backed login and opens rating practice in a bounded dialog', async () => {
   const appSource = await readFile(resolve(featureRoot, '../../App.jsx'), 'utf8');
   const authSource = await readFile(resolve(featureRoot, 'AuthEntryView.jsx'), 'utf8');
   const demoSource = await readFile(resolve(featureRoot, 'RatingDemoCard.jsx'), 'utf8');
   const styles = await readFile(resolve(featureRoot, '../../styles/global.css'), 'utf8');
-  assert.doesNotMatch(appSource, /listSupabaseAuthFeaturedPhotos/);
-  assert.match(authSource, /<RatingDemoCard[\s\S]*?id="auth-sign-in"/);
-  assert.doesNotMatch(authSource, /auth-entry-photo-wash|activeCard\.imageUrl/);
-  assert.match(demoSource, /rating-demo__photo[\s\S]*?src=\{isAge \? agePhoto : outfitPhoto\}/);
-  assert.match(styles, /\.app-canvas:has\(\.auth-entry-screen\) \{ background: #f9f7f2;/);
+  assert.match(appSource, /listSupabaseAuthFeaturedPhotos\(\)[\s\S]*?<AuthEntryView cards=\{authFeaturedCards\}/);
+  assert.match(authSource, /auth-entry-photo-wash[\s\S]*?Ready to be seen differently\?/);
+  assert.match(authSource, /useState\(\(\) => autoOpenDemo && !entryIntent && !pendingEmailAuth\)/);
+  assert.match(authSource, /<Dialog.Trigger[\s\S]*?<Dialog.Overlay[\s\S]*?<Dialog.Content[\s\S]*?<Dialog.Close[\s\S]*?<RatingDemoCard[\s\S]*?<\/Dialog.Content>/);
+  assert.match(appSource, /autoOpenDemo=\{!policyOpen && !sharedPostId\}/);
+  assert.match(styles, /\.auth-entry-photo-wash \{[^}]*linear-gradient\(0deg, #f9f7f2,[^}]*\.08\) 17%/);
+  assert.doesNotMatch(demoSource, /Skip example|예시 건너뛰기/);
+  assert.match(demoSource, /photo=\{isAge \? agePhoto : outfitPhoto\}/);
+  assert.match(styles, /\.auth-demo-dialog \{[^}]*max-height: min\(78dvh/);
+  assert.match(styles, /\.auth-demo-dialog__body \{[^}]*overflow-y: auto/);
   assert.match(styles, /padding-bottom: calc\(1.5rem \+ env\(safe-area-inset-bottom\)\);/);
-  assert.match(styles, /\.auth-entry-screen \{ min-height: 100%; overflow-x: hidden; overflow-y: auto;/);
 });
 
 test('public MVP authentication exposes only enabled Google and email providers', async () => {

@@ -1,14 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import MothMark from '../../components/brand/MothMark.jsx';
 import RatingDemoCard from './RatingDemoCard.jsx';
 import ParticipationFeedback from '../feed/ParticipationFeedback.jsx';
 import googleLogoUrl from '../../assets/google-g-logo.svg';
+import { selectAuthFeaturedPosts } from './authFeaturedPosts.js';
 import { EMAIL_OTP_LENGTH, isCompleteEmailOtp, sanitizeEmailOtp } from './emailOtp.js';
 import LocalQaAccountSwitcher from '../../components/ui/LocalQaAccountSwitcher.jsx';
 import { clearPendingEmailAuth, readPendingEmailAuth, savePendingEmailAuth } from './pendingEmailAuth.js';
 
-export default function AuthEntryView({ locale = 'ko', entryIntent, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
+export default function AuthEntryView({ cards, locale = 'ko', entryIntent, autoOpenDemo = true, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
+  const featuredCards = useMemo(() => selectAuthFeaturedPosts(cards), [cards]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [pendingEmailAuth] = useState(readPendingEmailAuth);
+  const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
+  const continueToRating = useRef(false);
   const [emailOpen, setEmailOpen] = useState(Boolean(pendingEmailAuth));
   const [email, setEmail] = useState(pendingEmailAuth?.email ?? '');
   const [selectedProvider, setSelectedProvider] = useState('email');
@@ -86,8 +92,23 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, onLocaleChan
     setEmailNotice(result?.message ?? (locale === 'en' ? 'That code is not valid. Request a new one.' : '인증 코드가 맞지 않아요. 새 코드를 요청해 주세요.'));
   }
 
+  useEffect(() => {
+    if (demoOpen || featuredCards.length < 2) return undefined;
+    const timer = window.setInterval(() => setActiveIndex((index) => (index + 1) % featuredCards.length), 3600);
+    return () => window.clearInterval(timer);
+  }, [demoOpen, featuredCards.length]);
+
+  const activeCard = featuredCards.length ? featuredCards[activeIndex % featuredCards.length] : null;
+  const demoLabel = locale === 'en' ? 'Try a rating without signing in' : '로그인 없이 평가 체험';
+
   return (
     <main data-app-scroll-root className="auth-entry-screen relative mx-auto max-w-none bg-[#f9f7f2] text-[#1b1c19] shadow-2xl">
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        {activeCard && <img key={activeCard.id} className={`auth-entry-photo ${!demoOpen && featuredCards.length > 1 ? 'splash-media ' : ''}h-full w-full object-cover`} style={{ objectPosition: activeCard.objectPosition }} src={activeCard.imageUrl} alt="" />}
+        <div className="auth-entry-photo-wash absolute inset-0" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(197,160,89,0.08),transparent_30%)]" />
+      </div>
+
       <div className="auth-entry-screen__content relative z-10 flex min-h-full flex-col px-5 pb-6 pt-10">
         <LocalQaAccountSwitcher enabled={localQaEnabled} placement="splash" onSelect={onQaAccountSelect} />
         <button type="button" className="splash-language-toggle" onClick={() => onLocaleChange(locale === 'ko' ? 'en' : 'ko')} aria-label={locale === 'ko' ? '영어로 보기' : 'View in Korean'} title={locale === 'ko' ? 'English' : '한국어'}>{locale === 'ko' ? 'EN' : '한국어'}</button>
@@ -101,14 +122,20 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, onLocaleChan
           </div>}
         </header>
 
+        <div className="flex-1" />
+
         <div className="auth-entry-actions">
-        <RatingDemoCard locale={locale} onContinueRating={onRatingIntent} />
+        <section className="auth-entry-headline mb-4 text-center">
+          <p className="font-mono text-[10px] font-bold tracking-[0.2em]">YOUR LOOK, MORE VIEWS</p>
+          <h1 id={entryIntent === 'tests' ? undefined : 'auth-sign-in-heading'} tabIndex={-1} className="mt-2 font-headline text-[28px] font-extrabold leading-tight tracking-tight">
+            {locale === 'en' ? 'Ready to be seen differently?' : '오늘의 나를, 다른 시선으로 만나보세요.'}
+          </h1>
+        </section>
+
         <section id="auth-sign-in" className="splash-auth-card mx-auto w-[90%] max-w-[370px] rounded-2xl border border-white/10 bg-white/[0.025] p-3.5 shadow-[0_14px_38px_rgba(0,0,0,0.08)] backdrop-blur-[1px]">
-          <h2 id="auth-sign-in-heading" tabIndex={-1} className="mb-2 text-center text-base font-bold text-[#1b1c19]">
-            {entryIntent === 'tests'
-              ? (locale === 'en' ? 'Sign in to create an invitation link' : '로그인하고 초대 링크 만들기')
-              : (locale === 'en' ? 'Sign in to FACt.Smack' : 'FACt.Smack에 로그인')}
-          </h2>
+          {entryIntent === 'tests' && <h2 id="auth-sign-in-heading" tabIndex={-1} className="mb-2 text-center text-base font-bold text-[#1b1c19]">
+            {locale === 'en' ? 'Sign in to create an invitation link' : '로그인하고 초대 링크 만들기'}
+          </h2>}
           {entryIntent === 'tests' && <p role="status" className="mb-3 rounded-lg bg-[#f0eee9] px-3 py-2 text-center text-xs leading-relaxed">
             {locale === 'en' ? 'After sign-in, we’ll open your invitation links. Friends can leave feedback without an account.' : '로그인하면 초대 링크 화면이 바로 열려요. 친구는 가입 없이 의견을 남길 수 있어요.'}
           </p>}
@@ -146,6 +173,37 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, onLocaleChan
             ) : <ProviderButton compact={selectedProvider !== 'email'} selected={selectedProvider === 'email'} label={locale === 'en' ? 'Continue with email' : '이메일로 계속하기'} icon="mail" onClick={openEmailSignIn} disabled={!ageConfirmed} />}
             {providerNotice && <p role="status" className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 w-max max-w-[94%] -translate-x-1/2 rounded-lg border border-[#ecd8a8]/65 bg-[#132438]/95 px-3 py-1.5 text-center text-[10px] font-semibold leading-relaxed text-white shadow-lg after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:border-x-[5px] after:border-t-[5px] after:border-x-transparent after:border-t-[#132438]/95">{providerNotice}</p>}
           </div>
+          <Dialog.Root open={demoOpen} onOpenChange={setDemoOpen}>
+            <Dialog.Trigger type="button" className="auth-demo-trigger">{demoLabel}</Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="auth-demo-overlay" />
+              <Dialog.Content
+                className="auth-demo-dialog"
+                aria-describedby={undefined}
+                onCloseAutoFocus={(event) => {
+                  if (!continueToRating.current) return;
+                  event.preventDefault();
+                  continueToRating.current = false;
+                  onRatingIntent();
+                }}
+              >
+                <div className="auth-demo-dialog__header">
+                  <Dialog.Title className="font-headline text-base font-extrabold leading-tight">
+                    {locale === 'en' ? 'Try a rating' : '평가 체험'}
+                  </Dialog.Title>
+                  <Dialog.Close type="button" className="auth-demo-dialog__close" aria-label={locale === 'en' ? 'Close rating practice' : '평가 체험 닫기'}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                  </Dialog.Close>
+                </div>
+                <div className="auth-demo-dialog__body">
+                  <RatingDemoCard locale={locale} onContinueRating={() => {
+                    continueToRating.current = Boolean(onRatingIntent);
+                    setDemoOpen(false);
+                  }} />
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
           <label className="mt-3 flex cursor-pointer items-start justify-center gap-1.5 text-center text-[9px] leading-relaxed text-white/60">
             <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="mt-px h-3 w-3 shrink-0 accent-[#c52a52]" />
             <span>{locale === 'en' ? 'Keep me signed in. Do not use this on a shared device.' : '로그인 상태 유지 · 공용 기기에서는 선택하지 마세요.'}</span>
