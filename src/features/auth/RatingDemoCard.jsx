@@ -7,7 +7,7 @@ import outfitPreview from '../../assets/rating-demo-work-preview.jpg?inline';
 
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, onContinueRating }) {
+export default function RatingDemoCard({ locale, onPracticeCompleted, onContinueRating }) {
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
@@ -25,6 +25,11 @@ export default function RatingDemoCard({ locale, onContinueRating }) {
     if (nextMode === mode) return;
     setMode(nextMode);
     setAnswer(null);
+  }
+
+  function submitPracticeAnswer(value) {
+    setAnswer(value);
+    onPracticeCompleted?.();
   }
 
   function answerMessage() {
@@ -55,11 +60,11 @@ export default function RatingDemoCard({ locale, onContinueRating }) {
             <span>{en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.'}</span>
           </p>
           {answer === null ? (isAge ? (
-            <div className="mt-3"><AgeVotePanel locale={locale} card={ageExample} color="#8be2d0" onVote={setAnswer} showQuestion={false} /></div>
+            <div className="mt-3"><AgeVotePanel locale={locale} card={ageExample} color="#8be2d0" onVote={submitPracticeAnswer} showQuestion={false} /></div>
           ) : (
             <div className="mt-3 grid grid-cols-2 gap-2">
               {Object.entries(answerLabels).map(([value, label]) => (
-                <button key={value} type="button" data-choice={value} onClick={() => setAnswer(value)} className="rating-demo__choice">{label}</button>
+                <button key={value} type="button" data-choice={value} onClick={() => submitPracticeAnswer(value)} className="rating-demo__choice">{label}</button>
               ))}
             </div>
           )) : (

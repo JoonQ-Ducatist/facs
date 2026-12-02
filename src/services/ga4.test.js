@@ -25,6 +25,10 @@ test('GA4 emits only allowed event names after its configuration gate', () => {
   assert.deepEqual(calls.at(-1), ['event', 'upload_opened']);
   assert.equal(trackGa4Event('first_vote', { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), true);
   assert.deepEqual(calls.slice(-2), [['event', 'first_vote'], ['event', 'vote_completed']]);
+  for (const event of ['guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked']) {
+    assert.equal(trackGa4Event(event, { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), true);
+    assert.deepEqual(calls.at(-1), ['event', event]);
+  }
   assert.equal(calls.filter(([name]) => name === 'config').length, 1);
   assert.deepEqual(calls.find(([name]) => name === 'config'), ['config', 'G-TEST123', { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: true, page_location: 'https://www.factsmack.com/', page_title: 'FACt.Smack', page_referrer: '', ignore_referrer: true }]);
   assert.doesNotMatch(JSON.stringify(calls), /private@example|access_token|code=secret/);

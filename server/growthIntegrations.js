@@ -9,6 +9,7 @@ const GA_OVERVIEW_EVENTS = [
  'authenticated_entry', 'signup_completed', 'first_vote', 'vote_completed', 'upload_completed',
  'rating_feed_viewed', 'rating_prompt_started', 'rating_vote_saved', 'rating_skipped',
  'rating_returned', 'rating_session_completed',
+ 'guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked',
 ];
 async function cached(service,key,load,ttlMs=24*3600000){
  if(!service)throw Error('UNAVAILABLE');
@@ -34,7 +35,7 @@ export async function youtubeComments(env=process.env,fetcher=fetch){
  return{checkedAt:new Date().toISOString(),comments:(data.items||[]).map(t=>{const c=t.snippet?.topLevelComment;return{id:c?.id,author:c?.snippet?.authorDisplayName,text:String(c?.snippet?.textDisplay||'').slice(0,1500),publishedAt:c?.snippet?.publishedAt,url:`https://www.youtube.com/watch?v=${t.snippet?.videoId}&lc=${c?.id}`};})};
 }
 export async function gaOverview(service,env=process.env,fetcher=fetch){
- return cached(service,'ga4-overview-v2',async()=>{
+ return cached(service,'ga4-overview-v3',async()=>{
   const token=await analyticsAccessToken(env,fetcher),property=String(env.GA4_PROPERTY_ID||'557370310');if(!/^\d+$/.test(property))throw Error('UNAVAILABLE');
   const body = {
    dateRanges: [{startDate:'7daysAgo',endDate:'yesterday'}],

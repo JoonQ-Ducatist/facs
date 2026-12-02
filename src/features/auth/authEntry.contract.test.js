@@ -70,6 +70,12 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.match(styles, /\.auth-entry-backdrop \{[^}]*height: clamp\(11\.5rem, 40svh, 24rem\)/);
   assert.doesNotMatch(demoSource, /Skip example|예시 건너뛰기/);
   assert.match(demoSource, /photo=\{isAge \? agePhoto : outfitPhoto\}/);
+  assert.match(authSource, /if \(demoOpen\) trackDemoMilestone\('guest_demo_opened'\)/);
+  assert.match(authSource, /if \(demoMilestones.current.has\(name\)\) return;/);
+  assert.match(authSource, /onPracticeCompleted=\{\(\) => trackDemoMilestone\('guest_demo_answered'\)\}/);
+  assert.match(authSource, /onContinueRating=\{\(\) => \{\s*trackDemoMilestone\('guest_demo_signin_clicked'\)/);
+  assert.match(demoSource, /onVote=\{submitPracticeAnswer\}/);
+  assert.match(demoSource, /onClick=\{\(\) => submitPracticeAnswer\(value\)\}/);
   assert.match(styles, /\.auth-demo-dialog \{[^}]*max-height: min\(78dvh/);
   assert.match(styles, /\.auth-demo-dialog__body \{[^}]*overflow-y: auto/);
   assert.match(styles, /padding-bottom: calc\(1.5rem \+ env\(safe-area-inset-bottom\)\);/);

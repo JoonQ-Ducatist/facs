@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import MothMark from '../../components/brand/MothMark.jsx';
 import RatingDemoCard from './RatingDemoCard.jsx';
+import { trackGa4Event } from '../../services/ga4.js';
 import ParticipationFeedback from '../feed/ParticipationFeedback.jsx';
 import googleLogoUrl from '../../assets/google-g-logo.svg';
 import loginOutfit from '../../assets/auth-entry-outfit.webp';
@@ -13,6 +14,17 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
   const [pendingEmailAuth] = useState(readPendingEmailAuth);
   const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
   const continueToRating = useRef(false);
+  const demoMilestones = useRef(new Set());
+
+  function trackDemoMilestone(name) {
+    if (demoMilestones.current.has(name)) return;
+    demoMilestones.current.add(name);
+    trackGa4Event(name);
+  }
+
+  useEffect(() => {
+    if (demoOpen) trackDemoMilestone('guest_demo_opened');
+  }, [demoOpen]);
   const [emailOpen, setEmailOpen] = useState(Boolean(pendingEmailAuth));
   const [email, setEmail] = useState(pendingEmailAuth?.email ?? '');
   const [selectedProvider, setSelectedProvider] = useState('email');
@@ -185,7 +197,8 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                   </Dialog.Close>
                 </div>
                 <div className="auth-demo-dialog__body">
-                  <RatingDemoCard locale={locale} onContinueRating={() => {
+                  <RatingDemoCard locale={locale} onPracticeCompleted={() => trackDemoMilestone('guest_demo_answered')} onContinueRating={() => {
+                    trackDemoMilestone('guest_demo_signin_clicked');
                     continueToRating.current = Boolean(onRatingIntent);
                     setDemoOpen(false);
                   }} />
