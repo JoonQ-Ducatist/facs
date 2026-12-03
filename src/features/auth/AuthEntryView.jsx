@@ -13,6 +13,7 @@ import { clearPendingEmailAuth, readPendingEmailAuth, savePendingEmailAuth } fro
 export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo = true, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
   const [pendingEmailAuth] = useState(readPendingEmailAuth);
   const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
+  const [profilePractice] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'profile');
   const continueToRating = useRef(false);
   const demoMilestones = useRef(new Set());
 
@@ -197,7 +198,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                   </Dialog.Close>
                 </div>
                 <div className="auth-demo-dialog__body">
-                  <RatingDemoCard locale={locale} onPracticeCompleted={() => trackDemoMilestone('guest_demo_answered')} onContinueRating={() => {
+                  <RatingDemoCard locale={locale} profilePractice={profilePractice} onPracticeCompleted={() => trackDemoMilestone('guest_demo_answered')} onContinueRating={() => {
                     trackDemoMilestone('guest_demo_signin_clicked');
                     continueToRating.current = Boolean(onRatingIntent);
                     setDemoOpen(false);

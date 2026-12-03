@@ -51,3 +51,34 @@ test('GA4 preserves safe external referral origins and failures never escape to 
 });
 
 test('internal QA disables an already-loaded Google tag without sending further events',()=>{const environment={VITE_GA_MEASUREMENT_ID:'G-TEST123'};const calls=[];const documentRef={head:{append(){throw Error('must not load');}},querySelector:()=>({})};const windowRef={document:documentRef,location:{origin:'https://www.factsmack.com'},__facsAnalyticsBlocked:true,gtag:(...args)=>calls.push(args)};assert.equal(trackGa4Event('first_vote',{environment,windowRef}),false);assert.equal(windowRef['ga-disable-G-TEST123'],true);assert.equal(calls.length,0);windowRef.__facsAnalyticsBlocked=false;assert.equal(trackGa4Event('result_viewed',{environment,windowRef}),true);assert.equal(windowRef['ga-disable-G-TEST123'],false);});
+
+
+test('allowlisted YouTube acquisition preserves sanitized GA4 config and milestone events', () => {
+  const safeQuery = '?utm_source=youtube&utm_medium=organic_video&utm_campaign=guest_rating_popup_20261129';
+  function record({ pathname = '/ko/', search = '', referrer = '' }) {
+    const calls = [];
+    let script;
+    const documentRef = { referrer, head: { append(value) { script = value; } }, querySelector: () => script, createElement: () => ({ dataset: {} }) };
+    const windowRef = { document: documentRef, location: { origin: 'https://www.factsmack.com', pathname, search, hash: '#private' }, gtag: (...args) => calls.push(args) };
+    const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
+    assert.equal(trackGa4Event('guest_demo_answered', { environment, windowRef }), true);
+    assert.equal(trackGa4Event('first_vote', { environment, windowRef }), true);
+    assert.equal(trackGa4Event('rating_followup_saved', { environment, windowRef }), true);
+    assert.doesNotMatch(JSON.stringify(calls), /private|utm_term|utm_content/);
+    assert.deepEqual(calls.at(-1), ['event', 'rating_followup_saved']);
+    return calls.find(([command]) => command === 'config')[2];
+  }
+  const tagged = record({ search: safeQuery + '&utm_term=private&utm_content=private' });
+  assert.equal(tagged.campaign_name, 'guest_rating_popup_20261129');
+  assert.equal(tagged.campaign_source, 'youtube');
+  assert.equal(tagged.page_location, 'https://www.factsmack.com/');
+  const liveChannel = record({ search: '?locale=en&utm_source=youtube&utm_medium=organic&utm_campaign=en-first&utm_content=channel-profile' });
+  assert.equal(liveChannel.campaign_name, 'en-first');
+  assert.equal(liveChannel.campaign_content, 'channel-profile');
+  assert.equal(record({ referrer: 'https://www.youtube.com/redirect?x=private' }).campaign_name, 'youtube_referral');
+  assert.equal(record({ referrer: 'https://m.search.naver.com/search.naver?query=private' }).campaign_source, 'naver');
+  assert.equal(record({ referrer: 'https://www.google.com/search?q=private' }).page_referrer, 'https://www.google.com/');
+
+  assert.equal(record({ search: '?utm_source=private' }).campaign_source, undefined);
+  assert.equal(record({ search: safeQuery, pathname: '/feedback' }).campaign_source, undefined);
+});

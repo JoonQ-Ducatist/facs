@@ -533,7 +533,7 @@ async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = '
   if (!postIds.length) return apiSuccess([], { source });
   const { data, error } = await client
     .from('posts')
-    .select('id,author_id,category,evaluation,question,visibility,comparison_mode,allow_share_preview,comments_allowed,age_min,age_max,published_at,profiles!posts_author_id_fkey(handle,avatar_path,bio),post_media(position,media_assets(id,storage_path,media_type))')
+    .select('id,author_id,category,evaluation,question,visibility,comparison_mode,allow_share_preview,comments_allowed,age_min,age_max,published_at,profiles!posts_author_id_fkey(handle,avatar_path,bio,role),post_media(position,media_assets(id,storage_path,media_type))')
     .eq('status', 'published')
     .in('id', postIds);
   if (error) return feedReadFailure('feed-posts');
@@ -567,6 +567,7 @@ async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = '
       id: post.id,
       authorId: post.author_id,
       author: post.profiles?.handle ?? 'member',
+      authorRole: post.profiles?.role,
       authorBio: post.profiles?.bio?.trim() || null,
       authorAvatarUrl: post.profiles?.avatar_path && typeof client.storage?.from?.('profile-assets')?.getPublicUrl === 'function'
         ? client.storage.from('profile-assets').getPublicUrl(post.profiles.avatar_path).data?.publicUrl ?? null

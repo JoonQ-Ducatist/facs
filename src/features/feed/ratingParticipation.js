@@ -1,3 +1,5 @@
+import { isInternalAnalyticsProfile } from '../../services/analyticsAudience.js';
+
 // Exact operator-owned publications, not a guess based on another member's handle.
 export const DEMO_POST_IDS = new Set(['b7295bfa-38a7-423d-a3a0-044675e088d1','60b04cce-f4de-4b1f-a722-b2390eca92ce','29dd34a5-ebb8-4e4d-833f-24107f29f5bf','efd44cf9-1965-45ee-9bbd-25ef39db204a','fb030034-1870-42d2-a64c-38ee0e2f580a','0ee502dd-de31-4b87-aad5-3939e2dcba82','a89f496c-2ec4-4063-a84b-8c0e5c8a2be0','04245be1-c675-4934-9ad1-8edee9437ff5','118791c7-2340-428c-adf1-f72d9abd06ab','1b845f21-6eb5-4e9c-9b6e-7dbf7bb60576']);
 // Existing public YES/NO demo posts: everyday look, profile photo, casual work outfit.
@@ -26,6 +28,18 @@ export function nextUnrated(cards, currentId, votedIds, skipped, userId, curated
   }
   const index=cards.findIndex(c=>c.id===currentId);
   return cards.slice(index+1).find(available);
+}
+export function nextPhotoNeedingFeedback(cards, currentId, votedIds, skipped, userId) {
+  return cards.find(card => {
+    const count = card.participationCount;
+    return card.id !== currentId && card.authorId && card.authorId !== userId && !card.isMyUpload
+      && card.visibility === 'public' && card.mediaType === 'image'
+      && card.media?.some(item => item.type === 'image' && !item.unavailable)
+      && !votedIds?.has(card.id) && !skipped.includes(card.id)
+      && Boolean(card.authorRole) && !DEMO_POST_IDS.has(card.id)
+      && !isInternalAnalyticsProfile({ role: card.authorRole, handle: card.author })
+      && Number.isSafeInteger(count) && count >= 0 && count <= 10;
+  });
 }
 export function dayKey(date=new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
