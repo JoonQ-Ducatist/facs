@@ -88,9 +88,10 @@ export default function RatingDemoCard({ locale, onPracticeCompleted, onContinue
 function DemoPhoto({ photo, preview, alt, en }) {
   const [loadState, setLoadState] = useState('loading');
   const [retry, setRetry] = useState(0);
+  const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rating-demo__photo relative">
+    <div className="rating-demo__photo relative" data-expanded={expanded}>
       <img src={preview} width="600" height="800" alt={alt} />
       <img
         key={retry}
@@ -105,6 +106,11 @@ function DemoPhoto({ photo, preview, alt, en }) {
         onError={() => setLoadState('failed')}
       />
       <p className="absolute bottom-2 left-2 rounded-full bg-[#f9f7f2] px-2.5 py-1 text-[10px] font-bold text-[#735c00]">{en ? 'AI example' : 'AI 예시'}</p>
+      {loadState !== 'failed' && (
+        <button type="button" className="rating-demo__expand" onClick={() => setExpanded(open => !open)}>
+          {expanded ? (en ? 'Back to rating' : '평가 화면으로') : (en ? 'Enlarge photo' : '사진 확대')}
+        </button>
+      )}
       {loadState === 'failed' && (
         <button
           type="button"

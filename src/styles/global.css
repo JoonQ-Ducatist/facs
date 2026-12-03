@@ -136,6 +136,32 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 }
 .auth-demo-dialog .rating-demo__photo { width: 100%; max-height: 38vh; max-height: 38dvh; }
 .auth-demo-dialog .rating-demo__photo img { object-position: center 25%; }
+.rating-demo__expand { display: none; }
+@media (max-height: 680px) and (orientation: portrait) {
+  .auth-demo-dialog {
+    max-height: 90vh;
+    max-height: min(90dvh, calc(100dvh - 1.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  .auth-demo-dialog__header { padding-block: .25rem; }
+  .auth-demo-dialog__body { padding: .5rem; }
+  .auth-demo-dialog .rating-demo__photo { max-height: 24vh; max-height: 24dvh; }
+  .auth-demo-dialog .rating-demo__photo[data-expanded="true"] { max-height: 59vh; max-height: 59dvh; }
+  .auth-demo-dialog .rating-demo__photo img { object-fit: contain; object-position: center; }
+  .rating-demo__expand {
+    position: absolute;
+    top: .25rem;
+    right: .25rem;
+    display: block;
+    min-height: 44px;
+    padding-inline: .5rem;
+    border: 1px solid #d9d4c9;
+    border-radius: .5rem;
+    background: #fbfaf6;
+    color: #1b1c19;
+    font-size: .75rem;
+    font-weight: 600;
+  }
+}
 .rating-demo__mode, .rating-demo__choice {
   min-height: 48px;
   border: 1px solid var(--rating-control-accent);

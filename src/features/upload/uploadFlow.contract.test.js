@@ -189,3 +189,12 @@ test('a new upload stays first in its category and Shuffle until deliberate cate
   assert.match(feedSource, /if \(!featuredPostId \|\| firstCardId !== featuredPostId\) return/);
   assert.match(feedSource, /feed\.scrollTop = 0/);
 });
+
+test('the post confirmation opens the published photo’s invite settings only for eligible photos', async () => {
+  const feed = await readFile(new URL('../feed/FeedView.jsx', import.meta.url), 'utf8');
+  const consoleView = await readFile(new URL('../feedback/FeedbackConsole.jsx', import.meta.url), 'utf8');
+  assert.match(feed, /publishedPhoto\?\.visibility === 'public'\s*&& publishedPhoto.evaluationType === 'BINARY'\s*&& publishedPhoto.mediaType === 'image'/);
+  assert.match(feed, /onOpenInvitations\(publishedConfirmation.id\)/);
+  assert.match(consoleView, /open=\{p.id === targetPostId \|\| undefined\}/);
+  assert.match(consoleView, /disabled=\{busy\|\|!consents\[p.id\]\}/);
+});

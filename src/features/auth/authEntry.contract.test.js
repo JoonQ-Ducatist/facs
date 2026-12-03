@@ -78,6 +78,10 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.match(demoSource, /onClick=\{\(\) => submitPracticeAnswer\(value\)\}/);
   assert.match(styles, /\.auth-demo-dialog \{[^}]*max-height: min\(78dvh/);
   assert.match(styles, /\.auth-demo-dialog__body \{[^}]*overflow-y: auto/);
+  assert.match(styles, /@media \(max-height: 680px\) and \(orientation: portrait\) \{[\s\S]*?max-height: 24dvh/);
+  assert.match(styles, /rating-demo__photo\[data-expanded="true"\][^}]*59dvh/);
+  assert.match(demoSource, /data-expanded=\{expanded\}/);
+  assert.match(authSource, /Only public YES\/NO photos support invitation links/);
   assert.match(styles, /padding-bottom: calc\(1.5rem \+ env\(safe-area-inset-bottom\)\);/);
 });
 

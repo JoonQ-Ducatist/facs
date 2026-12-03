@@ -138,14 +138,14 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
             {locale === 'en' ? 'Sign in to create an invitation link' : '로그인하고 초대 링크 만들기'}
           </h2>}
           {entryIntent === 'tests' && <p role="status" className="mb-3 rounded-lg bg-[#f0eee9] px-3 py-2 text-center text-xs leading-relaxed">
-            {locale === 'en' ? 'After sign-in, we’ll open your invitation links. Friends can leave feedback without an account.' : '로그인하면 초대 링크 화면이 바로 열려요. 친구는 가입 없이 의견을 남길 수 있어요.'}
+            {locale === 'en' ? 'Only public YES/NO photos support invitation links. Friends can respond without an account.' : '초대 링크는 전체 공개 YES/NO 사진에서만 만들 수 있어요. 친구는 가입 없이 의견을 남길 수 있어요.'}
           </p>}
           <p className="mb-3 text-center text-[11px] leading-relaxed text-white/75">
             {locale === 'en' ? 'Sign in to rate a look. Share a photo when you’re ready.' : '로그인하고 먼저 평가해 보세요. 내 사진은 원할 때 올리면 돼요.'}
           </p>
-          {entryIntent !== 'tests' && <button data-no-translate type="button" onClick={onInvitationIntent} className="mb-2 min-h-11 w-full px-1 text-center text-xs font-semibold text-[#735c00] underline underline-offset-2">
+          {entryIntent !== 'tests' && <div data-no-translate className="mb-2"><button type="button" onClick={onInvitationIntent} className="min-h-11 w-full px-1 text-center text-xs font-semibold text-[#735c00] underline underline-offset-2">
             {locale === 'en' ? 'Sign in to create a link friends can rate without an account' : '친구가 가입 없이 평가할 수 있는 링크 만들기'}
-          </button>}
+          </button><p className="text-center text-[11px] text-[#525650]">{locale === 'en' ? 'For public YES/NO photos only.' : '전체 공개 YES/NO 사진만 해당해요.'}</p></div>}
           <label className="mb-3 flex cursor-pointer items-start gap-2 text-left text-[10px] leading-relaxed text-white/75">
             <input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} className="mt-px h-3.5 w-3.5 shrink-0 accent-[#c52a52]" />
             <span>{locale === 'en' ? 'I confirm that I am 14 years of age or older.' : '만 14세 이상임을 확인합니다.'}</span>

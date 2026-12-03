@@ -68,6 +68,7 @@ export default function InvitationActions({ link, locale }) {
         <input ref={linkField} readOnly value={link} style={{ width: '100%', padding: 8 }}
           onFocus={event => event.currentTarget.select()} />
       </label>
+      <p className="text-xs text-[#525650]">{ko ? '발급 후 7일 동안 사용할 수 있어요.' : 'This link is valid for 7 days after creation.'}</p>
       {button('link', ko ? '초대 링크 복사' : 'Copy invitation link')}
       <label style={{ display: 'block', marginTop: 12 }}>
         {ko ? '바로 보낼 요청 문구' : 'Ready-to-send request message'}
