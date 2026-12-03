@@ -1,4 +1,4 @@
-const EVENT_NAMES = new Set(['authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
+const EVENT_NAMES = new Set(['authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
 const PRODUCTION_HOSTS = new Set(['www.factsmack.com', 'factsmack.com']);
 
 function productionOrigin(windowRef) {
@@ -26,6 +26,27 @@ function measurementId(environment = import.meta.env ?? {}) {
   return /^G-[A-Z0-9]+$/i.test(value) ? value : null;
 }
 
+function campaignFields(windowRef, documentRef) {
+  if (!['/', '/ko/', '/ko'].includes(windowRef?.location?.pathname)) return {};
+  const query = new URLSearchParams(windowRef.location.search);
+  const referrer = referralOrigin(documentRef);
+  if (query.get('utm_source') === 'youtube') {
+    if (query.get('utm_medium') === 'organic' && query.get('utm_campaign') === 'en-first' && query.get('utm_content') === 'channel-profile') {
+      return { campaign_source: 'youtube', campaign_medium: 'organic_video', campaign_name: 'en-first', campaign_content: 'channel-profile' };
+    }
+    if (query.get('utm_medium') === 'organic_video' && query.get('utm_campaign') === 'guest_rating_popup_20261129') {
+      return { campaign_source: 'youtube', campaign_medium: 'organic_video', campaign_name: 'guest_rating_popup_20261129' };
+    }
+  }
+  if (['https://www.youtube.com/', 'https://m.youtube.com/', 'https://youtube.com/', 'https://youtu.be/'].includes(referrer)) {
+    return { campaign_source: 'youtube', campaign_medium: 'organic_video', campaign_name: 'youtube_referral' };
+  }
+  if (['https://search.naver.com/', 'https://m.search.naver.com/'].includes(referrer)) {
+    return { campaign_source: 'naver', campaign_medium: 'organic' };
+  }
+  return {};
+}
+
 /** Loads privacy-reduced GA4 and never supplies email, handles, media URLs, or member IDs. */
 export function initializeGa4({ environment = import.meta.env ?? {}, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
   const id = measurementId(environment);
@@ -51,7 +72,7 @@ export function initializeGa4({ environment = import.meta.env ?? {}, documentRef
         page_location: `${origin}/`,
         page_title: 'FACt.Smack',
         page_referrer: isAuthReferral(documentRef) ? '' : referralOrigin(documentRef),
-        ...(isAuthReferral(documentRef) ? { ignore_referrer: true } : {}),
+        ...(isAuthReferral(documentRef) ? { ignore_referrer: true } : campaignFields(windowRef, documentRef)),
       });
     }
     return true;

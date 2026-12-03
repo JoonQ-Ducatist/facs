@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
-import { DEMO_POST_IDS, STARTER_DEMO_POST_IDS, demoStarter, nextUnrated, participationCount, confirmedRating, retainedDays, weekParticipation, isRatingMember } from './ratingParticipation.js';
+import { DEMO_POST_IDS, STARTER_DEMO_POST_IDS, demoStarter, nextPhotoNeedingFeedback, nextUnrated, participationCount, confirmedRating, retainedDays, weekParticipation, isRatingMember } from './ratingParticipation.js';
 import { trackGa4Event } from '../../services/ga4.js';
 const repo=new URL('../../../',import.meta.url).pathname;
 const ids=[...DEMO_POST_IDS];
@@ -61,4 +61,24 @@ test('pre-vote counts include binary and age totals without opening results or i
  assert.match(html,/No right answer/);
  assert.doesNotMatch(html,/Average perceived age|APPROVAL|AI Demo|AI 데모/);
  assert.match(html,/Skip photo/);
+});
+
+
+test('first-rating follow-up finds a readable public member photo with known low participation', () => {
+ const base = { authorId: 'other', author: 'ordinary', authorRole: 'member', visibility: 'public', mediaType: 'image', media: [{ type: 'image' }], participationCount: 1 };
+ const cards = [
+   { ...base, id: 'current' }, { ...base, id: 'voted' }, { ...base, id: 'skipped' },
+   { ...base, id: 'own', authorId: 'viewer' },
+   { ...base, id: 'private', visibility: 'private' },
+   { ...base, id: 'unknown', participationCount: null },
+   { ...base, id: 'staff', authorRole: 'admin' },
+   { ...base, id: 'qa', author: 'qa_facs_team' },
+   { ...base, id: ids[0] },
+   { ...base, id: 'more-votes', participationCount: 11 },
+   { ...base, id: 'unavailable', media: [{ type: 'image', unavailable: true }] },
+   { ...base, id: 'real' },
+ ];
+ const choose = list => nextPhotoNeedingFeedback(list, 'current', new Set(['voted']), ['skipped'], 'viewer');
+ assert.equal(choose(cards)?.id, 'real');
+ assert.equal(choose(cards.slice(0, -1)), undefined);
 });

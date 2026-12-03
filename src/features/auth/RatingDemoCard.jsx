@@ -7,19 +7,23 @@ import outfitPreview from '../../assets/rating-demo-work-preview.jpg?inline';
 
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, onPracticeCompleted, onContinueRating }) {
+export default function RatingDemoCard({ locale, profilePractice = false, onPracticeCompleted, onContinueRating }) {
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
   const answerLabels = {
     yes: en ? 'It works' : '어울려요',
-    no: en ? 'I’d choose another' : '다른 코디가 더 좋아요',
+    no: profilePractice ? (en ? 'I’d use another photo' : '다른 사진이 더 좋아요') : (en ? 'I’d choose another' : '다른 코디가 더 좋아요'),
   };
   const isAge = mode === 'age';
+  const isProfile = profilePractice && !isAge;
+  const usePortrait = isAge || isProfile;
   const hasAnswer = answer !== null;
   const question = isAge
     ? (en ? 'How old does this person look?' : '몇 살로 보이나요?')
-    : (en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?');
+    : isProfile
+      ? (en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?')
+      : (en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?');
 
   function switchMode(nextMode) {
     if (nextMode === mode) return;
@@ -40,16 +44,16 @@ export default function RatingDemoCard({ locale, onPracticeCompleted, onContinue
   return (
     <section data-no-translate aria-labelledby="rating-demo-question" className="mx-auto w-full max-w-[37rem]">
       <div role="group" aria-label={en ? 'Choose a practice rating' : '체험 평가 종류'} className="mb-2 grid grid-cols-2 gap-2">
-        <button type="button" data-mode="outfit" aria-pressed={mode === 'outfit'} onClick={() => switchMode('outfit')} className="rating-demo__mode">{en ? 'Outfit rating' : '코디 평가'}</button>
+        <button type="button" data-mode="outfit" aria-pressed={mode === 'outfit'} onClick={() => switchMode('outfit')} className="rating-demo__mode">{profilePractice ? (en ? 'Profile photo' : '프로필 사진') : (en ? 'Outfit rating' : '코디 평가')}</button>
         <button type="button" data-mode="age" aria-pressed={isAge} onClick={() => switchMode('age')} className="rating-demo__mode">{en ? 'Age guess' : '나이 평가'}</button>
       </div>
       <div data-mode={mode} className="rating-demo overflow-hidden rounded-2xl border border-[#d9d4c9] bg-[#fbfaf6] text-[#1b1c19] shadow-sm">
         <DemoPhoto
           key={mode}
-          photo={isAge ? agePhoto : outfitPhoto}
-          preview={isAge ? agePreview : outfitPreview}
+          photo={usePortrait ? agePhoto : outfitPhoto}
+          preview={usePortrait ? agePreview : outfitPreview}
           en={en}
-          alt={isAge
+          alt={usePortrait
             ? (en ? 'AI portrait of an adult in a dark suit' : '검은 정장을 입은 가상 성인 사진')
             : (en ? 'Light blazer and dark wide-leg trousers' : '밝은 재킷과 검은 와이드 팬츠를 입은 출근 코디')}
         />

@@ -69,11 +69,15 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.match(appSource, /autoOpenDemo=\{!policyOpen && !sharedPostId\}/);
   assert.match(styles, /\.auth-entry-backdrop \{[^}]*height: clamp\(11\.5rem, 40svh, 24rem\)/);
   assert.doesNotMatch(demoSource, /Skip example|예시 건너뛰기/);
-  assert.match(demoSource, /photo=\{isAge \? agePhoto : outfitPhoto\}/);
+  assert.match(demoSource, /photo=\{usePortrait \? agePhoto : outfitPhoto\}/);
   assert.match(authSource, /if \(demoOpen\) trackDemoMilestone\('guest_demo_opened'\)/);
   assert.match(authSource, /if \(demoMilestones.current.has\(name\)\) return;/);
-  assert.match(authSource, /onPracticeCompleted=\{\(\) => trackDemoMilestone\('guest_demo_answered'\)\}/);
+  assert.match(authSource, /profilePractice=\{profilePractice\} onPracticeCompleted=\{\(\) => trackDemoMilestone\('guest_demo_answered'\)\}/);
   assert.match(authSource, /onContinueRating=\{\(\) => \{\s*trackDemoMilestone\('guest_demo_signin_clicked'\)/);
+  const guide = await readFile(new URL('../../../public/guides/how-to-choose-a-profile-photo.html', import.meta.url), 'utf8');
+  assert.match(guide, /href="\/\?demo=profile"/);
+  assert.match(authSource, /get\('demo'\) === 'profile'/);
+  assert.match(demoSource, /Would this work as a professional profile photo\?/);
   assert.match(demoSource, /onVote=\{submitPracticeAnswer\}/);
   assert.match(demoSource, /onClick=\{\(\) => submitPracticeAnswer\(value\)\}/);
   assert.match(styles, /\.auth-demo-dialog \{[^}]*max-height: min\(78dvh/);

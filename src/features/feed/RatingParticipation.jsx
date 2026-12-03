@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { trackEvent } from '../../services/analytics.js';
 import { scrollFeedCardIntoView } from './feedCardScroll.js';
-import { confirmedRating, ratingGoal, ratingGoalProgress, dayKey, demoStarter, nextUnrated, readRatingState, retainedDays, weekParticipation, writeRatingState } from './ratingParticipation.js';
+import { confirmedRating, ratingGoal, ratingGoalProgress, dayKey, demoStarter, nextPhotoNeedingFeedback, nextUnrated, readRatingState, retainedDays, weekParticipation, writeRatingState } from './ratingParticipation.js';
 
 export function useRatingParticipation({ cards, votedIds, userId, eligible, onVote, hasMore }) {
   const ownerRef=useRef(userId);ownerRef.current=userId;
   const stateRef=useRef({owner:null,completed:[],days:[],skipped:[],dismissed:false,curated:false});
   const [,render]=useState(0);
+  const followup = useRef(null);
   const [notice,setNotice]=useState(false);
   const visitKey=`facs_rating_visit_v1:${userId}`;
   const dayStorageKey=`facs_rating_days_v1:${userId}`;
@@ -36,11 +37,22 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
     const element=document.querySelector(`article[data-post-id="${card.id}"]`);
     scrollFeedCardIntoView(element);
   }
+  function feedbackTarget(card) {
+    const current = stateRef.current;
+    if (!eligible || current.completed.length !== 1 || current.completed[0] !== card.id) return;
+    return nextPhotoNeedingFeedback(cards, card.id, votedIds, current.skipped, userId);
+  }
   function next(card,skip=false) {
     const current=stateRef.current;
     const skipped=skip?[...new Set([...current.skipped,card.id])].slice(-100):current.skipped;
     if(skip){save({...current,skipped});if(eligible)trackEvent('rating_skipped');}
-    const target=nextUnrated(cards,card.id,votedIds,skipped,userId,current.curated);
+    const firstRatingNext = !skip && eligible && current.completed.length === 1 && current.completed[0] === card.id;
+    const preferred = firstRatingNext ? feedbackTarget(card) : null;
+    if (firstRatingNext && (followup.current?.owner !== userId || (preferred && !followup.current.postId))) {
+      followup.current = { owner: userId, postId: preferred?.id };
+      trackEvent(preferred ? 'rating_followup_opened' : 'rating_followup_unavailable');
+    }
+    const target = preferred ?? nextUnrated(cards,card.id,votedIds,skipped,userId,current.curated);
     if(target){setNotice(false);moveTo(target);}else setNotice(true);
   }
   async function vote(value,card) {
@@ -52,10 +64,13 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
     if(updated===current)return;
     const returning=current.days.length>0&&!current.days.includes(dayKey());
     save(updated);trackEvent('rating_vote_saved');
+    if (current.completed.length === 1 && followup.current?.owner === owner && followup.current.postId === card.id) {
+      trackEvent('rating_followup_saved');
+    }
     if(returning)trackEvent('rating_returned');
     if(updated.completed.length===3)trackEvent('rating_session_completed');
   }
-  return {starter,state,notice,hasMore,setGoal(goal){save({...stateRef.current,goal:ratingGoal(goal)});},weekDays:weekParticipation(state.days),vote,next,start(){if(!starter)return;trackEvent('rating_prompt_started');save({...stateRef.current,dismissed:true,curated:true});moveTo(starter);},dismiss(){save({...stateRef.current,dismissed:true,curated:false});}};
+  return {starter,state,notice,hasMore,setGoal(goal){save({...stateRef.current,goal:ratingGoal(goal)});},weekDays:weekParticipation(state.days),vote,next,feedbackTarget,start(){if(!starter)return;trackEvent('rating_prompt_started');save({...stateRef.current,dismissed:true,curated:true});moveTo(starter);},dismiss(){save({...stateRef.current,dismissed:true,curated:false});}};
 }
 
 /** Optional, compact guidance; never replaces the feed or gates another action. */
