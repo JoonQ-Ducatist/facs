@@ -17,7 +17,7 @@ function referralOrigin(documentRef) {
 
 function isAuthReferral(documentRef) {
   try {
-    return ['accounts.google.com', 'rrcntobfmxlwbbjtlbge.supabase.co'].includes(new URL(documentRef?.referrer).hostname);
+    return ['accounts.google.com', 'accounts.google.co.kr', 'rrcntobfmxlwbbjtlbge.supabase.co'].includes(new URL(documentRef?.referrer).hostname);
   } catch { return false; }
 }
 

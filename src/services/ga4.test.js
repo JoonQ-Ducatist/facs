@@ -78,6 +78,9 @@ test('allowlisted YouTube acquisition preserves sanitized GA4 config and milesto
   assert.equal(record({ referrer: 'https://www.youtube.com/redirect?x=private' }).campaign_name, 'youtube_referral');
   assert.equal(record({ referrer: 'https://m.search.naver.com/search.naver?query=private' }).campaign_source, 'naver');
   assert.equal(record({ referrer: 'https://www.google.com/search?q=private' }).page_referrer, 'https://www.google.com/');
+  const localGoogleAuth = record({ referrer: 'https://accounts.google.co.kr/oauth/callback?code=private' });
+  assert.equal(localGoogleAuth.page_referrer, '');
+  assert.equal(localGoogleAuth.ignore_referrer, true);
 
   assert.equal(record({ search: '?utm_source=private' }).campaign_source, undefined);
   assert.equal(record({ search: safeQuery, pathname: '/feedback' }).campaign_source, undefined);
