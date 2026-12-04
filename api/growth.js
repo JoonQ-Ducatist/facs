@@ -1,7 +1,7 @@
 import { sendOwnPushTest } from '../server/pushTest.js';
 import webpush from'web-push';
 import{body,clients,endpointHash,failure,identity,json,sameOrigin,UUID,validPushSubscription,HOME}from'../server/growthCore.js';
-import{gaOverview,youtubeComments,youtubeOverview,surveyOverview}from'../server/growthIntegrations.js';
+import{gaInsights,gaOverview,youtubeComments,youtubeOverview,surveyOverview}from'../server/growthIntegrations.js';
 export async function GET(request){
  try{const action=new URL(request.url).searchParams.get('action');
   if(action==='push-config')return json({ok:true,available:Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY),publicKey:process.env.VAPID_PUBLIC_KEY||null});
@@ -11,6 +11,12 @@ export async function GET(request){
   if(action==='youtube-comments')return json({ok:true,data:await youtubeComments()});
   if(action==='members'||action==='members-week'){
    const {data,error}=await ctx.member.rpc('get_growth_member_metrics',{window_hours:action==='members-week'?168:720});
+   if(error)throw Error('UNAVAILABLE');
+   return json({ok:true,data});
+  }
+  if(action==='ga4-insights-7'||action==='ga4-insights-30')return json({ok:true,data:await gaInsights(ctx.service,Number(action.split('-').at(-1)))});
+  if(action==='invites-7'||action==='invites-30'){
+   const {data,error}=await ctx.member.rpc('get_invite_activation_metrics',{window_days:Number(action.split('-').at(-1))});
    if(error)throw Error('UNAVAILABLE');
    return json({ok:true,data});
   }

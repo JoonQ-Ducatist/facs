@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => {
       password: env.FACS_QA_ACCOUNT_PASSWORD,
     })],
     // 로컬 개발은 루트 경로를, GitHub Pages는 현재 저장소 이름의 하위 경로를 사용한다.
+    build: { rollupOptions: { input: ['index.html', 'guides/how-to-choose-a-profile-photo.html'] } },
     base: process.env.VITE_BASE_PATH ?? '/',
   };
 });

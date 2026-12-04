@@ -70,11 +70,11 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.match(styles, /\.auth-entry-backdrop \{[^}]*height: clamp\(11\.5rem, 40svh, 24rem\)/);
   assert.doesNotMatch(demoSource, /Skip example|예시 건너뛰기/);
   assert.match(demoSource, /photo=\{usePortrait \? agePhoto : outfitPhoto\}/);
-  assert.match(authSource, /if \(demoOpen\) trackDemoMilestone\('guest_demo_opened'\)/);
+  assert.match(authSource, /if \(demoOpen\) trackDemoMilestone\('guest_demo_opened', profilePractice \? 'profile' : 'outfit'\)/);
   assert.match(authSource, /if \(demoMilestones.current.has\(name\)\) return;/);
-  assert.match(authSource, /profilePractice=\{profilePractice\} onPracticeCompleted=\{\(\) => trackDemoMilestone\('guest_demo_answered'\)\}/);
-  assert.match(authSource, /onContinueRating=\{\(\) => \{\s*trackDemoMilestone\('guest_demo_signin_clicked'\)/);
-  const guide = await readFile(new URL('../../../public/guides/how-to-choose-a-profile-photo.html', import.meta.url), 'utf8');
+  assert.match(authSource, /profilePractice=\{profilePractice\} onPracticeCompleted=\{\(ratingType\) => trackDemoMilestone\('guest_demo_answered', ratingType\)\}/);
+  assert.match(authSource, /onContinueRating=\{\(ratingType\) => \{\s*trackDemoMilestone\('guest_demo_signin_clicked', ratingType\)/);
+  const guide = await readFile(new URL('../../../guides/how-to-choose-a-profile-photo.html', import.meta.url), 'utf8');
   assert.match(guide, /href="\/\?demo=profile"/);
   assert.match(authSource, /get\('demo'\) === 'profile'/);
   assert.match(demoSource, /Would this work as a professional profile photo\?/);

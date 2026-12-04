@@ -1,4 +1,4 @@
-const EVENT_NAMES = new Set(['authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
+const EVENT_NAMES = new Set(['profile_guide_viewed','profile_guide_practice_clicked','authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
 const PRODUCTION_HOSTS = new Set(['www.factsmack.com', 'factsmack.com']);
 
 function productionOrigin(windowRef) {
@@ -26,10 +26,19 @@ function measurementId(environment = import.meta.env ?? {}) {
   return /^G-[A-Z0-9]+$/i.test(value) ? value : null;
 }
 
-function campaignFields(windowRef, documentRef) {
-  if (!['/', '/ko/', '/ko'].includes(windowRef?.location?.pathname)) return {};
+export function campaignFields(windowRef, documentRef) {
+  if (!['/', '/ko/', '/ko', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(windowRef?.location?.pathname)) return {};
   const query = new URLSearchParams(windowRef.location.search);
   const referrer = referralOrigin(documentRef);
+  const source = query.get('utm_source');
+  const campaign = query.get('utm_campaign');
+  if (['threads', 'pinterest', 'tumblr', 'instagram'].includes(source)
+    && query.get('utm_medium') === 'organic_social' && campaign === 'work_profile_photo_20261203') {
+    return { campaign_source: source, campaign_medium: 'organic_social', campaign_name: campaign };
+  }
+  if ((source === 'google' && query.get('utm_medium') === 'organic' && query.get('demo') === 'profile') || ['https://www.google.com/', 'https://www.google.co.kr/'].includes(referrer)) {
+    return { campaign_source: 'google', campaign_medium: 'organic' };
+  }
   if (query.get('utm_source') === 'youtube') {
     if (query.get('utm_medium') === 'organic' && query.get('utm_campaign') === 'en-first' && query.get('utm_content') === 'channel-profile') {
       return { campaign_source: 'youtube', campaign_medium: 'organic_video', campaign_name: 'en-first', campaign_content: 'channel-profile' };
@@ -41,7 +50,7 @@ function campaignFields(windowRef, documentRef) {
   if (['https://www.youtube.com/', 'https://m.youtube.com/', 'https://youtube.com/', 'https://youtu.be/'].includes(referrer)) {
     return { campaign_source: 'youtube', campaign_medium: 'organic_video', campaign_name: 'youtube_referral' };
   }
-  if (['https://search.naver.com/', 'https://m.search.naver.com/'].includes(referrer)) {
+  if ((source === 'naver' && query.get('utm_medium') === 'organic' && query.get('demo') === 'profile') || ['https://search.naver.com/', 'https://m.search.naver.com/'].includes(referrer)) {
     return { campaign_source: 'naver', campaign_medium: 'organic' };
   }
   return {};
@@ -80,10 +89,14 @@ export function initializeGa4({ environment = import.meta.env ?? {}, documentRef
 }
 
 /** Emits only a bounded product milestone with no free-form or identifying properties. */
-export function trackGa4Event(name, { environment = import.meta.env ?? {}, windowRef = globalThis.window } = {}) {
+export function trackGa4Event(name, { environment = import.meta.env ?? {}, windowRef = globalThis.window, locale, ratingType } = {}) {
   if (!EVENT_NAMES.has(name) || !initializeGa4({ environment, windowRef, documentRef: windowRef?.document })) return false;
   try {
-    windowRef.gtag('event', name);
+    const dimensions = {};
+    if (['en', 'ko'].includes(locale)) dimensions.facs_locale = locale;
+    if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
+    if (Object.keys(dimensions).length) windowRef.gtag('event', name, dimensions);
+    else windowRef.gtag('event', name);
     // The first vote is also a completed vote. Keep the existing milestone and
     // total-vote series without adding properties or touching server analytics.
     if (name === 'first_vote') windowRef.gtag('event', 'vote_completed');

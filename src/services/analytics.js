@@ -94,7 +94,11 @@ export function trackEvent(name, properties = {}) {
   }
   // The GA4 adapter requires a configured measurement ID and sends only the
   // bounded event name, never local QA properties or IDs.
-  trackGa4Event(name);
+  const ratingType = properties.evaluationType === 'NUMERIC_AGE' ? 'age'
+    : properties.category === 'SocialProfile' ? 'profile'
+    : ['Outfit', 'Work', 'Date', 'Fitness'].includes(properties.category) ? 'outfit'
+    : properties.evaluationType ? 'other' : undefined;
+  trackGa4Event(name, { locale: properties.locale, ratingType });
   // Analytics must never delay a vote, upload, or navigation. The adapter only
   // receives the optional server post UUID, never the local QA properties.
   void recordAnalyticsEvent(name === ANALYTICS_EVENT.AUTHENTICATED_ENTRY ? ANALYTICS_EVENT.SIGNUP_COMPLETED : name, { postId: properties.postId }).catch(() => {});

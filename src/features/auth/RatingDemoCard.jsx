@@ -17,6 +17,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
   };
   const isAge = mode === 'age';
   const isProfile = profilePractice && !isAge;
+  const ratingType = isProfile ? 'profile' : mode;
   const usePortrait = isAge || isProfile;
   const hasAnswer = answer !== null;
   const question = isAge
@@ -33,7 +34,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
 
   function submitPracticeAnswer(value) {
     setAnswer(value);
-    onPracticeCompleted?.();
+    onPracticeCompleted?.(ratingType);
   }
 
   function answerMessage() {
@@ -77,7 +78,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
             </p>
           )}
           <p className="mt-2 text-xs text-[#525650]">{en ? 'Practice answers aren’t saved.' : '체험 답변은 저장되지 않아요.'}</p>
-          {hasAnswer && <button type="button" onClick={onContinueRating} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
+          {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
             {en ? 'Sign in to rate photos' : '로그인하고 피드에서 평가하기'}
           </button>}
           {hasAnswer && <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">

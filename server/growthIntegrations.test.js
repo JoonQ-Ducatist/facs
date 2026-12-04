@@ -48,7 +48,7 @@ test('GA4 report requests rating and guest practice events without dropping the 
 test('GA4 report reuses the expanded report cache without contacting Google', async () => {
   const payload = { events: [{ name: 'rating_returned', count: 1, keyEvents: 0 }] };
   const service = { from: () => ({ select: () => ({ eq: (_column, key) => {
-    assert.equal(key, 'ga4-overview-v3');
+    assert.equal(key, 'ga4-overview-v4');
     return { maybeSingle: async () => ({ data: {
       payload, expires_at: new Date(Date.now() + 60_000).toISOString(),
     } }) };

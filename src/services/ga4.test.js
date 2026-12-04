@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initializeGa4, trackGa4Event } from './ga4.js';
+import { campaignFields, initializeGa4, trackGa4Event } from './ga4.js';
 
 test('GA4 rejects missing IDs and non-production origins before loading', () => {
   const documentRef = { head: { append() {} }, querySelector: () => null, createElement: () => ({ dataset: {} }) };
@@ -81,4 +81,22 @@ test('allowlisted YouTube acquisition preserves sanitized GA4 config and milesto
 
   assert.equal(record({ search: '?utm_source=private' }).campaign_source, undefined);
   assert.equal(record({ search: safeQuery, pathname: '/feedback' }).campaign_source, undefined);
+});
+
+
+test('guide campaign and GA4 context allow only known marketing values', () => {
+  const location = new URL('https://www.factsmack.com/guides/how-to-choose-a-profile-photo?utm_source=threads&utm_medium=organic_social&utm_campaign=work_profile_photo_20261203&utm_term=private');
+  assert.deepEqual(campaignFields({ location }), {campaign_source:'threads',campaign_medium:'organic_social',campaign_name:'work_profile_photo_20261203'});
+  location.searchParams.set('utm_campaign', 'private');
+  assert.deepEqual(campaignFields({ location }), {});
+  const calls = [];
+  const documentRef = { head: { append() {} }, querySelector: () => ({}) };
+  const windowRef = { document: documentRef, location, gtag: (...args) => calls.push(args) };
+  const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
+  trackGa4Event('profile_guide_viewed', { environment, windowRef, locale: 'en', ratingType: 'profile' });
+  trackGa4Event('guest_demo_answered', { environment, windowRef, locale: 'private', ratingType: 'private', inviteId:'private' });
+  assert.deepEqual(calls, [
+    ['event', 'profile_guide_viewed', { facs_locale: 'en', facs_rating_type: 'profile' }],
+    ['event', 'guest_demo_answered'],
+  ]);
 });

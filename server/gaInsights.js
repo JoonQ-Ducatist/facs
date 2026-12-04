@@ -1,0 +1,98 @@
+import { analyticsAccessToken } from './googleAccess.js';
+
+export const GA_INSIGHT_EVENTS = [
+  'profile_guide_viewed', 'profile_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered',
+  'guest_demo_signin_clicked', 'first_vote', 'rating_followup_opened', 'rating_followup_unavailable', 'rating_followup_saved',
+];
+const GUIDE_STEPS = ['profile_guide_viewed', 'profile_guide_practice_clicked', 'guest_demo_answered', 'first_vote'];
+
+export function gaInsightRequests(days) {
+  if (![7, 30].includes(days)) throw Error('INPUT');
+  const dateRanges = [{ startDate: `${days}daysAgo`, endDate: 'yesterday' }];
+  const dimensionFilter = { filter: { fieldName: 'eventName', inListFilter: { values: GA_INSIGHT_EVENTS } } };
+  const metrics = [{ name: 'eventCount' }];
+  return {
+    totals: { dateRanges, dimensions: [{ name: 'eventName' }], metrics, dimensionFilter },
+    channels: {
+      dateRanges, dimensions: [{ name: 'sessionSourceMedium' }, { name: 'sessionCampaignName' }, { name: 'eventName' }],
+      metrics: [...metrics, { name: 'sessions' }], dimensionFilter, limit: 250,
+      orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }],
+    },
+    context: {
+      dateRanges, dimensions: [{ name: 'customEvent:facs_locale' }, { name: 'customEvent:facs_rating_type' }, { name: 'eventName' }],
+      metrics, dimensionFilter, limit: 100,
+    },
+    funnel: {
+      dateRanges,
+      funnel: {
+        isOpenFunnel: false,
+        steps: GUIDE_STEPS.map((name, index) => ({
+          name,
+          ...(index ? { withinDurationFromPriorStep: '1800s' } : {}),
+          filterExpression: { funnelEventFilter: { eventName: name } },
+        })),
+      },
+    },
+  };
+}
+
+function readMetric(value) {
+  if (value == null || !/^\d+$/.test(String(value))) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : null;
+}
+
+function limited(report, table = report) {
+  return Boolean(report?.metadata?.subjectToThresholding || table?.metadata?.subjectToThresholding
+    || report?.metadata?.dataLossFromOtherRow || table?.metadata?.dataLossFromOtherRow
+    || report?.metadata?.samplingMetadatas?.length || table?.metadata?.samplingMetadatas?.length
+    || (table?.rowCount ?? 0) > (table?.rows?.length ?? 0));
+}
+
+export function summarizeGaInsights({ totals, channels, context, funnel }) {
+  const dimensions = row => row.dimensionValues?.map(i => i.value) ?? [];
+  const metric = (row, index = 0) => readMetric(row.metricValues?.[index]?.value);
+  const countByEvent = new Map((totals?.rows ?? []).map(row => [dimensions(row)[0], metric(row)]));
+  const funnelTable = funnel?.funnelTable;
+  const userMetric = funnelTable?.metricHeaders?.findIndex(metric => metric.name === 'activeUsers') ?? -1;
+  const steps = new Map();
+  for (const row of funnelTable?.rows ?? []) {
+    const [step] = dimensions(row);
+    if (step) steps.set(step.replace(/^\d+\.\s*/, ''), userMetric < 0 ? null : metric(row, userMetric));
+  }
+  const funnelLimited = limited(funnel, funnelTable);
+  return {
+    totals: totals ? GA_INSIGHT_EVENTS.map(name => ({ name, count: countByEvent.get(name) ?? null })) : null,
+    channels: channels ? (channels.rows ?? []).flatMap(row => {
+      const [source, campaign, event] = dimensions(row);
+      return GA_INSIGHT_EVENTS.includes(event) ? [{ source, campaign, event, events: metric(row), sessions: metric(row, 1) }] : [];
+    }) : null,
+    context: context ? (context.rows ?? []).flatMap(row => {
+      const [locale, ratingType, event] = dimensions(row);
+      return GA_INSIGHT_EVENTS.includes(event) ? [{ locale, ratingType, event, events: metric(row) }] : [];
+    }) : null,
+    funnel: funnelTable && userMetric >= 0 ? GUIDE_STEPS.map(name => ({
+      name, users: steps.get(name) ?? null,
+    })) : null,
+    limited: { totals: limited(totals), channels: limited(channels), context: limited(context), funnel: funnelLimited },
+  };
+}
+
+export async function loadGaInsights(days, env = process.env, fetcher = fetch) {
+  const requests = gaInsightRequests(days);
+  const property = String(env.GA4_PROPERTY_ID || '557370310');
+  if (!/^\d+$/.test(property)) throw Error('UNAVAILABLE');
+  const token = await analyticsAccessToken(env, fetcher);
+  const results = await Promise.allSettled(Object.entries(requests).map(async ([section, body]) => {
+    const method = section === 'funnel' ? 'v1alpha:runFunnelReport' : 'v1beta:runReport';
+    const [version, operation] = method.split(':');
+    const response = await fetcher(`https://analyticsdata.googleapis.com/${version}/properties/${property}:${operation}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(7500),
+    });
+    if (!response.ok) throw Error('UNAVAILABLE');
+    return [section, await response.json()];
+  }));
+  if (!results.some(result => result.status === 'fulfilled')) throw Error('UNAVAILABLE');
+  return { ...summarizeGaInsights(Object.fromEntries(results.filter(result => result.status === 'fulfilled').map(result => result.value))), days, checkedAt: new Date().toISOString() };
+}
