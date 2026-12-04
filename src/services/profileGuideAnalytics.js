@@ -1,0 +1,30 @@
+import { campaignFields, trackGa4Event } from './ga4.js';
+import { setAnalyticsAudience } from './analyticsAudience.js';
+import { supabase } from './supabaseClient.js';
+
+const link = document.getElementById('profile-practice-link');
+const { campaign_source, campaign_medium, campaign_name } = campaignFields(window, document);
+if (link && campaign_source) {
+  const destination = new URL(link.href);
+  destination.searchParams.set('utm_source', campaign_source);
+  destination.searchParams.set('utm_medium', campaign_medium);
+  if (campaign_name) destination.searchParams.set('utm_campaign', campaign_name);
+  link.href = destination.href;
+}
+
+async function classify() {
+  setAnalyticsAudience({ ready: false });
+  const session = await supabase?.auth.getSession();
+  if (!session || session.error) return;
+  const id = session.data.session?.user.id;
+  if (!id) {
+    setAnalyticsAudience({ ready: true });
+    return;
+  }
+  const { data, error } = await supabase.from('profiles').select('role,handle').eq('id', id).maybeSingle();
+  if (!error && data) setAnalyticsAudience({ ready: true, profile: data });
+}
+
+const dimensions = { locale: 'en', ratingType: 'profile' };
+link?.addEventListener('click', () => trackGa4Event('profile_guide_practice_clicked', dimensions));
+void classify().then(() => trackGa4Event('profile_guide_viewed', dimensions)).catch(() => {});

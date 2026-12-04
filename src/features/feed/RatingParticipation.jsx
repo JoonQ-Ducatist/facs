@@ -3,7 +3,7 @@ import { trackEvent } from '../../services/analytics.js';
 import { scrollFeedCardIntoView } from './feedCardScroll.js';
 import { confirmedRating, ratingGoal, ratingGoalProgress, dayKey, demoStarter, nextPhotoNeedingFeedback, nextUnrated, readRatingState, retainedDays, weekParticipation, writeRatingState } from './ratingParticipation.js';
 
-export function useRatingParticipation({ cards, votedIds, userId, eligible, onVote, hasMore }) {
+export function useRatingParticipation({ cards, votedIds, userId, eligible, onVote, hasMore, locale }) {
   const ownerRef=useRef(userId);ownerRef.current=userId;
   const stateRef=useRef({owner:null,completed:[],days:[],skipped:[],dismissed:false,curated:false});
   const [,render]=useState(0);
@@ -50,7 +50,7 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
     const preferred = firstRatingNext ? feedbackTarget(card) : null;
     if (firstRatingNext && (followup.current?.owner !== userId || (preferred && !followup.current.postId))) {
       followup.current = { owner: userId, postId: preferred?.id };
-      trackEvent(preferred ? 'rating_followup_opened' : 'rating_followup_unavailable');
+      trackEvent(preferred ? 'rating_followup_opened' : 'rating_followup_unavailable', { locale, category: preferred?.category, evaluationType: preferred?.evaluationType });
     }
     const target = preferred ?? nextUnrated(cards,card.id,votedIds,skipped,userId,current.curated);
     if(target){setNotice(false);moveTo(target);}else setNotice(true);
@@ -65,7 +65,7 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
     const returning=current.days.length>0&&!current.days.includes(dayKey());
     save(updated);trackEvent('rating_vote_saved');
     if (current.completed.length === 1 && followup.current?.owner === owner && followup.current.postId === card.id) {
-      trackEvent('rating_followup_saved');
+      trackEvent('rating_followup_saved', { locale, category: card.category, evaluationType: card.evaluationType });
     }
     if(returning)trackEvent('rating_returned');
     if(updated.completed.length===3)trackEvent('rating_session_completed');

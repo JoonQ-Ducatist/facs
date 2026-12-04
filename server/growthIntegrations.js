@@ -1,3 +1,4 @@
+import { loadGaInsights } from './gaInsights.js';
 import {analyticsAccessToken}from'./googleAccess.js';
 import {readSurveyEvents} from './participationSurvey.js';
 export async function surveyOverview(service,env=process.env,fetcher=fetch) {
@@ -10,6 +11,7 @@ const GA_OVERVIEW_EVENTS = [
  'rating_feed_viewed', 'rating_prompt_started', 'rating_vote_saved', 'rating_skipped',
  'rating_returned', 'rating_session_completed',
  'guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked',
+ 'rating_followup_opened', 'rating_followup_unavailable', 'rating_followup_saved',
 ];
 async function cached(service,key,load,ttlMs=24*3600000){
  if(!service)throw Error('UNAVAILABLE');
@@ -35,7 +37,7 @@ export async function youtubeComments(env=process.env,fetcher=fetch){
  return{checkedAt:new Date().toISOString(),comments:(data.items||[]).map(t=>{const c=t.snippet?.topLevelComment;return{id:c?.id,author:c?.snippet?.authorDisplayName,text:String(c?.snippet?.textDisplay||'').slice(0,1500),publishedAt:c?.snippet?.publishedAt,url:`https://www.youtube.com/watch?v=${t.snippet?.videoId}&lc=${c?.id}`};})};
 }
 export async function gaOverview(service,env=process.env,fetcher=fetch){
- return cached(service,'ga4-overview-v3',async()=>{
+ return cached(service,'ga4-overview-v4',async()=>{
   const token=await analyticsAccessToken(env,fetcher),property=String(env.GA4_PROPERTY_ID||'557370310');if(!/^\d+$/.test(property))throw Error('UNAVAILABLE');
   const body = {
    dateRanges: [{startDate:'7daysAgo',endDate:'yesterday'}],
@@ -48,4 +50,8 @@ export async function gaOverview(service,env=process.env,fetcher=fetch){
   const response=await fetcher(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
   if(!response.ok)throw Error('UNAVAILABLE');const data=await response.json();return{checkedAt:new Date().toISOString(),period:'7 complete days',events:(data.rows||[]).map(r=>({name:r.dimensionValues[0].value,count:Number(r.metricValues[0].value),keyEvents:Number(r.metricValues[1].value)}))};
  });
+}
+
+export async function gaInsights(service, days) {
+ return cached(service, `ga4-insights-v1-${days}`, () => loadGaInsights(days), 6*3600000);
 }

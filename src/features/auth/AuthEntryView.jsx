@@ -17,15 +17,14 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
   const continueToRating = useRef(false);
   const demoMilestones = useRef(new Set());
 
-  function trackDemoMilestone(name) {
+  function trackDemoMilestone(name, ratingType) {
     if (demoMilestones.current.has(name)) return;
-    demoMilestones.current.add(name);
-    trackGa4Event(name);
+    if (trackGa4Event(name, { locale, ratingType })) demoMilestones.current.add(name);
   }
 
   useEffect(() => {
-    if (demoOpen) trackDemoMilestone('guest_demo_opened');
-  }, [demoOpen]);
+    if (demoOpen) trackDemoMilestone('guest_demo_opened', profilePractice ? 'profile' : 'outfit');
+  }, [demoOpen, profilePractice, locale]);
   const [emailOpen, setEmailOpen] = useState(Boolean(pendingEmailAuth));
   const [email, setEmail] = useState(pendingEmailAuth?.email ?? '');
   const [selectedProvider, setSelectedProvider] = useState('email');
@@ -198,8 +197,8 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                   </Dialog.Close>
                 </div>
                 <div className="auth-demo-dialog__body">
-                  <RatingDemoCard locale={locale} profilePractice={profilePractice} onPracticeCompleted={() => trackDemoMilestone('guest_demo_answered')} onContinueRating={() => {
-                    trackDemoMilestone('guest_demo_signin_clicked');
+                  <RatingDemoCard locale={locale} profilePractice={profilePractice} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
+                    trackDemoMilestone('guest_demo_signin_clicked', ratingType);
                     continueToRating.current = Boolean(onRatingIntent);
                     setDemoOpen(false);
                   }} />

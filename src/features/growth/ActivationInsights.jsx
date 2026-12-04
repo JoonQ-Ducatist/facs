@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { growthRequest } from '../../services/growthApi.js';
+
+const labels = {
+  profile_guide_viewed: ['가이드 방문', 'Guide views'],
+  profile_guide_practice_clicked: ['가이드에서 체험 열기', 'Guide-to-practice clicks'],
+  guest_demo_opened: ['비로그인 체험 열기', 'Guest practice opens'],
+  guest_demo_answered: ['비로그인 체험 답변', 'Guest practice answers'],
+  guest_demo_signin_clicked: ['체험 후 로그인 안내 클릭', 'Sign-in clicks after practice'],
+  first_vote: ['첫 저장 평가', 'First saved ratings'],
+  rating_followup_opened: ['후속 사진 보기', 'Follow-up photo opens'],
+  rating_followup_unavailable: ['평가할 후속 사진 없음', 'No follow-up photo available'],
+  rating_followup_saved: ['후속 평가 저장', 'Saved follow-up ratings'],
+};
+
+const contextLabels = {
+  ko: ['한국어', 'Korean'], en: ['영어', 'English'], outfit: ['코디', 'Outfit'],
+  profile: ['프로필', 'Profile'], age: ['나이', 'Age'], other: ['기타', 'Other'],
+};
+
+function Counts({ rows, value }) {
+  return <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
+    {rows.map(([label, count]) => <div key={label} className="contents">
+      <dt>{label}</dt><dd className="m-0 text-right font-semibold tabular-nums">{value(count)}</dd>
+    </div>)}
+  </dl>;
+}
+
+function detailRows(data) {
+  const groups = new Map();
+  for (const row of data ?? []) {
+    const key = JSON.stringify([row.source, row.campaign]);
+    if (!groups.has(key)) groups.set(key, { source: row.source, campaign: row.campaign, rows: [] });
+    groups.get(key).rows.push(row);
+  }
+  return [...groups.values()];
+}
+
+export default function ActivationInsights({ locale }) {
+  const en = locale === 'en';
+  const [days, setDays] = useState(7);
+  const [results, setResults] = useState({});
+  const [busy, setBusy] = useState(false);
+  const current = results[days];
+  const label = name => labels[name]?.[Number(en)] ?? name;
+  const contextLabel = name => contextLabels[name]?.[Number(en)] ?? (en ? 'Unspecified' : '미분류');
+  const value = number => number == null ? '—' : number.toLocaleString(en ? 'en-US' : 'ko-KR');
+  const partial = en ? 'Some rows may be hidden, sampled, or truncated.' : '일부 데이터가 숨겨지거나 표본 처리 또는 생략됐을 수 있습니다.';
+  const unavailable = en ? 'Unable to load this section.' : '이 항목은 현재 조회할 수 없습니다.';
+  const card = 'space-y-2 rounded-lg border border-[#ded8cd] bg-white px-3 py-2.5';
+  const timestamp = raw => raw ? new Intl.DateTimeFormat(en ? 'en-GB' : 'ko-KR', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul',
+  }).format(new Date(raw)) : '';
+  async function load() {
+    setBusy(true);
+    try {
+      const [ga, invites] = await Promise.all([growthRequest(`ga4-insights-${days}`), growthRequest(`invites-${days}`)]);
+      setResults(previous => ({ ...previous, [days]: { ga: ga.ok ? ga.data : null, invites: invites.ok ? invites.data : null } }));
+    } finally { setBusy(false); }
+  }
+  const ga = current?.ga;
+  const invites = current?.invites;
+  const funnelDenominator = ga?.funnel?.[0]?.users;
+  const ratio = (count, total) => count == null || total == null ? null : `${value(count)} / ${value(total)}`;
+  const outcome = item => typeof item === 'string' ? item : value(item);
+  return <section data-no-translate className="space-y-3 rounded-xl border border-[#d7d1c5] bg-[#f9f7f2] p-3" aria-busy={busy}>
+    <h2 className="text-sm font-bold">{en ? 'Acquisition & rating activity' : '유입과 평가 참여'}</h2>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={en ? 'Analysis period' : '분석 기간'}>
+      {[7, 30].map(n => <button key={n} type="button" aria-pressed={days === n} disabled={busy} onClick={() => setDays(n)}
+        className="min-h-10 rounded-lg border border-[#d7d1c5] px-3 text-xs aria-pressed:border-[#735c00] aria-pressed:bg-[#eee5d2]">{en ? `${n} days` : `${n}일`}</button>)}
+      <button type="button" disabled={busy} onClick={load} className="min-h-10 rounded-lg bg-[#735c00] px-3 text-xs font-bold text-white disabled:opacity-60">
+        {busy ? (en ? 'Loading…' : '조회 중…') : (en ? 'Load insights' : '분석 조회')}
+      </button>
+    </div>
+    {!current ? <p className="text-xs text-[#525650]">{en ? 'Select a period and load insights.' : '기간을 선택해 유입과 평가 지표를 조회하세요.'}</p> : <>
+      <div className={card}>
+        <h3 className="text-xs font-bold">{en ? 'Guide → first saved rating' : '가이드에서 첫 평가까지'}</h3>
+        {ga?.funnel ? <><Counts rows={ga.funnel.map(step => [label(step.name), ratio(step.users, funnelDenominator)])} value={outcome} />
+          <p className="text-[11px] text-[#525650]">{en ? 'GA4 users who completed the steps in order. Each next step must occur within 30 minutes.' : '순서대로 진행한 GA4 사용자 수입니다. 다음 단계는 직전 단계에서 30분 이내에 완료해야 합니다.'}</p>
+          {ga.limited.funnel && <p role="status" className="text-[11px]">{partial}</p>}</> : <p className="text-xs">{unavailable}</p>}
+      </div>
+      <div className={card}>
+        <h3 className="text-xs font-bold">{en ? 'Practice & ratings' : '체험과 평가'}</h3>
+        {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {en ? 'Completed days in the GA4 property time zone. Counts are events. — means unavailable or unreported.' : 'GA4 속성 시간대 기준 완료된 날짜입니다. 이벤트 건수이며 —는 미보고 또는 조회 불가입니다.'}</p> : null}
+        {ga?.totals ? <Counts rows={ga.totals.map(item => [label(item.name), item.count])} value={value} /> : <p className="text-xs">{unavailable}</p>}
+        {ga?.limited.totals && <p role="status" className="text-[11px]">{partial}</p>}
+        <details className="text-xs">
+          <summary>{en ? 'Source, medium & campaign' : '유입 출처·매체·캠페인'}</summary>
+          {ga?.channels == null ? <p>{unavailable}</p> : !ga.channels.length ? <p>{en ? 'No rows reported.' : '보고된 행이 없습니다.'}</p> :
+            detailRows(ga.channels).map(group => <div className="mt-2 border-t border-[#ded8cd] pt-2 break-words" key={JSON.stringify([group.source, group.campaign])}>
+              <strong>{group.source} · {group.campaign}</strong>
+              <Counts rows={group.rows.map(row => [label(row.event), `${value(row.events)} ${en ? 'events' : '건'} · ${value(row.sessions)} ${en ? 'sessions' : '세션'}`])} value={outcome} />
+            </div>)}
+          {ga?.limited.channels && <p>{partial}</p>}
+        </details>
+        <details className="text-xs">
+          <summary>{en ? 'Language & rating type' : '언어·평가 유형'}</summary>
+          {ga?.context == null ? <p>{en ? 'Unavailable. Check GA4 custom dimension registration.' : '조회할 수 없습니다. GA4 맞춤 측정기준 등록을 확인해 주세요.'}</p> : !ga.context.length ? <p>{en ? 'No rows reported.' : '보고된 행이 없습니다.'}</p> :
+            <Counts rows={ga.context.map(row => [`${label(row.event)} · ${contextLabel(row.locale)} · ${contextLabel(row.ratingType)}`, row.events])} value={value} />}
+          {ga?.limited.context && <p>{partial}</p>}
+        </details>
+      </div>
+      <div className={card}>
+        <h3 className="text-xs font-bold">{en ? 'Friend invitations' : '친구 초대'}</h3>
+        {invites ? <><Counts rows={[
+          [en ? 'Invites issued' : '발급한 초대', invites.issued],
+          [en ? 'Invites at least 24 hours old' : '발급 후 24시간이 지난 초대', invites.matured],
+          [en ? 'Invites with a response within 24 hours' : '24시간 안에 첫 응답이 온 초대', ratio(invites.answeredIn24h, invites.matured)],
+          [en ? 'Owner opened details after a timely response' : '제때 응답받고 작성자가 결과를 열어본 초대', ratio(invites.resultsOpened, invites.answeredIn24h)],
+        ]} value={outcome} /><p className="text-[11px] text-[#525650]">{timestamp(invites.checkedAt)} KST · {en ? 'Ordinary members’ invitations only. Anonymous recipients have no account classification.' : '일반회원이 발급한 초대만 집계합니다. 비로그인 수신자의 계정 유형은 확인할 수 없습니다.'}</p></> : <p className="text-xs">{unavailable}</p>}
+      </div>
+    </>}
+  </section>;
+}

@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { gaInsightRequests, summarizeGaInsights } from './gaInsights.js';
+
+const row = (names, numbers) => ({ dimensionValues: names.map(value => ({ value })), metricValues: numbers.map(value => ({ value })) });
+
+test('GA insight requests include bounded periods, channel sessions, context, and an ordered closed funnel', () => {
+  const report = gaInsightRequests(30);
+  assert.throws(() => gaInsightRequests(8), /INPUT/);
+  assert.deepEqual(report.channels.dateRanges, [{startDate:'30daysAgo',endDate:'yesterday'}]);
+  assert.ok(report.totals.dimensionFilter.filter.inListFilter.values.includes('rating_followup_unavailable'));
+  assert.deepEqual(report.context.dimensions.map(d => d.name), ['customEvent:facs_locale','customEvent:facs_rating_type','eventName']);
+  assert.equal(report.funnel.funnel.isOpenFunnel, false);
+  assert.deepEqual(report.funnel.funnel.steps.map(s => s.filterExpression.funnelEventFilter.eventName), [
+    'profile_guide_viewed','profile_guide_practice_clicked','guest_demo_answered','first_vote',
+  ]);
+});
+
+test('GA insight summary keeps missing, limited, and zero rows distinct', () => {
+  const model = summarizeGaInsights({
+    totals: { rows: [row(['first_vote'], ['0'])] },
+    channels: { metadata: { subjectToThresholding:true }, rows: [row(['youtube / organic_video','en-first','first_vote'], ['2','1'])] },
+    funnel: { funnelTable: { metricHeaders:[{name:'activeUsers'}], rows: [row(['1. profile_guide_viewed'], ['3'])] } },
+  });
+  assert.equal(model.totals.find(e => e.name === 'first_vote').count, 0);
+  assert.equal(model.totals.find(e => e.name === 'rating_followup_saved').count, null);
+  assert.equal(model.limited.channels, true);
+  assert.deepEqual(model.channels[0], {source:'youtube / organic_video',campaign:'en-first',event:'first_vote',events:2,sessions:1});
+  assert.equal(model.funnel[0].users, 3);
+  assert.equal(model.funnel[1].users, null);
+  assert.equal(model.context, null);
+});
+
+test('invite activation SQL restricts owners, requires admins for aggregates, and counts mature links only', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/202612030001_invite_activation_metrics.sql', import.meta.url),'utf8');
+  assert.match(migration,/test.owner_id = auth.uid\(\)/);
+  assert.match(migration,/analytics_account_is_internal\(auth.uid\(\)\)/);
+  assert.match(migration,/role = 'admin'\) then/);
+  assert.match(migration,/feedback_member_eligible\(test.owner_id\)/);
+  assert.match(migration,/issued.created_at <= now\(\) - interval '24 hours' as matured/);
+  assert.match(migration,/on conflict \(invite_id\) do nothing/i);
+  assert.doesNotMatch(migration,/token_hash|visitor_hash|choice/);
+});
