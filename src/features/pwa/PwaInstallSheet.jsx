@@ -5,6 +5,15 @@ import { getInstallController, setPwaLocale } from '../../services/pwaInstall.js
 import './pwa.css';
 
 const COPY = {
+  zh: {
+    title: '把 FACt.Smack 装进口袋', body: '将 FACt.Smack 添加到主屏幕。',
+    install: '安装 FACt.Smack', guide: '添加到主屏幕', how: '查看安装方式',
+    today: '今天不再显示', close: '关闭', guideTitle: '几步添加到主屏幕',
+    ios: ['打开浏览器的“共享”（或页面菜单 → 共享）。', '选择“添加到主屏幕”。', '如果看到“作为网页 App 打开”，请打开该选项，再点“添加”。'],
+    browser: ['打开浏览器菜单（⋮ 或 ⋯）。', '选择“安装应用”或“添加到主屏幕”。', '按浏览器的提示完成安装。'],
+    inApp: ['在应用的菜单中选择用 Safari 或 Chrome 打开。', '从共享菜单或浏览器菜单选择“添加到主屏幕”。'],
+    note: '需要联网。无需安装也能使用。', unavailable: '请从浏览器菜单添加 FACt.Smack。',
+  },
   en: {
     title: 'Your next perspective. One tap away.', body: 'Add FACt.Smack to your Home Screen.',
     install: 'Install FACt.Smack', guide: 'Add to Home Screen', how: 'See how to install',
@@ -97,7 +106,7 @@ export default function PwaInstallSheet({ locale = 'en', enabled = true }) {
     else { setGuide(true); if (result === 'unavailable') setNotice(true); }
   }
   const steps = state.platform === 'in-app' ? copy.inApp : state.platform === 'ios' ? copy.ios : copy.browser;
-  return createPortal(<aside className={`pwa-install-sheet${guide ? ' pwa-install-sheet--guide' : ''}`} role="region" aria-labelledby="pwa-install-title" lang={locale}>
+  return createPortal(<aside className={`pwa-install-sheet${guide ? ' pwa-install-sheet--guide' : ''}`} role="region" aria-labelledby="pwa-install-title" lang={locale === 'zh' ? 'zh-Hans' : locale}>
     <div className="pwa-install-sheet__identity"><img src="/icon-192.png" width="52" height="52" alt="" /><div><span className="pwa-install-sheet__eyebrow">FACt.Smack</span><h2 id="pwa-install-title">{guide ? copy.guideTitle : copy.title}</h2>{!guide && <p>{copy.body}</p>}</div></div>
     {guide ? <div className="pwa-install-sheet__guide"><ol>{steps.map((step, index) => <li key={step}><span aria-hidden="true">{index === 0 ? (state.platform === 'ios' ? <Share size={16} /> : <Ellipsis size={16} />) : <PlusSquare size={16} />}</span>{step}</li>)}</ol><p>{copy.note}</p>{notice && <p role="status">{copy.unavailable}</p>}</div>
       : <button className="pwa-install-sheet__install" type="button" onClick={install} disabled={busy}><Download size={17} aria-hidden="true" />{state.nativeReady ? copy.install : state.platform === 'ios' ? copy.guide : copy.how}<ArrowUpRight size={15} aria-hidden="true" /></button>}

@@ -38,9 +38,9 @@ export default function InvitationActions({ link, locale }) {
     return (
       <button type="button" className="invite-action"
         data-complete={complete} aria-disabled={busy} onClick={() => run(action)}>
-        {result === 'pending' ? (ko ? '처리 중…' : 'Working…')
-          : result === 'copied' ? (action === 'message' ? (ko ? '✓ 문구와 링크 복사됨' : '✓ Message and link copied') : (ko ? '✓ 링크 복사됨' : '✓ Link copied'))
-          : result === 'shared' ? (ko ? '✓ 공유 완료' : '✓ Shared')
+        {result === 'pending' ? ((locale === 'zh' ? "正在处理…" : ko ? '처리 중…' : 'Working…'))
+          : result === 'copied' ? (action === 'message' ? ((locale === 'zh' ? "✓ 已复制文案和链接" : ko ? '✓ 문구와 링크 복사됨' : '✓ Message and link copied')) : ((locale === 'zh' ? "✓ 已复制链接" : ko ? '✓ 링크 복사됨' : '✓ Link copied')))
+          : result === 'shared' ? ((locale === 'zh' ? "✓ 已共享" : ko ? '✓ 공유 완료' : '✓ Shared'))
           : label}
       </button>
     );
@@ -49,33 +49,33 @@ export default function InvitationActions({ link, locale }) {
   let status = '';
   if (feedback?.result === 'copied') {
     status = feedback.action === 'message'
-      ? (ko ? '요청 문구와 링크를 복사했어요.' : 'Request message and link copied.')
-      : (ko ? '초대 링크를 복사했어요.' : 'Invitation link copied.');
+      ? ((locale === 'zh' ? "已复制邀请文案和链接。" : ko ? '요청 문구와 링크를 복사했어요.' : 'Request message and link copied.'))
+      : ((locale === 'zh' ? "已复制邀请链接。" : ko ? '초대 링크를 복사했어요.' : 'Invitation link copied.'));
   } else if (feedback?.result === 'shared') {
-    status = ko ? '기기의 공유 기능을 사용했어요.' : 'Used your device’s share feature.';
+    status = (locale === 'zh' ? "已调用设备的共享功能。" : ko ? '기기의 공유 기능을 사용했어요.' : 'Used your device’s share feature.');
   } else if (feedback?.result === 'cancelled') {
-    status = ko ? '공유를 취소했어요.' : 'Sharing cancelled.';
+    status = (locale === 'zh' ? "已取消共享。" : ko ? '공유를 취소했어요.' : 'Sharing cancelled.');
   } else if (feedback?.result === 'failed') {
     status = feedback.action === 'message'
-      ? (ko ? '선택된 문구와 링크를 직접 복사해 주세요.' : 'Copy the selected message and link manually.')
-      : (ko ? '선택된 초대 링크를 직접 복사해 주세요.' : 'Copy the selected invitation link manually.');
+      ? ((locale === 'zh' ? "请手动复制已选中的文案和链接。" : ko ? '선택된 문구와 링크를 직접 복사해 주세요.' : 'Copy the selected message and link manually.'))
+      : ((locale === 'zh' ? "请手动复制已选中的邀请链接。" : ko ? '선택된 초대 링크를 직접 복사해 주세요.' : 'Copy the selected invitation link manually.'));
   }
 
   return (
     <div>
       <label style={{ display: 'block' }}>
-        {ko ? '초대 링크 · 새로 만들면 이전 링크는 종료됩니다' : 'Invite link · creating another disables the previous link'}
+        {(locale === 'zh' ? "邀请链接 · 创建新链接会停用旧链接" : ko ? '초대 링크 · 새로 만들면 이전 링크는 종료됩니다' : 'Invite link · creating another disables the previous link')}
         <input ref={linkField} readOnly value={link} style={{ width: '100%', padding: 8 }}
           onFocus={event => event.currentTarget.select()} />
       </label>
-      <p className="text-xs text-[#525650]">{ko ? '발급 후 7일 동안 사용할 수 있어요.' : 'This link is valid for 7 days after creation.'}</p>
-      {button('link', ko ? '초대 링크 복사' : 'Copy invitation link')}
+      <p className="text-xs text-[#525650]">{(locale === 'zh' ? "链接自创建起有效期为 7 天。" : ko ? '발급 후 7일 동안 사용할 수 있어요.' : 'This link is valid for 7 days after creation.')}</p>
+      {button('link', (locale === 'zh' ? "复制邀请链接" : ko ? '초대 링크 복사' : 'Copy invitation link'))}
       <label style={{ display: 'block', marginTop: 12 }}>
-        {ko ? '바로 보낼 요청 문구' : 'Ready-to-send request message'}
+        {(locale === 'zh' ? "可直接发送的邀请文案" : ko ? '바로 보낼 요청 문구' : 'Ready-to-send request message')}
         <textarea ref={messageField} readOnly rows={5} value={message} style={{ width: '100%', padding: 8 }} />
       </label>
-      {button('message', ko ? '문구와 링크 복사' : 'Copy message and link')}
-      {button('share', ko ? '초대 링크 공유' : 'Share invitation')}
+      {button('message', (locale === 'zh' ? "复制文案和链接" : ko ? '문구와 링크 복사' : 'Copy message and link'))}
+      {button('share', (locale === 'zh' ? "共享邀请" : ko ? '초대 링크 공유' : 'Share invitation'))}
       <p role="status">{status}</p>
     </div>
   );

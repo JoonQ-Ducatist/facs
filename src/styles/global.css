@@ -29,6 +29,19 @@ body, button, input, textarea { font-family: 'Pretendard Variable', Pretendard, 
 :where(.editorial-app, .comment-panel, [role="dialog"]) :where(p, label, button) { word-break: keep-all; }
 :lang(en) :where(.editorial-app, .comment-panel, [role="dialog"]) :where(h1, h2, h3, p, label, button) { hyphens: auto; overflow-wrap: break-word; word-break: normal; }
 /* 정의: 문서 언어가 영어여도 아이콘 이름이 본문 글자로 렌더링되지 않게 Material Symbols 서체를 고정한다. */
+@font-face {
+  font-family: 'FACt.Smack UI Symbols';
+  src: url('/fonts/material-symbols-outlined-500.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+}
+
+:lang(zh-Hans) .material-symbols-outlined {
+  font-family: 'FACt.Smack UI Symbols' !important;
+  font-weight: 500;
+}
+
 .material-symbols-outlined { font-family: 'Material Symbols Outlined' !important; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; font-feature-settings: 'liga'; }
 button { font: inherit; }
 button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
@@ -946,4 +959,19 @@ html, body, #root { width: 100%; height: 100%; min-height: 0; overflow: hidden; 
 .invite-action:focus-visible {
   outline: 2px solid #735c00;
   outline-offset: 2px;
+}
+
+.locale-picker { position: relative; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding-inline: .55rem; flex: none; cursor: pointer; }
+.locale-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.locale-picker:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.locale-picker__arrow { font-size: .75em; }
+.locale-picker.header-language-toggle { border: 1px solid #c5a059; border-radius: .65rem; color: #735c00; font-weight: 700; }
+.locale-picker.splash-language-toggle { position: absolute; }
+:lang(zh-Hans) { line-break: strict; }
+html[lang="zh-Hans"] :is(.auth-entry-headline, .rating-demo__prompt, .pwa-install-sheet, .brand-splash__tagline, .upload-category-grid > button) { word-break: normal; overflow-wrap: anywhere; }
+html[lang="zh-Hans"] .auth-entry-links > div { flex-wrap: wrap; }
+html[lang="zh-Hans"] .auth-entry-links > div > :is(a, button) { white-space: normal; }
+html[lang="zh-Hans"] [aria-labelledby="legal-policy-title"] :is(h1, h2, p, a) {
+  word-break: normal;
+  overflow-wrap: anywhere;
 }

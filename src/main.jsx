@@ -5,8 +5,13 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import GuestFeedback from './features/feedback/GuestFeedback.jsx';
 import './styles/global.css';
-import { initializePwa } from './services/pwaInstall.js';
+import { initializePwa, setPwaLocale } from './services/pwaInstall.js';
 
+import { resolveLocale, localeTag } from './services/locale.js';
+
+const initialLanguage = resolveLocale(location.search, window, { restoreAuth: false });
+document.documentElement.lang = localeTag(initialLanguage);
+setPwaLocale(initialLanguage);
 initializePwa();
 
 ReactDOM.createRoot(document.getElementById('root')).render(

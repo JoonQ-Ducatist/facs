@@ -1,6 +1,8 @@
+import { localeHome, localeTag } from './locale.js';
 import { DISCOVERY_CONTENT } from './discoveryContent.js';
 
 const COPY = {
+  zh: { ogLocale: 'zh_CN', ogAlternateLocale: 'en_US' },
   ko: {
     ogLocale: 'ko_KR',
     ogAlternateLocale: 'en_US',
@@ -20,14 +22,15 @@ function upsertMeta(selector, attributes) {
 /** Keeps the SPA's search and share metadata aligned with the selected language. */
 export function applySeoMetadata(locale = 'en') {
   if (typeof document === 'undefined') return;
-  locale = locale === 'ko' ? 'ko' : 'en';
+  locale = Object.hasOwn(COPY, locale) ? locale : 'en';
   const copy = { ...COPY[locale], ...DISCOVERY_CONTENT[locale] };
   const origin = window.location.origin.replace(/^http:\/\/(?:www\.)?factsmack\.com$/i, 'https://www.factsmack.com')
     .replace(/^https:\/\/factsmack\.com$/i, 'https://www.factsmack.com');
-  const url = new URL(locale === 'ko' ? '/ko/' : '/', origin);
+  const url = new URL(localeHome(locale), origin);
   const englishUrl = new URL('/', origin).href;
   const koreanUrl = new URL('/ko/', origin).href;
-  document.documentElement.lang = locale;
+  const chineseUrl = new URL('/zh/', origin).href;
+  document.documentElement.lang = localeTag(locale);
   document.title = copy.title;
   upsertMeta('meta[name="description"]', { name: 'description', content: copy.description });
   upsertMeta('meta[property="og:title"]', { property: 'og:title', content: copy.title });
@@ -44,7 +47,7 @@ export function applySeoMetadata(locale = 'en') {
   let canonical = document.head.querySelector('link[rel="canonical"]');
   if (!canonical) { canonical = document.createElement('link'); canonical.setAttribute('rel', 'canonical'); document.head.append(canonical); }
   canonical.setAttribute('href', url.href);
-  for (const [language, href] of [['en', englishUrl], ['ko', koreanUrl], ['x-default', englishUrl]]) {
+  for (const [language, href] of [['en', englishUrl], ['ko', koreanUrl], ['zh-Hans', chineseUrl], ['x-default', englishUrl]]) {
     const selector = `link[rel="alternate"][hreflang="${language}"]`;
     let alternate = document.head.querySelector(selector);
     if (!alternate) {
@@ -61,7 +64,7 @@ export function applySeoMetadata(locale = 'en') {
       const schema = JSON.parse(structured.textContent);
       const page = schema['@graph']?.find((node) => node['@type'] === 'WebPage');
       if (page) {
-        Object.assign(page, { '@id': `${url.href}#webpage`, url: url.href, name: copy.title, description: copy.description, inLanguage: locale });
+        Object.assign(page, { '@id': `${url.href}#webpage`, url: url.href, name: copy.title, description: copy.description, inLanguage: localeTag(locale) });
         structured.textContent = JSON.stringify(schema).replaceAll('<', '\\u003c');
       }
     } catch { /* A metadata failure must not affect authentication or feed access. */ }

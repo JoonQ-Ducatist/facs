@@ -1,7 +1,20 @@
-/** English is the public default; Korean has a stable /ko/ URL. */
 export const DEFAULT_LOCALE = 'en';
-export const AVAILABLE_LOCALES = ['ko', 'en'];
-export const PLANNED_LOCALES = ['zh'];
+export const AVAILABLE_LOCALES = ['ko', 'en', 'zh'];
+const LANGUAGE_KEY = 'facs_language';
+export const localeHome = locale => locale === 'ko' || locale === 'zh' ? `/${locale}/` : '/';
+export const localeTag = locale => locale === 'zh' ? 'zh-Hans' : locale;
+export const manifestUrl = locale => locale === 'ko' || locale === 'zh' ? `/manifest-${locale}.webmanifest` : '/manifest.webmanifest';
+
+export function normalizeLocale(value) {
+  if (typeof value !== 'string') return null;
+  const language = value.toLowerCase().split('-')[0];
+  return AVAILABLE_LOCALES.includes(language) ? language : null;
+}
+
+export function rememberLocale(locale, browser = window) {
+  if (!AVAILABLE_LOCALES.includes(locale)) return;
+  try { browser.localStorage?.setItem(LANGUAGE_KEY, locale); } catch { /* The URL still retains the selection. */ }
+}
 const PENDING_AUTH_LOCALE_KEY = 'facs_pending_auth_locale';
 const PENDING_AUTH_LOCALE_TTL_MS = 30 * 60 * 1000;
 
@@ -15,48 +28,59 @@ export function rememberAuthLocale(locale, browser = window) {
   try { browser.sessionStorage?.setItem(PENDING_AUTH_LOCALE_KEY, value); } catch { /* Storage can be unavailable in private browsing. */ }
 }
 
-function consumePendingAuthLocale(browser) {
+function readPendingAuthLocale(browser, consume) {
   if (!/^\/auth\/callback\/?$/.test(browser?.location?.pathname ?? '')) return null;
   for (const storageName of ['localStorage', 'sessionStorage']) {
     try {
       const storage = browser[storageName];
       const saved = JSON.parse(storage?.getItem(PENDING_AUTH_LOCALE_KEY) ?? 'null');
-      storage?.removeItem(PENDING_AUTH_LOCALE_KEY);
+      if (consume) storage?.removeItem(PENDING_AUTH_LOCALE_KEY);
       if (saved?.expiresAt > Date.now() && AVAILABLE_LOCALES.includes(saved?.locale)) return saved.locale;
     } catch { /* Try the other browser storage area. */ }
   }
   return null;
 }
 
-export function resolveLocale(search = window.location.search, browser = window) {
+export function resolveLocale(search = window.location.search, browser = window, { restoreAuth = true, consumeAuth = true } = {}) {
   const pathname = browser?.location?.pathname ?? '/';
   if (/^\/ko(?:\/|$)/.test(pathname)) return 'ko';
+  if (/^\/zh(?:\/|$)/.test(pathname)) return 'zh';
 
   // Authentication providers return through this route. Preserve the locale
   // selected before sign-in instead of interpreting the callback path.
-  const pendingAuthLocale = consumePendingAuthLocale(browser);
+  const pendingAuthLocale = restoreAuth ? readPendingAuthLocale(browser, consumeAuth) : null;
   if (pendingAuthLocale) return pendingAuthLocale;
 
   // Backward compatibility for links already shared with ?locale=...
-  const requested = new URLSearchParams(search).get('locale');
-  if (AVAILABLE_LOCALES.includes(requested)) return requested;
+  const requested = normalizeLocale(new URLSearchParams(search).get('locale'));
+  if (requested) return requested;
+  try {
+    const saved = normalizeLocale(browser?.localStorage?.getItem(LANGUAGE_KEY));
+    if (saved) return saved;
+  } catch { /* Browser language also works in restricted browsing. */ }
+  const navigator = browser?.navigator;
+  if (normalizeLocale(navigator?.languages?.[0] ?? navigator?.language) === 'zh') return 'zh';
   return DEFAULT_LOCALE;
+}
+
+export function clearPendingAuthLocale(browser = window) {
+  if (!/^\/auth\/callback\/?$/.test(browser?.location?.pathname ?? '')) return;
+  for (const storageName of ['localStorage', 'sessionStorage']) {
+    try { browser[storageName]?.removeItem(PENDING_AUTH_LOCALE_KEY); } catch { /* Storage can be blocked. */ }
+  }
 }
 
 export function localeUrl(locale, href = window.location.href) {
   const url = new URL(href);
   if (!AVAILABLE_LOCALES.includes(locale)) return `${url.pathname}${url.search}${url.hash}`;
 
-  if (/^\/auth\/callback\/?$/.test(url.pathname)) {
+  if (/^\/(?:auth\/callback|feedback)\/?$/.test(url.pathname)) {
     url.searchParams.set('locale', locale);
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
-  const basePath = url.pathname.replace(/^\/ko(?=\/|$)/, '') || '/';
-  url.pathname = locale === 'ko'
-    ? `/ko${basePath.startsWith('/') ? basePath : `/${basePath}`}`
-    : basePath;
-  if (locale === 'ko' && url.pathname === '/ko') url.pathname = '/ko/';
+  const basePath = url.pathname.replace(/^\/(?:ko|zh)(?=\/|$)/, '') || '/';
+  url.pathname = localeHome(locale).slice(0, -1) + basePath;
   url.searchParams.delete('locale');
   return `${url.pathname}${url.search}${url.hash}`;
 }

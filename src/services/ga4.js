@@ -93,7 +93,7 @@ export function trackGa4Event(name, { environment = import.meta.env ?? {}, windo
   if (!EVENT_NAMES.has(name) || !initializeGa4({ environment, windowRef, documentRef: windowRef?.document })) return false;
   try {
     const dimensions = {};
-    if (['en', 'ko'].includes(locale)) dimensions.facs_locale = locale;
+    if (['en', 'ko', 'zh'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
     if (Object.keys(dimensions).length) windowRef.gtag('event', name, dimensions);
     else windowRef.gtag('event', name);
