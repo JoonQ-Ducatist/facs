@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "FACt.Smack",
+  "short_name": "FACt.Smack",
+  "description": "从不同角度看见你的照片和日常穿搭。",
+  "lang": "zh-Hans",
+  "display": "standalone",
+  "start_url": "/zh/?source=pwa",
+  "scope": "/",
+  "orientation": "any",
+  "categories": ["social", "photo"],
+  "background_color": "#f9f7f2",
+  "theme_color": "#091a2e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

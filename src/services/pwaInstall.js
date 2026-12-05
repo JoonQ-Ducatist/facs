@@ -1,3 +1,4 @@
+import { manifestUrl } from './locale.js';
 const DAY_KEY = 'facs_pwa_hide_day_v1';
 const INSTALLED_KEY = 'facs_pwa_installed_v1';
 
@@ -80,7 +81,7 @@ export function getInstallController() {
 }
 
 export function setPwaLocale(locale, document = window.document) {
-  document.querySelector('link[rel="manifest"]')?.setAttribute('href', locale === 'ko' ? '/manifest-ko.webmanifest' : '/manifest.webmanifest');
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', manifestUrl(locale));
 }
 
 export function initializePwa() {

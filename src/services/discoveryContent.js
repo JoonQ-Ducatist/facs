@@ -1,5 +1,20 @@
+import { localeHome } from './locale.js';
 /** Public facts only, shared by the static HTML and the visible signed-out view. */
 export const DISCOVERY_CONTENT = {
+  zh: {
+    title: 'FACt.Smack｜照片、穿搭与头像反馈',
+    description: '分享照片或短视频，获得其他会员对照片、穿搭和头像的主观反馈。也可免登录先体验评价。',
+    heading: '一起看看照片、穿搭和头像',
+    intro: 'FACt.Smack 是一个照片和短视频社区。带着问题分享日常穿搭或头像，收集其他会员的二选一意见或年龄估计。',
+    safety: 'Google 登录使用邮箱和基本资料验证账号。FACt.Smack 不提供 AI 图像或视频生成。禁止违法内容及未经同意的色情内容。',
+    faqHeading: '常见问题',
+    faq: [
+      ['怎样征求意见？', '使用邮箱或 Google 登录，选择类别，上传照片或短视频并附上问题。'],
+      ['评价是客观判断吗？', '评价和年龄估计是个人观点，不代表客观外貌标准、真实年龄验证或专业意见。'],
+      ['可以删除发布的内容吗？', '可以删除自己的内容以及相关媒体。举报与审核记录的处理遵循隐私声明。'],
+    ],
+    policyLabels: ['隐私政策', '使用条款', '安全与举报'],
+  },
   en: {
     title: 'FACt.Smack | Photo & Outfit Feedback',
     description: 'Get subjective photo, outfit and profile feedback from real people. Share photos or videos and collect YES/NO or perceived-age ratings on FACt.Smack.',
@@ -32,12 +47,12 @@ export const DISCOVERY_CONTENT = {
 const escape = (v) => v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 export function renderDiscoveryBody(locale) {
   const c = DISCOVERY_CONTENT[locale];
-  const home = locale === 'ko' ? '/ko/' : '/';
+  const home = localeHome(locale);
   return `<main style="max-width:640px;margin:48px auto;padding:24px;font-family:Arial,sans-serif;line-height:1.7">
         <h1>${escape(c.heading)}</h1><p>${escape(c.intro)}</p><p>${escape(c.safety)}</p>
         <h2>${escape(c.faqHeading)}</h2>
         ${c.faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n        ')}
         <p>${['privacy', 'terms', 'safety'].map((p, i) => `<a href="${home}?policy=${p}">${escape(c.policyLabels[i])}</a>`).join(' · ')}</p>
-        <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a></nav>
+        <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav>
       </main>`;
 }

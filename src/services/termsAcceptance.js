@@ -1,3 +1,4 @@
+import { normalizeLocale } from './locale.js';
 import { supabase } from './supabaseClient.js';
 
 export const CURRENT_TERMS_VERSION = 'terms-20261009-v1';
@@ -39,7 +40,7 @@ export async function getMyTermsAcceptanceStatus(client = supabase) {
 
 export async function acceptCurrentTerms(locale, client = supabase) {
   if (!client) return { ok: false, error: new Error('Supabase is not configured') };
-  const { data, error } = await client.rpc('accept_current_terms', { input_locale: locale === 'en' ? 'en' : 'ko' });
+  const { data, error } = await client.rpc('accept_current_terms', { input_locale: normalizeLocale(locale) ?? 'ko' });
   const record = Array.isArray(data) ? data[0] : data;
   if (record?.terms_version === CURRENT_TERMS_VERSION) return { ok: true, record };
 

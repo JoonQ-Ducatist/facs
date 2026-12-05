@@ -1,3 +1,4 @@
+import { localeHome } from '../src/services/locale.js';
 import webpush from 'web-push';
 import { endpointHash, HOME, json, validPushSubscription } from './growthCore.js';
 
@@ -17,6 +18,7 @@ export async function sendOwnPushTest({ ctx, endpoint, locale, env = process.env
   if (budget.error) throw Error('UNAVAILABLE');
   configure('mailto:teamfactsmack@gmail.com', env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   const ko = locale === 'ko';
-  await dispatch(own.data.subscription, JSON.stringify({ type: 'notification-test', body: ko ? '테스트 알림 — 실제 평가가 아닙니다.' : 'Test notification — this is not a rating.', url: `${HOME}/${ko ? 'ko/' : ''}?notification_test=1`, tag: 'facs-notification-test' }), { TTL: 300, timeout: 5000 });
+  const zh = locale === 'zh';
+  await dispatch(own.data.subscription, JSON.stringify({ type: 'notification-test', body: zh ? '这是一条测试通知，并非真实评价。' : ko ? '테스트 알림 — 실제 평가가 아닙니다.' : 'Test notification — this is not a rating.', url: `${HOME}${localeHome(locale)}?notification_test=1`, tag: 'facs-notification-test' }), { TTL: 300, timeout: 5000 });
   return json({ ok: true, accepted: true }, 202);
 }

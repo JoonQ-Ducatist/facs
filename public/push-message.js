@@ -2,7 +2,7 @@
 self.facsPushMessage = function(value) {
   if (!value || typeof value.body !== 'string') return null;
   let url; try { url = new URL(value.url, self.location.origin); } catch { return null; }
-  if (url.origin !== self.location.origin || !['/', '/ko/'].includes(url.pathname)) return null;
+  if (url.origin !== self.location.origin || !['/', '/ko/', '/zh/'].includes(url.pathname)) return null;
   const test = value.type === 'notification-test';
   if (test) {
     if (url.search !== '?notification_test=1' || url.hash) return null;

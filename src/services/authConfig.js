@@ -81,7 +81,7 @@ export function getCompletedAuthReturnUrl(location, storage) {
   if (postId) {
     query.set('post', postId);
     query.set('shared', '1');
-    if (!query.has('locale') && pendingPost?.id === postId && pendingPost.locale === 'ko') query.set('locale', 'ko');
+    if (!query.has('locale') && pendingPost?.id === postId && ['ko', 'zh'].includes(pendingPost.locale)) query.set('locale', pendingPost.locale);
   } else {
     query.delete('post');
     query.delete('shared');

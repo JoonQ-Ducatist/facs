@@ -1,6 +1,6 @@
 import {invitationUrl} from './entryIntent.js';
 import {supabase} from '../../services/supabaseClient.js';
-export const noteOptions={en:[['clear','Face is easy to see'],['natural','Looks natural'],['lighting','Try brighter lighting'],['background','Try a simpler background'],['crop','Try a different crop']],ko:[['clear','얼굴이 잘 보여요'],['natural','자연스러워요'],['lighting','조금 더 밝게 찍어보세요'],['background','배경을 단순하게 해보세요'],['crop','사진을 다르게 잘라보세요']]};
+export const noteOptions={zh:[['clear','脸部清楚'],['natural','看起来自然'],['lighting','可以试试更亮的光线'],['background','可以试试更简洁的背景'],['crop','可以试试换个裁切方式']],en:[['clear','Face is easy to see'],['natural','Looks natural'],['lighting','Try brighter lighting'],['background','Try a simpler background'],['crop','Try a different crop']],ko:[['clear','얼굴이 잘 보여요'],['natural','자연스러워요'],['lighting','조금 더 밝게 찍어보세요'],['background','배경을 단순하게 해보세요'],['crop','사진을 다르게 잘라보세요']]};
 export async function feedbackRpc(name,args){
  if(!supabase)throw Error('UNAVAILABLE');const r=await supabase.rpc(name,args);if(r.error)throw Error('UNAVAILABLE');return r.data;
 }

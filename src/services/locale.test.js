@@ -51,3 +51,20 @@ test('language switching uses clean locale paths and preserves unrelated state',
   assert.equal(localeUrl('ko', 'https://example.com/?post=card-1&locale=en'), '/ko/?post=card-1');
   assert.equal(localeUrl('ko', 'https://example.com/auth/callback?code=abc'), '/auth/callback?code=abc&locale=ko');
 });
+
+test('Chinese browser defaults to Simplified Chinese while explicit and saved language take precedence', () => {
+  const client = browser('example.com', ['zh-TW', 'en-US']);
+  assert.equal(resolveLocale('', client), 'zh');
+  assert.equal(resolveLocale('?locale=en', client), 'en');
+  client.localStorage = { getItem: () => 'en' };
+  assert.equal(resolveLocale('', client), 'en');
+  client.location.pathname = '/zh/';
+  assert.equal(resolveLocale('', client), 'zh');
+});
+
+test('Chinese navigation, sharing and invitations preserve query state and the invitation fragment', () => {
+  assert.equal(localeUrl('zh', 'https://example.com/ko/?demo=profile&qa=1#example'), '/zh/?demo=profile&qa=1#example');
+  assert.equal(localeUrl('en', 'https://example.com/zh/?demo=profile'), '/?demo=profile');
+  assert.equal(localeUrl('zh', 'https://example.com/feedback?locale=ko#token'), '/feedback?locale=zh#token');
+  assert.equal(localeUrl('zh', 'https://example.com/auth/callback?code=abc'), '/auth/callback?code=abc&locale=zh');
+});

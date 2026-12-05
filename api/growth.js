@@ -1,3 +1,4 @@
+import { localeHome, normalizeLocale } from '../src/services/locale.js';
 import { sendOwnPushTest } from '../server/pushTest.js';
 import webpush from'web-push';
 import{body,clients,endpointHash,failure,identity,json,sameOrigin,UUID,validPushSubscription,HOME}from'../server/growthCore.js';
@@ -37,7 +38,7 @@ export async function POST(request){
    if(existing.error)throw Error('UNAVAILABLE');
    if(existing.data&&existing.data.member_id!==ctx.user.id&&(existing.data.subscription?.keys?.auth!==sub.keys.auth||existing.data.subscription?.keys?.p256dh!==sub.keys.p256dh))throw Error('FORBIDDEN');
    if(!existing.data||existing.data.member_id!==ctx.user.id){const count=await ctx.service.from('push_subscriptions').select('id',{count:'exact',head:true}).eq('member_id',ctx.user.id);if(count.error)throw Error('UNAVAILABLE');if(count.count>=5)throw Error('INPUT');}
-   const r=await ctx.service.from('push_subscriptions').upsert({member_id:ctx.user.id,endpoint_hash:endpointHash(sub.endpoint),subscription:sub,locale:input.locale==='ko'?'ko':'en',updated_at:new Date().toISOString()});if(r.error)throw Error('UNAVAILABLE');return json({ok:true});
+   const r=await ctx.service.from('push_subscriptions').upsert({member_id:ctx.user.id,endpoint_hash:endpointHash(sub.endpoint),subscription:sub,locale:normalizeLocale(input.locale) ?? 'en',updated_at:new Date().toISOString()});if(r.error)throw Error('UNAVAILABLE');return json({ok:true});
   }
   if(input.action==='push-unsubscribe'){
    if(typeof input.endpoint!=='string'||input.endpoint.length>4096)throw Error('INPUT');
@@ -54,8 +55,8 @@ export async function POST(request){
    let delivered=false,temporaryFailure=false;
    await Promise.all((list.data||[]).map(async sub=>{
     if(!validPushSubscription(sub.subscription))return;
-    const ko=sub.locale==='ko';
-    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:'FACt.Smack',body:ko?'내 게시물에 평가가 도착했어요. 결과를 확인해 보세요.':'Your post received feedback. Take a look at the results.',url:`${HOME}/${ko?'ko/':''}?post=${input.postId}`,tag:`first-rating-${input.postId}`}),{TTL:3600,timeout:5000});delivered=true;}
+    const message = { ko: '내 게시물에 평가가 도착했어요. 결과를 확인해 보세요.', en: 'Your post received feedback. Take a look at the results.', zh: '你的帖子收到新评价，来看看结果吧。' };
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:'FACt.Smack',body:message[sub.locale] ?? message.en,url:`${HOME}${localeHome(sub.locale)}?post=${input.postId}`,tag:`first-rating-${input.postId}`}),{TTL:3600,timeout:5000});delivered=true;}
     catch(e){if([404,410].includes(e.statusCode))await ctx.service.from('push_subscriptions').delete().eq('id',sub.id);else temporaryFailure=true;}
    }));
    if(delivered||!temporaryFailure)await ctx.service.from('first_rating_notifications').update({state:'sent'}).eq('post_id',input.postId);
