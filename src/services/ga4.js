@@ -27,11 +27,23 @@ function measurementId(environment = import.meta.env ?? {}) {
 }
 
 export function campaignFields(windowRef, documentRef) {
-  if (!['/', '/ko/', '/ko', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(windowRef?.location?.pathname)) return {};
+  const path = windowRef?.location?.pathname;
+  const chinese = ['/zh', '/zh/', '/zh/guides/how-to-choose-a-profile-photo', '/zh/guides/how-to-choose-a-profile-photo.html'].includes(path);
+  if (!chinese && !['/', '/ko/', '/ko', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(path)) return {};
   const query = new URLSearchParams(windowRef.location.search);
   const referrer = referralOrigin(documentRef);
   const source = query.get('utm_source');
   const campaign = query.get('utm_campaign');
+  if (chinese) {
+    if (['threads', 'pinterest'].includes(source)
+      && query.get('utm_medium') === 'organic_social' && campaign === 'zh_work_profile_20261205') {
+      return { campaign_source: source, campaign_medium: 'organic_social', campaign_name: campaign };
+    }
+    if (['https://www.baidu.com/', 'https://m.baidu.com/'].includes(referrer)
+      || (source === 'baidu' && query.get('utm_medium') === 'organic' && query.get('demo') === 'profile')) {
+      return { campaign_source: 'baidu', campaign_medium: 'organic' };
+    }
+  }
   if (['threads', 'pinterest', 'tumblr', 'instagram'].includes(source)
     && query.get('utm_medium') === 'organic_social' && campaign === 'work_profile_photo_20261203') {
     return { campaign_source: source, campaign_medium: 'organic_social', campaign_name: campaign };

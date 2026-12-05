@@ -26,5 +26,12 @@
   </url>
   <url>
     <loc>https://www.factsmack.com/guides/how-to-choose-a-profile-photo</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
   </url>
 </urlset>

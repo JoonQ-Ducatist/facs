@@ -53,6 +53,7 @@ export function renderDiscoveryBody(locale) {
         <h2>${escape(c.faqHeading)}</h2>
         ${c.faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n        ')}
         <p>${['privacy', 'terms', 'safety'].map((p, i) => `<a href="${home}?policy=${p}">${escape(c.policyLabels[i])}</a>`).join(' · ')}</p>
+        ${locale === 'zh' ? '<p><a href="/zh/guides/how-to-choose-a-profile-photo">工作头像选择指南</a></p>' : ''}
         <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav>
       </main>`;
 }

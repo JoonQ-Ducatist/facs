@@ -32,8 +32,8 @@ export default function LegalPolicyDialog({ type = 'terms', locale = 'ko', onClo
       <div className="space-y-5 px-5 py-5">{copy.sections.map(([heading, body]) => <section key={heading}><h2 className="text-sm font-bold">{heading}</h2><p className="mt-1.5 text-sm leading-6 text-[#5f625e]">{body}</p></section>)}</div>
       {type === 'about' && (
         <p className="px-5 pb-5 text-sm">
-          <a href="/guides/how-to-choose-a-profile-photo" hrefLang="en" className="font-semibold text-[#735c00] underline underline-offset-2">
-            {chinese ? '头像选择指南（英语）' : korean ? '프로필 사진 가이드 (영문)' : 'Profile Photo Guide'}
+          <a href={chinese ? "/zh/guides/how-to-choose-a-profile-photo" : "/guides/how-to-choose-a-profile-photo"} hrefLang={chinese ? "zh-Hans" : "en"} className="font-semibold text-[#735c00] underline underline-offset-2">
+            {chinese ? '工作头像选择指南' : korean ? '프로필 사진 가이드 (영문)' : 'Profile Photo Guide'}
           </a>
         </p>
       )}
