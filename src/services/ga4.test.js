@@ -103,3 +103,17 @@ test('guide campaign and GA4 context allow only known marketing values', () => {
     ['event', 'guest_demo_answered'],
   ]);
 });
+
+test('Chinese guide accepts known acquisition sources without forwarding arbitrary fields', () => {
+  const origin = 'https://www.factsmack.com';
+  const guide = '/zh/guides/how-to-choose-a-profile-photo';
+  const exercise = '/zh/?demo=profile';
+  const fields = (path, referrer) => campaignFields({ location: new URL(path, origin) }, { referrer });
+  assert.deepEqual(fields(guide, 'https://m.baidu.com/s?wd=private'), { campaign_source: 'baidu', campaign_medium: 'organic' });
+  assert.deepEqual(fields(exercise + '&utm_source=baidu&utm_medium=organic&utm_term=private'), { campaign_source: 'baidu', campaign_medium: 'organic' });
+  assert.deepEqual(fields(exercise + '&utm_source=pinterest&utm_medium=organic_social&utm_campaign=zh_work_profile_20261205'), {
+    campaign_source: 'pinterest', campaign_medium: 'organic_social', campaign_name: 'zh_work_profile_20261205',
+  });
+  assert.deepEqual(fields(guide + '?utm_source=pinterest&utm_medium=organic_social&utm_campaign=private'), {});
+  assert.deepEqual(fields(guide, 'https://www.baidu.com.example.org/s'), {});
+});

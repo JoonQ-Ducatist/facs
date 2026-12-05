@@ -1,5 +1,6 @@
 import { campaignFields, trackGa4Event } from './ga4.js';
 import { setAnalyticsAudience } from './analyticsAudience.js';
+import { normalizeLocale } from './locale.js';
 import { supabase } from './supabaseClient.js';
 
 const link = document.getElementById('profile-practice-link');
@@ -25,6 +26,6 @@ async function classify() {
   if (!error && data) setAnalyticsAudience({ ready: true, profile: data });
 }
 
-const dimensions = { locale: 'en', ratingType: 'profile' };
+const dimensions = { locale: normalizeLocale(document.documentElement.lang) ?? 'en', ratingType: 'profile' };
 link?.addEventListener('click', () => trackGa4Event('profile_guide_practice_clicked', dimensions));
 void classify().then(() => trackGa4Event('profile_guide_viewed', dimensions)).catch(() => {});
