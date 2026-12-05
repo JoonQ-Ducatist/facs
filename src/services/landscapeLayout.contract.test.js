@@ -34,7 +34,7 @@ test('landscape phone keeps a PC-style menu beside a fixed-width scrolling feed'
   assert.match(landscapeBlock, /\.editorial-main--feed \.media-carousel > article \{ display: block; width: 100%; height: 100%; min-height: 100%;/);
   assert.match(landscapeBlock, /\.editorial-app > nav \{ position: static !important; grid-column: 1; grid-row: 1;[\s\S]*?width: 216px;/);
   assert.match(landscapeBlock, /\.editorial-app > nav > \.desktop-nav-items button \{ width: 100%; height: 52px; flex-direction: row;/);
-  assert.match(landscapeBlock, /\.desktop-nav-language__mark \{ display: none; \}/);
+  assert.match(landscapeBlock, /\.desktop-nav-language \{ display: inline-flex;/);
   assert.match(landscapeBlock, /\.editorial-main--feed > \.feed-category-rail \{\s*position: sticky;\s*top: 0;\s*grid-row: 1;\s*z-index: 70;/);
   assert.doesNotMatch(landscapeBlock, /landscape-nav-rail|landscape-nav-collapsed/);
 

@@ -14,7 +14,7 @@ const labels = {
 };
 
 const contextLabels = {
-  ko: ['한국어', 'Korean'], en: ['영어', 'English'], outfit: ['코디', 'Outfit'],
+  ko: ['한국어', 'Korean'], en: ['영어', 'English'], zh: ['중국어(간체)', 'Simplified Chinese'], outfit: ['코디', 'Outfit'],
   profile: ['프로필', 'Profile'], age: ['나이', 'Age'], other: ['기타', 'Other'],
 };
 
@@ -45,6 +45,10 @@ export default function ActivationInsights({ locale }) {
   const label = name => labels[name]?.[Number(en)] ?? name;
   const contextLabel = name => contextLabels[name]?.[Number(en)] ?? (en ? 'Unspecified' : '미분류');
   const value = number => number == null ? '—' : number.toLocaleString(en ? 'en-US' : 'ko-KR');
+  const unreported = en ? 'Not reported' : '미보고';
+  const gaValue = number => number == null
+    ? <span className="font-normal text-[#525650]">{unreported}</span>
+    : value(number);
   const partial = en ? 'Some rows may be hidden, sampled, or truncated.' : '일부 데이터가 숨겨지거나 표본 처리 또는 생략됐을 수 있습니다.';
   const unavailable = en ? 'Unable to load this section.' : '이 항목은 현재 조회할 수 없습니다.';
   const card = 'space-y-2 rounded-lg border border-[#ded8cd] bg-white px-3 py-2.5';
@@ -81,8 +85,8 @@ export default function ActivationInsights({ locale }) {
       </div>
       <div className={card}>
         <h3 className="text-xs font-bold">{en ? 'Practice & ratings' : '체험과 평가'}</h3>
-        {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {en ? 'Completed days in the GA4 property time zone. Counts are events. — means unavailable or unreported.' : 'GA4 속성 시간대 기준 완료된 날짜입니다. 이벤트 건수이며 —는 미보고 또는 조회 불가입니다.'}</p> : null}
-        {ga?.totals ? <Counts rows={ga.totals.map(item => [label(item.name), item.count])} value={value} /> : <p className="text-xs">{unavailable}</p>}
+        {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {en ? 'Completed days in the GA4 property time zone. Counts are events. “Not reported” means GA4 returned no count for the selected period.' : 'GA4 속성 시간대 기준 완료된 날짜의 이벤트 건수입니다. ‘미보고’는 선택한 기간에 GA4가 건수를 반환하지 않은 항목입니다.'}</p> : null}
+        {ga?.totals ? <Counts rows={ga.totals.map(item => [label(item.name), item.count])} value={gaValue} /> : <p className="text-xs">{unavailable}</p>}
         {ga?.limited.totals && <p role="status" className="text-[11px]">{partial}</p>}
         <details className="text-xs">
           <summary>{en ? 'Source, medium & campaign' : '유입 출처·매체·캠페인'}</summary>
