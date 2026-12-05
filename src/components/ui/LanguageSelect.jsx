@@ -6,7 +6,9 @@ const accessibleLabels = { ko: '표시 언어', en: 'Display language', zh: '显
 
 export default function LanguageSelect({ locale, onChange, className = '' }) {
   return <label className={`locale-picker ${className}`}>
-    <span aria-hidden="true">{markers[locale]} <span className="locale-picker__arrow">⌄</span></span>
+    <span className="locale-picker__face" aria-hidden="true">
+      {markers[locale]}<span className="locale-picker__arrow" />
+    </span>
     <select aria-label={accessibleLabels[locale]} value={locale} onChange={event => onChange(event.target.value)}>
       {AVAILABLE_LOCALES.map(code => <option key={code} value={code} lang={localeTag(code)}>{labels[code]}</option>)}
     </select>
