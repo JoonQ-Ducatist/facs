@@ -212,7 +212,7 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
   justify-content: center;
   gap: .375rem;
   line-height: 1.2;
-  background-color: color-mix(in srgb, var(--rating-control-tint) 88%, transparent);
+  background-color: color-mix(in srgb, var(--rating-control-tint) 85%, transparent);
 }
 @media (hover: hover) {
   .feed-rating-choice:enabled:hover:not(:focus-visible) {
