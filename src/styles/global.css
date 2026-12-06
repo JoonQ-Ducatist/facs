@@ -200,7 +200,7 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2);
 }
 @media (hover: hover) {
-  .rating-demo__choice:hover, .feed-rating-choice:enabled:hover {
+  .rating-demo__choice:hover {
     background: color-mix(in srgb, var(--rating-control-tint), var(--rating-control-accent) 8%);
   }
 }
@@ -212,6 +212,12 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
   justify-content: center;
   gap: .375rem;
   line-height: 1.2;
+  background-color: color-mix(in srgb, var(--rating-control-tint) 88%, transparent);
+}
+@media (hover: hover) {
+  .feed-rating-choice:enabled:hover:not(:focus-visible) {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
 }
 .feed-rating-choice:focus-visible {
   outline: 2px solid white;
