@@ -174,7 +174,7 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
     font-weight: 600;
   }
 }
-.rating-demo__mode, .rating-demo__choice {
+.rating-demo__mode, .rating-demo__choice, .feed-rating-choice {
   min-height: 48px;
   border: 1px solid var(--rating-control-accent);
   border-radius: .75rem;
@@ -184,11 +184,13 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
   font-size: .875rem;
   font-weight: 750;
 }
-.rating-demo__mode[data-mode="outfit"], .rating-demo__choice[data-choice="yes"] {
+.rating-demo__mode[data-mode="outfit"],
+.rating-demo__choice[data-choice="yes"], .feed-rating-choice[data-choice="yes"] {
   --rating-control-accent: #a91e49;
   --rating-control-tint: #fff0f4;
 }
-.rating-demo__mode[data-mode="age"], .rating-demo__choice[data-choice="no"] {
+.rating-demo__mode[data-mode="age"],
+.rating-demo__choice[data-choice="no"], .feed-rating-choice[data-choice="no"] {
   --rating-control-accent: #155b58;
   --rating-control-tint: #e8f6f1;
 }
@@ -197,7 +199,27 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
   color: white;
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2);
 }
-.rating-demo__choice:hover { background: color-mix(in srgb, var(--rating-control-tint), var(--rating-control-accent) 8%); }
+@media (hover: hover) {
+  .rating-demo__choice:hover, .feed-rating-choice:enabled:hover {
+    background: color-mix(in srgb, var(--rating-control-tint), var(--rating-control-accent) 8%);
+  }
+}
+.feed-rating-choice {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  line-height: 1.2;
+}
+.feed-rating-choice:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #061225;
+}
+.feed-rating-choice:enabled:active { transform: scale(.97); }
+.feed-rating-choice:disabled { cursor: wait; }
 .rating-demo__mode:focus-visible, .rating-demo__choice:focus-visible, .rating-demo__continue:focus-visible {
   outline: 2px solid #0e1c2d;
   outline-offset: 2px;

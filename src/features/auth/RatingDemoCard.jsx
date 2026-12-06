@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CHINESE_RATING_CHOICES } from '../growth/comparison.js';
 import AgeVotePanel from '../feed/AgeVotePanel.jsx';
 import agePhoto from '../../assets/rating-demo-age.jpg';
 import outfitPhoto from '../../assets/rating-demo-work.jpg';
@@ -11,9 +12,12 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
+  const chineseLabels = CHINESE_RATING_CHOICES[profilePractice ? 'profile' : 'outfit'];
   const answerLabels = {
-    yes: (locale === 'zh' ? "很合适" : en ? 'It works' : '어울려요'),
-    no: profilePractice ? ((locale === 'zh' ? "我会选另一张" : en ? 'I’d use another photo' : '다른 사진이 더 좋아요')) : ((locale === 'zh' ? "我会换一套" : en ? 'I’d choose another' : '다른 코디가 더 좋아요')),
+    yes: (locale === 'zh' ? chineseLabels[0] : en ? 'It works' : '어울려요'),
+    no: locale === 'zh' ? chineseLabels[1] : profilePractice
+      ? (en ? 'I’d use another photo' : '다른 사진이 더 좋아요')
+      : (en ? 'I’d choose another' : '다른 코디가 더 좋아요'),
   };
   const isAge = mode === 'age';
   const isProfile = profilePractice && !isAge;
