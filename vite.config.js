@@ -73,7 +73,17 @@ export default defineConfig(({ mode }) => {
       password: env.FACS_QA_ACCOUNT_PASSWORD,
     })],
     // 로컬 개발은 루트 경로를, GitHub Pages는 현재 저장소 이름의 하위 경로를 사용한다.
-    build: { rollupOptions: { input: ['index.html', 'guides/how-to-choose-a-profile-photo.html', 'ko/guides/how-to-choose-a-profile-photo.html', 'zh/guides/how-to-choose-a-profile-photo.html', 'es/guides/how-to-choose-a-profile-photo.html'] } },
+    build: { rollupOptions: { input: [
+      'index.html',
+      'guides/how-to-choose-a-profile-photo.html',
+      'ko/guides/how-to-choose-a-profile-photo.html',
+      'es/guides/how-to-choose-a-profile-photo.html',
+      'zh/guides/how-to-choose-a-profile-photo.html',
+      'guides/what-to-wear-to-a-job-interview.html',
+      'ko/guides/what-to-wear-to-a-job-interview.html',
+      'es/guides/what-to-wear-to-a-job-interview.html',
+      'zh/guides/what-to-wear-to-a-job-interview.html',
+    ] } },
     base: process.env.VITE_BASE_PATH ?? '/',
   };
 });

@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { CHINESE_RATING_CHOICES, SPANISH_RATING_CHOICES } from '../growth/comparison.js';
 import AgeVotePanel from '../feed/AgeVotePanel.jsx';
-import agePhoto from '../../assets/rating-demo-age.jpg';
-import outfitPhoto from '../../assets/rating-demo-work.jpg';
 import agePreview from '../../assets/rating-demo-age-preview.jpg?inline';
 import outfitPreview from '../../assets/rating-demo-work-preview.jpg?inline';
 
+const agePhoto = `${import.meta.env.BASE_URL}guide-images/professional-profile-portrait.jpg`;
+const outfitPhoto = `${import.meta.env.BASE_URL}guide-images/interview-outfit-light-blazer.jpg`;
+const interviewQuestion = {
+  en: 'Would this blazer and trousers work for a first interview?',
+  ko: '이 재킷과 바지, 첫 면접에 어울리나요?',
+  es: '¿Esta chaqueta y estos pantalones van bien para una primera entrevista?',
+  zh: '这件西装外套和长裤适合第一次面试吗？',
+};
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, profilePractice = false, onPracticeCompleted, onContinueRating }) {
+export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, onPracticeCompleted, onContinueRating }) {
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
@@ -29,6 +35,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
     ? ((locale === 'es' ? "¿Qué edad aparenta esta persona?" : locale === 'zh' ? "这位看起来几岁？" : en ? 'How old does this person look?' : '몇 살로 보이나요?'))
     : isProfile
       ? ((locale === 'es' ? "¿Es esta foto adecuada para un perfil de trabajo?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
+      : interviewPractice ? interviewQuestion[locale] ?? interviewQuestion.en
       : ((locale === 'es' ? "¿Es este atuendo adecuado para ir a trabajar de forma casual?" : locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
 
   function switchMode(nextMode) {

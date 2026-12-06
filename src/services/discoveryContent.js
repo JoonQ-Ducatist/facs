@@ -14,6 +14,7 @@ export const DISCOVERY_CONTENT = {
       ['¿Las valoraciones son objetivas?', 'Son opiniones personales. No son estándares objetivos de apariencia, una verificación de edad ni asesoramiento profesional.'],
       ['¿Puedo eliminar una publicación?', 'Puedes eliminar tus publicaciones y los archivos adjuntos. Los registros de denuncias y revisiones se conservan según la política de privacidad.'],
     ],
+    interviewGuideLabel: 'Cómo vestir para una primera entrevista de trabajo',
     guideLabel: 'Guía para elegir una foto de perfil profesional',
     policyLabels: ['Privacidad', 'Condiciones', 'Seguridad y denuncias'],
   },
@@ -30,6 +31,7 @@ export const DISCOVERY_CONTENT = {
       ['评价是客观判断吗？', '评价和年龄估计是个人观点，不代表客观外貌标准、真实年龄验证或专业意见。'],
       ['可以删除发布的内容吗？', '可以删除自己的内容以及相关媒体。举报与审核记录的处理遵循隐私声明。'],
     ],
+    interviewGuideLabel: '第一次面试怎么穿？',
     guideLabel: '工作头像选择指南',
     policyLabels: ['隐私政策', '使用条款', '安全与举报'],
   },
@@ -46,6 +48,7 @@ export const DISCOVERY_CONTENT = {
       ['Are the ratings an objective assessment?', 'No. YES/NO choices and perceived-age estimates reflect individual opinions, not objective attractiveness, verified age or professional advice.'],
       ['Can I delete what I post?', 'Yes. You can delete your own posts and their attached media. Separate report and review records follow the retention rules in the Privacy Notice.'],
     ],
+    interviewGuideLabel: 'What to Wear to a First Job Interview',
     guideLabel: 'Professional profile photo guide',
     policyLabels: ['Privacy', 'Terms', 'Safety & reports'],
   },
@@ -62,6 +65,7 @@ export const DISCOVERY_CONTENT = {
       ['평가는 객관적인 판단인가요?', '아니요. 호감·비호감과 예상 나이는 참여자 개인의 의견이며, 객관적인 외모 판단·실제 나이 인증·전문적인 조언이 아닙니다.'],
       ['게시한 콘텐츠를 삭제할 수 있나요?', '네. 본인 게시물과 연결 미디어를 삭제할 수 있습니다. 별도 신고·검토 기록은 개인정보 처리방침의 보존 기준을 따릅니다.'],
     ],
+    interviewGuideLabel: '첫 면접 복장 고르는 법',
     guideLabel: '업무용 프로필 사진 가이드',
     policyLabels: ['개인정보 처리방침', '이용약관', '안전·신고'],
   },
@@ -76,6 +80,7 @@ export function renderDiscoveryBody(locale) {
         ${c.faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n        ')}
         <p>${['privacy', 'terms', 'safety'].map((p, i) => `<a href="${home}?policy=${p}">${escape(c.policyLabels[i])}</a>`).join(' · ')}</p>
         <p><a href="${home}guides/how-to-choose-a-profile-photo">${escape(c.guideLabel)}</a></p>
+        <p><a href="${home}guides/what-to-wear-to-a-job-interview">${escape(c.interviewGuideLabel)}</a></p>
         <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a> · <a href="/es/" hreflang="es" lang="es">Español</a></nav>
       </main>`;
 }
