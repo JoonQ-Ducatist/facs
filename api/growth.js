@@ -55,7 +55,7 @@ export async function POST(request){
    let delivered=false,temporaryFailure=false;
    await Promise.all((list.data||[]).map(async sub=>{
     if(!validPushSubscription(sub.subscription))return;
-    const message = { ko: '내 게시물에 평가가 도착했어요. 결과를 확인해 보세요.', en: 'Your post received feedback. Take a look at the results.', zh: '你的帖子收到新评价，来看看结果吧。' };
+    const message = { ko: '내 게시물에 평가가 도착했어요. 결과를 확인해 보세요.', en: 'Your post received feedback. Take a look at the results.', zh: '你的帖子收到新评价，来看看结果吧。', es: 'Tu publicación recibió una valoración. Consulta el resultado.' };
     try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:'FACt.Smack',body:message[sub.locale] ?? message.en,url:`${HOME}${localeHome(sub.locale)}?post=${input.postId}`,tag:`first-rating-${input.postId}`}),{TTL:3600,timeout:5000});delivered=true;}
     catch(e){if([404,410].includes(e.statusCode))await ctx.service.from('push_subscriptions').delete().eq('id',sub.id);else temporaryFailure=true;}
    }));

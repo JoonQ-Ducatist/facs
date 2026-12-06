@@ -5,8 +5,15 @@ export const CHINESE_RATING_CHOICES = {
   profile: ['这张可以', '换张试试'],
 };
 
+export const SPANISH_RATING_CHOICES = {
+  general: ['Sí', 'No'],
+  outfit: ['Sí, queda bien', 'Otro atuendo'],
+  profile: ['Sí, funciona', 'Otra foto'],
+};
+
 export function binaryLabels(card, locale) {
   if (isComparison(card)) return ['A', 'B'];
+  if (locale === 'es') return SPANISH_RATING_CHOICES.general;
   return locale === 'zh' ? CHINESE_RATING_CHOICES.general : ['YES', 'NO'];
 }
 export function validateComparison(mode,media,evaluationType){

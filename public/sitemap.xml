@@ -5,6 +5,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/" />
     <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/" />
     <changefreq>daily</changefreq><priority>1.0</priority>
   </url>
@@ -13,6 +14,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/" />
     <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/" />
     <changefreq>daily</changefreq><priority>0.9</priority>
   </url>
@@ -21,6 +23,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/" />
     <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/" />
+    <changefreq>daily</changefreq><priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/" />
     <changefreq>daily</changefreq><priority>0.9</priority>
   </url>
@@ -28,10 +40,18 @@
     <loc>https://www.factsmack.com/guides/how-to-choose-a-profile-photo</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
   </url>
   <url>
     <loc>https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
   </url>
 </urlset>

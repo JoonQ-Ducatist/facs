@@ -5,6 +5,15 @@ import { getInstallController, setPwaLocale } from '../../services/pwaInstall.js
 import './pwa.css';
 
 const COPY = {
+  es: {
+    title: 'Lleva FACt.Smack contigo', body: 'Añade FACt.Smack a la pantalla de inicio.',
+    install: 'Instalar FACt.Smack', guide: 'Añadir a la pantalla de inicio', how: 'Ver cómo instalar',
+    today: 'No mostrar de nuevo hoy', close: 'Cerrar', guideTitle: 'Añade FACt.Smack en unos pasos',
+    ios: ['Abre Compartir en el navegador (o Menú de página → Compartir).', 'Selecciona «Añadir a la pantalla de inicio».', 'Si aparece «Abrir como app web», déjalo activado y toca «Añadir».'],
+    browser: ['Abre el menú del navegador (⋮ o ⋯).', 'Elige «Instalar aplicación» o «Añadir a la pantalla de inicio».', 'Confirma la instalación en el navegador.'],
+    inApp: ['Usa el menú de esta aplicación para abrir la página en Safari o Chrome.', 'En Compartir o en el menú del navegador, elige «Añadir a la pantalla de inicio».'],
+    note: 'Requiere conexión a internet. La instalación es opcional.', unavailable: 'Añade FACt.Smack desde el menú del navegador.',
+  },
   zh: {
     title: '把 FACt.Smack 装进口袋', body: '将 FACt.Smack 添加到主屏幕。',
     install: '安装 FACt.Smack', guide: '添加到主屏幕', how: '查看安装方式',

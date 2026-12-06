@@ -33,7 +33,7 @@ export default function BrandSplashView({ locale = 'ko', onComplete, staticPrevi
   const copy = tagline[locale] ?? tagline.en;
 
   return (
-    <main className="brand-splash" aria-label={(locale === 'zh' ? "正在加载 FACt.Smack" : locale === 'en' ? 'FACt.Smack is loading' : 'FACt.Smack을 불러오는 중입니다')}>
+    <main className="brand-splash" aria-label={(locale === 'es' ? "Cargando FACt.Smack" : locale === 'zh' ? "正在加载 FACt.Smack" : locale === 'en' ? 'FACt.Smack is loading' : 'FACt.Smack을 불러오는 중입니다')}>
       <div className="brand-splash__identity">
         <img className="brand-splash__moth" src={mothLogoUrl} alt="" />
         <p lang="en" className="brand-splash__wordmark"><span>FAC</span>t.<span>S</span>mack</p>
@@ -41,7 +41,7 @@ export default function BrandSplashView({ locale = 'ko', onComplete, staticPrevi
       </div>
       <div className="brand-splash__footer">
         <div className="brand-splash__progress" aria-hidden="true"><span style={{ transform: `scaleX(${staticPreview ? 0.6 : progress})` }} /></div>
-        {!staticPreview && <button type="button" className="brand-splash__skip" onClick={complete} aria-label={(locale === 'zh' ? "跳过介绍并继续" : locale === 'en' ? 'Skip intro and continue' : '소개를 건너뛰고 계속하기')}>{locale === 'zh' ? '跳过' : 'Skip'}</button>}
+        {!staticPreview && <button type="button" className="brand-splash__skip" onClick={complete} aria-label={(locale === 'es' ? "Omitir introducción y continuar" : locale === 'zh' ? "跳过介绍并继续" : locale === 'en' ? 'Skip intro and continue' : '소개를 건너뛰고 계속하기')}>{locale === 'es' ? "Omitir" : locale === 'zh' ? '跳过' : 'Skip'}</button>}
       </div>
     </main>
   );

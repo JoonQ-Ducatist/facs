@@ -19,6 +19,6 @@ export async function sendOwnPushTest({ ctx, endpoint, locale, env = process.env
   configure('mailto:teamfactsmack@gmail.com', env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   const ko = locale === 'ko';
   const zh = locale === 'zh';
-  await dispatch(own.data.subscription, JSON.stringify({ type: 'notification-test', body: zh ? '这是一条测试通知，并非真实评价。' : ko ? '테스트 알림 — 실제 평가가 아닙니다.' : 'Test notification — this is not a rating.', url: `${HOME}${localeHome(locale)}?notification_test=1`, tag: 'facs-notification-test' }), { TTL: 300, timeout: 5000 });
+  await dispatch(own.data.subscription, JSON.stringify({ type: 'notification-test', body: locale === 'es' ? "Esta es una notificación de prueba, no una valoración real." : zh ? '这是一条测试通知，并非真实评价。' : ko ? '테스트 알림 — 실제 평가가 아닙니다.' : 'Test notification — this is not a rating.', url: `${HOME}${localeHome(locale)}?notification_test=1`, tag: 'facs-notification-test' }), { TTL: 300, timeout: 5000 });
   return json({ ok: true, accepted: true }, 202);
 }

@@ -29,7 +29,8 @@ function measurementId(environment = import.meta.env ?? {}) {
 export function campaignFields(windowRef, documentRef) {
   const path = windowRef?.location?.pathname;
   const chinese = ['/zh', '/zh/', '/zh/guides/how-to-choose-a-profile-photo', '/zh/guides/how-to-choose-a-profile-photo.html'].includes(path);
-  if (!chinese && !['/', '/ko/', '/ko', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(path)) return {};
+  const spanish = ['/es', '/es/', '/es/guides/how-to-choose-a-profile-photo', '/es/guides/how-to-choose-a-profile-photo.html'].includes(path);
+  if (!chinese && !spanish && !['/', '/ko/', '/ko', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(path)) return {};
   const query = new URLSearchParams(windowRef.location.search);
   const referrer = referralOrigin(documentRef);
   const source = query.get('utm_source');
@@ -105,7 +106,7 @@ export function trackGa4Event(name, { environment = import.meta.env ?? {}, windo
   if (!EVENT_NAMES.has(name) || !initializeGa4({ environment, windowRef, documentRef: windowRef?.document })) return false;
   try {
     const dimensions = {};
-    if (['en', 'ko', 'zh'].includes(locale)) dimensions.facs_locale = locale;
+    if (['en', 'ko', 'zh', 'es'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
     if (Object.keys(dimensions).length) windowRef.gtag('event', name, dimensions);
     else windowRef.gtag('event', name);

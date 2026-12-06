@@ -1,6 +1,20 @@
 import { localeHome } from './locale.js';
 /** Public facts only, shared by the static HTML and the visible signed-out view. */
 export const DISCOVERY_CONTENT = {
+  es: {
+    title: 'FACt.Smack | Opiniones sobre fotos y atuendos',
+    description: 'Pide opiniones sobre tus fotos, atuendos y fotos de perfil. Comparte una foto o un video para recibir valoraciones o prueba un ejemplo sin iniciar sesión.',
+    heading: 'Opiniones sobre fotos y atuendos',
+    intro: 'FACt.Smack es una comunidad de fotos y videos. Comparte un atuendo o una foto de perfil con una pregunta y recibe opiniones de otros miembros: sí o no, o una estimación de la edad aparente.',
+    safety: 'Google usa tu correo y datos básicos de perfil para autenticarte. FACt.Smack no genera imágenes ni videos con IA. Se prohíbe el contenido ilegal y el contenido sexual no consentido.',
+    faqHeading: 'Preguntas frecuentes',
+    faq: [
+      ['¿Cómo puedo pedir una opinión?', 'Inicia sesión con Google o correo, elige una categoría y comparte una foto o un video con tu pregunta.'],
+      ['¿Las valoraciones son objetivas?', 'Son opiniones personales. No son estándares objetivos de apariencia, una verificación de edad ni asesoramiento profesional.'],
+      ['¿Puedo eliminar una publicación?', 'Puedes eliminar tus publicaciones y los archivos adjuntos. Los registros de denuncias y revisiones se conservan según la política de privacidad.'],
+    ],
+    policyLabels: ['Privacidad', 'Condiciones', 'Seguridad y denuncias'],
+  },
   zh: {
     title: 'FACt.Smack｜照片、穿搭与头像反馈',
     description: '分享照片或短视频，获得其他会员对照片、穿搭和头像的主观反馈。也可免登录先体验评价。',
@@ -53,7 +67,7 @@ export function renderDiscoveryBody(locale) {
         <h2>${escape(c.faqHeading)}</h2>
         ${c.faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n        ')}
         <p>${['privacy', 'terms', 'safety'].map((p, i) => `<a href="${home}?policy=${p}">${escape(c.policyLabels[i])}</a>`).join(' · ')}</p>
-        ${locale === 'zh' ? '<p><a href="/zh/guides/how-to-choose-a-profile-photo">工作头像选择指南</a></p>' : ''}
-        <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav>
+        ${locale === 'es' ? "<p><a href=\"/es/guides/how-to-choose-a-profile-photo\">Guía para elegir una foto de perfil profesional</a></p>" : locale === 'zh' ? '<p><a href="/zh/guides/how-to-choose-a-profile-photo">工作头像选择指南</a></p>' : ''}
+        <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a> · <a href="/es/" hreflang="es" lang="es">Español</a></nav>
       </main>`;
 }

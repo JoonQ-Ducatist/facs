@@ -17,10 +17,10 @@ export function invitationLocale(search, question = '', browserLanguage = global
  // Existing invite links may carry no locale. Match their question once it loads.
  if (/[가-힣]/u.test(question)) return 'ko';
  if (/\p{Script=Han}/u.test(question) || normalizeLocale(browserLanguage) === 'zh') return 'zh';
- return 'en';
+ return normalizeLocale(browserLanguage) === 'es' ? 'es' : 'en';
 }
 export function invitationMessage(url,locale='en'){
- const text=locale==='zh'
+ const text=locale === 'es' ? "¿Qué primera impresión te da esta foto? Si tienes 14 años o más, puedes elegir «Sí» o «No» sin registrarte. Abre el enlace para ver la foto, también puedes salir sin dejar tu valoración. Las opiniones por invitación y las valoraciones de la comunidad se cuentan por separado. El enlace se puede reenviar." : locale==='zh'
   ? '这张照片给你什么第一印象？年满 14 周岁即可免注册选择“是”或“否”。打开链接即可看照片，也可以不评价直接离开。邀请反馈与社区评价分别统计。链接可转发。'
   : locale==='ko'
   ? '이 사진의 첫인상이 어떤가요? 만 14세 이상이면 가입 없이 YES/NO 의견을 남길 수 있어요. 사진은 링크를 열면 보이고, 원하지 않으면 평가하지 않고 나가도 괜찮아요. 초대 의견은 회원 평가와 따로 집계됩니다. 링크는 다른 사람에게 전달될 수 있어요.'

@@ -1,4 +1,9 @@
 export function defaultQuestion(locale, evaluationType, comparisonMode) {
+  if (locale === 'es') {
+    if (comparisonMode === 'A_B') return '¿Qué foto prefieres, A o B?';
+    if (evaluationType === 'NUMERIC_AGE') return '¿Qué edad aparento?';
+    return '¿Da una buena primera impresión esta foto?';
+  }
   if (locale === 'zh') {
     if (comparisonMode === 'A_B') return 'A 和 B，你更喜欢哪张照片？';
     if (evaluationType === 'NUMERIC_AGE') return '我看起来几岁？';

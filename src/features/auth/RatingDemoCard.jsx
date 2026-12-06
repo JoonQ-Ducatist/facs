@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CHINESE_RATING_CHOICES } from '../growth/comparison.js';
+import { CHINESE_RATING_CHOICES, SPANISH_RATING_CHOICES } from '../growth/comparison.js';
 import AgeVotePanel from '../feed/AgeVotePanel.jsx';
 import agePhoto from '../../assets/rating-demo-age.jpg';
 import outfitPhoto from '../../assets/rating-demo-work.jpg';
@@ -13,9 +13,10 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
   const chineseLabels = CHINESE_RATING_CHOICES[profilePractice ? 'profile' : 'outfit'];
+  const spanishLabels = SPANISH_RATING_CHOICES[profilePractice ? 'profile' : 'outfit'];
   const answerLabels = {
-    yes: (locale === 'zh' ? chineseLabels[0] : en ? 'It works' : '어울려요'),
-    no: locale === 'zh' ? chineseLabels[1] : profilePractice
+    yes: (locale === 'es' ? spanishLabels[0] : locale === 'zh' ? chineseLabels[0] : en ? 'It works' : '어울려요'),
+    no: locale === 'es' ? spanishLabels[1] : locale === 'zh' ? chineseLabels[1] : profilePractice
       ? (en ? 'I’d use another photo' : '다른 사진이 더 좋아요')
       : (en ? 'I’d choose another' : '다른 코디가 더 좋아요'),
   };
@@ -25,10 +26,10 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
   const usePortrait = isAge || isProfile;
   const hasAnswer = answer !== null;
   const question = isAge
-    ? ((locale === 'zh' ? "这位看起来几岁？" : en ? 'How old does this person look?' : '몇 살로 보이나요?'))
+    ? ((locale === 'es' ? "¿Qué edad aparenta esta persona?" : locale === 'zh' ? "这位看起来几岁？" : en ? 'How old does this person look?' : '몇 살로 보이나요?'))
     : isProfile
-      ? ((locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
-      : ((locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
+      ? ((locale === 'es' ? "¿Es esta foto adecuada para un perfil de trabajo?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
+      : ((locale === 'es' ? "¿Es este atuendo adecuado para ir a trabajar de forma casual?" : locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
 
   function switchMode(nextMode) {
     if (nextMode === mode) return;
@@ -42,15 +43,15 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
   }
 
   function answerMessage() {
-    const choice = isAge ? ((locale === 'zh' ? `${answer} 岁` : en ? `${answer} years` : `${answer}세`)) : answerLabels[answer];
-    return (locale === 'zh' ? `你的选择：${choice}` : en ? `You chose: ${choice}.` : `고른 답 · ${choice}`);
+    const choice = isAge ? ((locale === 'es' ? `${answer} años` : locale === 'zh' ? `${answer} 岁` : en ? `${answer} years` : `${answer}세`)) : answerLabels[answer];
+    return (locale === 'es' ? `Tu elección: ${choice}` : locale === 'zh' ? `你的选择：${choice}` : en ? `You chose: ${choice}.` : `고른 답 · ${choice}`);
   }
 
   return (
     <section data-no-translate aria-labelledby="rating-demo-question" className="mx-auto w-full max-w-[37rem]">
-      <div role="group" aria-label={(locale === 'zh' ? "选择体验类型" : en ? 'Choose a practice rating' : '체험 평가 종류')} className="mb-2 grid grid-cols-2 gap-2">
-        <button type="button" data-mode="outfit" aria-pressed={mode === 'outfit'} onClick={() => switchMode('outfit')} className="rating-demo__mode">{profilePractice ? ((locale === 'zh' ? "头像评价" : en ? 'Profile photo' : '프로필 사진')) : ((locale === 'zh' ? "穿搭评价" : en ? 'Outfit rating' : '코디 평가'))}</button>
-        <button type="button" data-mode="age" aria-pressed={isAge} onClick={() => switchMode('age')} className="rating-demo__mode">{(locale === 'zh' ? "猜年龄" : en ? 'Age guess' : '나이 평가')}</button>
+      <div role="group" aria-label={(locale === 'es' ? "Seleccionar tipo de prueba" : locale === 'zh' ? "选择体验类型" : en ? 'Choose a practice rating' : '체험 평가 종류')} className="mb-2 grid grid-cols-2 gap-2">
+        <button type="button" data-mode="outfit" aria-pressed={mode === 'outfit'} onClick={() => switchMode('outfit')} className="rating-demo__mode">{profilePractice ? ((locale === 'es' ? "Valoración de foto de perfil" : locale === 'zh' ? "头像评价" : en ? 'Profile photo' : '프로필 사진')) : ((locale === 'es' ? "Valoración de atuendo" : locale === 'zh' ? "穿搭评价" : en ? 'Outfit rating' : '코디 평가'))}</button>
+        <button type="button" data-mode="age" aria-pressed={isAge} onClick={() => switchMode('age')} className="rating-demo__mode">{(locale === 'es' ? "Adivinar edad" : locale === 'zh' ? "猜年龄" : en ? 'Age guess' : '나이 평가')}</button>
       </div>
       <div data-mode={mode} className="rating-demo overflow-hidden rounded-2xl border border-[#d9d4c9] bg-[#fbfaf6] text-[#1b1c19] shadow-sm">
         <DemoPhoto
@@ -59,14 +60,14 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
           preview={usePortrait ? agePreview : outfitPreview}
           locale={locale}
           alt={usePortrait
-            ? ((locale === 'zh' ? "AI 生成的深色西装成人肖像" : en ? 'AI portrait of an adult in a dark suit' : '검은 정장을 입은 가상 성인 사진'))
-            : ((locale === 'zh' ? "浅色西装外套搭配深色阔腿裤" : en ? 'Light blazer and dark wide-leg trousers' : '밝은 재킷과 검은 와이드 팬츠를 입은 출근 코디'))}
+            ? ((locale === 'es' ? "Retrato de adulto con traje oscuro generado por IA" : locale === 'zh' ? "AI 生成的深色西装成人肖像" : en ? 'AI portrait of an adult in a dark suit' : '검은 정장을 입은 가상 성인 사진'))
+            : ((locale === 'es' ? "Chaqueta de traje clara con pantalones anchos oscuros" : locale === 'zh' ? "浅色西装外套搭配深色阔腿裤" : en ? 'Light blazer and dark wide-leg trousers' : '밝은 재킷과 검은 와이드 팬츠를 입은 출근 코디'))}
         />
         <div className="rating-demo__prompt p-3.5">
           <h2 id="rating-demo-question" className="font-headline text-xl font-extrabold leading-tight">{question}</h2>
           <p className="rating-demo__intro mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-2 text-xs font-semibold leading-snug">
-            <strong>{(locale === 'zh' ? "无需登录" : en ? 'No sign-in needed' : '로그인 없이 체험')}</strong>
-            <span>{(locale === 'zh' ? "没有标准答案，凭第一印象选。" : en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.')}</span>
+            <strong>{(locale === 'es' ? "No es necesario iniciar sesión" : locale === 'zh' ? "无需登录" : en ? 'No sign-in needed' : '로그인 없이 체험')}</strong>
+            <span>{(locale === 'es' ? "No hay una respuesta correcta, elige según tu primera impresión." : locale === 'zh' ? "没有标准答案，凭第一印象选。" : en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.')}</span>
           </p>
           {answer === null ? (isAge ? (
             <div className="mt-3"><AgeVotePanel locale={locale} card={ageExample} color="#8be2d0" onVote={submitPracticeAnswer} showQuestion={false} /></div>
@@ -81,12 +82,12 @@ export default function RatingDemoCard({ locale, profilePractice = false, onPrac
               {answerMessage()}
             </p>
           )}
-          <p className="mt-2 text-xs text-[#525650]">{(locale === 'zh' ? "体验答案不会保存。" : en ? 'Practice answers aren’t saved.' : '체험 답변은 저장되지 않아요.')}</p>
+          <p className="mt-2 text-xs text-[#525650]">{(locale === 'es' ? "Las respuestas de la prueba no se guardarán." : locale === 'zh' ? "体验答案不会保存。" : en ? 'Practice answers aren’t saved.' : '체험 답변은 저장되지 않아요.')}</p>
           {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
-            {(locale === 'zh' ? "登录后评价照片" : en ? 'Sign in to rate photos' : '로그인하고 피드에서 평가하기')}
+            {(locale === 'es' ? "Iniciar sesión para valorar fotos" : locale === 'zh' ? "登录后评价照片" : en ? 'Sign in to rate photos' : '로그인하고 피드에서 평가하기')}
           </button>}
           {hasAnswer && <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
-            {(locale === 'zh' ? "再试一次" : en ? 'Try again' : '다시 체험하기')}
+            {(locale === 'es' ? "Intentarlo de nuevo" : locale === 'zh' ? "再试一次" : en ? 'Try again' : '다시 체험하기')}
           </button>}
         </div>
       </div>
@@ -115,10 +116,10 @@ function DemoPhoto({ photo, preview, alt, locale }) {
         onLoad={() => setLoadState('ready')}
         onError={() => setLoadState('failed')}
       />
-      <p className="absolute bottom-2 left-2 rounded-full bg-[#f9f7f2] px-2.5 py-1 text-[10px] font-bold text-[#735c00]">{(locale === 'zh' ? "AI 示例" : en ? 'AI example' : 'AI 예시')}</p>
+      <p className="absolute bottom-2 left-2 rounded-full bg-[#f9f7f2] px-2.5 py-1 text-[10px] font-bold text-[#735c00]">{(locale === 'es' ? "Ejemplo de IA" : locale === 'zh' ? "AI 示例" : en ? 'AI example' : 'AI 예시')}</p>
       {loadState !== 'failed' && (
         <button type="button" className="rating-demo__expand" onClick={() => setExpanded(open => !open)}>
-          {expanded ? ((locale === 'zh' ? "返回评价" : en ? 'Back to rating' : '평가 화면으로')) : ((locale === 'zh' ? "放大照片" : en ? 'Enlarge photo' : '사진 확대'))}
+          {expanded ? ((locale === 'es' ? "Volver a la valoración" : locale === 'zh' ? "返回评价" : en ? 'Back to rating' : '평가 화면으로')) : ((locale === 'es' ? "Ampliar foto" : locale === 'zh' ? "放大照片" : en ? 'Enlarge photo' : '사진 확대'))}
         </button>
       )}
       {loadState === 'failed' && (
@@ -130,7 +131,7 @@ function DemoPhoto({ photo, preview, alt, locale }) {
             setRetry(Date.now());
           }}
         >
-          {(locale === 'zh' ? "重新加载清晰照片" : en ? 'Reload full photo' : '선명한 사진 다시 불러오기')}
+          {(locale === 'es' ? "Volver a cargar foto nítida" : locale === 'zh' ? "重新加载清晰照片" : en ? 'Reload full photo' : '선명한 사진 다시 불러오기')}
         </button>
       )}
     </div>
