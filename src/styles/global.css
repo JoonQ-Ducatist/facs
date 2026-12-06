@@ -1036,8 +1036,8 @@ html, body, #root { width: 100%; height: 100%; min-height: 0; overflow: hidden; 
 }
 :lang(zh-Hans) { line-break: strict; }
 html[lang="zh-Hans"] :is(.auth-entry-headline, .rating-demo__prompt, .pwa-install-sheet, .brand-splash__tagline, .upload-category-grid > button) { word-break: normal; overflow-wrap: anywhere; }
-html[lang="zh-Hans"] .auth-entry-links > div { flex-wrap: wrap; }
-html[lang="zh-Hans"] .auth-entry-links > div > :is(a, button) { white-space: normal; }
+html:is([lang="zh-Hans"], [lang="es"]) .auth-entry-links > div { flex-wrap: wrap; }
+html:is([lang="zh-Hans"], [lang="es"]) .auth-entry-links > div > :is(a, button) { white-space: normal; }
 html[lang="zh-Hans"] [aria-labelledby="legal-policy-title"] :is(h1, h2, p, a) {
   word-break: normal;
   overflow-wrap: anywhere;

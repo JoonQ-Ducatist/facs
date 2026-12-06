@@ -1,8 +1,8 @@
 import { AVAILABLE_LOCALES, localeTag } from '../../services/locale.js';
 
-const labels = { ko: '한국어', en: 'English', zh: '简体中文' };
-const markers = { ko: '가', en: 'EN', zh: '中' };
-const accessibleLabels = { ko: '표시 언어', en: 'Display language', zh: '显示语言' };
+const labels = { ko: '한국어', en: 'English', zh: '简体中文', es: 'Español' };
+const markers = { ko: '가', en: 'EN', zh: '中', es: 'ES' };
+const accessibleLabels = { ko: '표시 언어', en: 'Display language', zh: '显示语言', es: 'Idioma de la interfaz' };
 
 export default function LanguageSelect({ locale, onChange, className = '' }) {
   return <label className={`locale-picker ${className}`}>

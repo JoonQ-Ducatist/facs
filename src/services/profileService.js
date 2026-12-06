@@ -67,7 +67,7 @@ export function handleSaveErrorMessage(error, locale = 'ko') {
     || error?.fieldErrors?.reason === HANDLE_CHANGE_COOLDOWN_REASON
     || (error?.code === '22023' && error?.message === HANDLE_CHANGE_COOLDOWN_REASON);
   if (isCooldown) {
-    return locale === 'en'
+    return locale === 'es' ? "Puedes volver a cambiar tu ID público un mes después del último cambio." : locale === 'en'
       ? 'You can change your public ID again one month after the last change.'
       : '공개 아이디는 변경 후 1개월이 지나야 다시 변경할 수 있어요.';
   }

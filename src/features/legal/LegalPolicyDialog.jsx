@@ -1,3 +1,4 @@
+import { ES_POLICY } from './esPolicy.js';
 import { ZH_POLICY } from './zhPolicy.js';
 
 const COPY = {
@@ -22,25 +23,26 @@ const COPY = {
 export default function LegalPolicyDialog({ type = 'terms', locale = 'ko', onClose }) {
   const korean = locale === 'ko';
   const chinese = locale === 'zh';
-  const copy = chinese ? ZH_POLICY[type] ?? ZH_POLICY.terms : COPY[type]?.[locale] ?? COPY.terms[locale] ?? COPY.terms.en;
+  const spanish = locale === 'es';
+  const copy = spanish ? ES_POLICY[type] ?? ES_POLICY.terms : chinese ? ZH_POLICY[type] ?? ZH_POLICY.terms : COPY[type]?.[locale] ?? COPY.terms[locale] ?? COPY.terms.en;
   return <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/55 p-3 sm:items-center" onClick={onClose}>
     <section role="dialog" aria-modal="true" aria-labelledby="legal-policy-title" className="max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-[#fbf9f4] text-[#1b1c19] shadow-2xl" onClick={(event) => event.stopPropagation()}>
       <header className="sticky top-0 flex items-start justify-between border-b border-[#e4e2dd] bg-[#fbf9f4] px-5 py-4">
         <div><p className="text-[10px] font-bold tracking-[0.14em] text-[#8a7000]">{copy.eyebrow}</p><h1 id="legal-policy-title" className="mt-1 text-lg font-bold">{copy.title}</h1></div>
-        <button type="button" onClick={onClose} aria-label={chinese ? '关闭' : type === 'about' ? (korean ? '서비스 안내 닫기' : 'Close About Us') : (korean ? '정책 화면 닫기' : 'Close policy')} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d7d1c5] text-[#575850]"><span className="material-symbols-outlined text-base" aria-hidden="true">close</span></button>
+        <button type="button" onClick={onClose} aria-label={locale === 'es' ? "Cerrar" : chinese ? '关闭' : type === 'about' ? (korean ? '서비스 안내 닫기' : 'Close About Us') : (korean ? '정책 화면 닫기' : 'Close policy')} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d7d1c5] text-[#575850]"><span className="material-symbols-outlined text-base" aria-hidden="true">close</span></button>
       </header>
       <div className="space-y-5 px-5 py-5">{copy.sections.map(([heading, body]) => <section key={heading}><h2 className="text-sm font-bold">{heading}</h2><p className="mt-1.5 text-sm leading-6 text-[#5f625e]">{body}</p></section>)}</div>
       {type === 'about' && (
         <p className="px-5 pb-5 text-sm">
-          <a href={chinese ? "/zh/guides/how-to-choose-a-profile-photo" : "/guides/how-to-choose-a-profile-photo"} hrefLang={chinese ? "zh-Hans" : "en"} className="font-semibold text-[#735c00] underline underline-offset-2">
-            {chinese ? '工作头像选择指南' : korean ? '프로필 사진 가이드 (영문)' : 'Profile Photo Guide'}
+          <a href={spanish ? "/es/guides/how-to-choose-a-profile-photo" : chinese ? "/zh/guides/how-to-choose-a-profile-photo" : "/guides/how-to-choose-a-profile-photo"} hrefLang={spanish ? "es" : chinese ? "zh-Hans" : "en"} className="font-semibold text-[#735c00] underline underline-offset-2">
+            {locale === 'es' ? "Guía para elegir tu foto de perfil profesional" : chinese ? '工作头像选择指南' : korean ? '프로필 사진 가이드 (영문)' : 'Profile Photo Guide'}
           </a>
         </p>
       )}
       <footer className="border-t border-[#e4e2dd] px-5 py-3 text-[10px] leading-relaxed text-[#7b7d78]">
-        <p>{chinese ? '运营方：Tweety and Company' : korean ? '운영 주체: Tweety and Company' : 'Operator: Tweety and Company'} · {chinese ? '隐私负责人：Joon（经理）' : korean ? '개인정보 보호책임자: Joon (Manager)' : 'Privacy Officer: Joon (Manager)'}</p>
-        <p>{chinese ? '联系：' : korean ? '문의: ' : 'Contact: '}<a href="mailto:teamfactsmack@gmail.com" className="underline">teamfactsmack@gmail.com</a></p>
-        {type !== 'about' && <p className="mt-1">{chinese ? (type === 'privacy' ? '生效日期：2026 年 10 月 31 日' : '生效日期：2026 年 10 月 9 日') : type === 'privacy' ? (korean ? '시행일: 2026년 10월 31일' : 'Effective: October 31, 2026') : (korean ? '시행일: 2026년 10월 9일' : 'Effective: October 9, 2026')}</p>}
+        <p>{locale === 'es' ? "Operador: Tweety and Company" : chinese ? '运营方：Tweety and Company' : korean ? '운영 주체: Tweety and Company' : 'Operator: Tweety and Company'} · {locale === 'es' ? "Responsable de privacidad: Joon (Gerente)" : chinese ? '隐私负责人：Joon（经理）' : korean ? '개인정보 보호책임자: Joon (Manager)' : 'Privacy Officer: Joon (Manager)'}</p>
+        <p>{locale === 'es' ? "Contacto: " : chinese ? '联系：' : korean ? '문의: ' : 'Contact: '}<a href="mailto:teamfactsmack@gmail.com" className="underline">teamfactsmack@gmail.com</a></p>
+        {type !== 'about' && <p className="mt-1">{spanish ? (type === 'privacy' ? 'En vigor desde el 31 de octubre de 2026' : 'En vigor desde el 9 de octubre de 2026') : chinese ? (type === 'privacy' ? '生效日期：2026 年 10 月 31 日' : '生效日期：2026 年 10 月 9 日') : type === 'privacy' ? (korean ? '시행일: 2026년 10월 31일' : 'Effective: October 31, 2026') : (korean ? '시행일: 2026년 10월 9일' : 'Effective: October 9, 2026')}</p>}
       </footer>
     </section>
   </div>;

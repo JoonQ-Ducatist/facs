@@ -1,9 +1,9 @@
 export const DEFAULT_LOCALE = 'en';
-export const AVAILABLE_LOCALES = ['ko', 'en', 'zh'];
+export const AVAILABLE_LOCALES = ['ko', 'en', 'zh', 'es'];
 const LANGUAGE_KEY = 'facs_language';
-export const localeHome = locale => locale === 'ko' || locale === 'zh' ? `/${locale}/` : '/';
+export const localeHome = locale => locale !== DEFAULT_LOCALE && AVAILABLE_LOCALES.includes(locale) ? `/${locale}/` : '/';
 export const localeTag = locale => locale === 'zh' ? 'zh-Hans' : locale;
-export const manifestUrl = locale => locale === 'ko' || locale === 'zh' ? `/manifest-${locale}.webmanifest` : '/manifest.webmanifest';
+export const manifestUrl = locale => locale !== DEFAULT_LOCALE && AVAILABLE_LOCALES.includes(locale) ? `/manifest-${locale}.webmanifest` : '/manifest.webmanifest';
 
 export function normalizeLocale(value) {
   if (typeof value !== 'string') return null;
@@ -45,6 +45,7 @@ export function resolveLocale(search = window.location.search, browser = window,
   const pathname = browser?.location?.pathname ?? '/';
   if (/^\/ko(?:\/|$)/.test(pathname)) return 'ko';
   if (/^\/zh(?:\/|$)/.test(pathname)) return 'zh';
+  if (/^\/es(?:\/|$)/.test(pathname)) return 'es';
 
   // Authentication providers return through this route. Preserve the locale
   // selected before sign-in instead of interpreting the callback path.
@@ -59,7 +60,8 @@ export function resolveLocale(search = window.location.search, browser = window,
     if (saved) return saved;
   } catch { /* Browser language also works in restricted browsing. */ }
   const navigator = browser?.navigator;
-  if (normalizeLocale(navigator?.languages?.[0] ?? navigator?.language) === 'zh') return 'zh';
+  const preferred = normalizeLocale(navigator?.languages?.[0] ?? navigator?.language);
+  if (preferred === 'zh' || preferred === 'es') return preferred;
   return DEFAULT_LOCALE;
 }
 
@@ -79,7 +81,7 @@ export function localeUrl(locale, href = window.location.href) {
     return `${url.pathname}${url.search}${url.hash}`;
   }
 
-  const basePath = url.pathname.replace(/^\/(?:ko|zh)(?=\/|$)/, '') || '/';
+  const basePath = url.pathname.replace(/^\/(?:ko|zh|es)(?=\/|$)/, '') || '/';
   url.pathname = localeHome(locale).slice(0, -1) + basePath;
   url.searchParams.delete('locale');
   return `${url.pathname}${url.search}${url.hash}`;

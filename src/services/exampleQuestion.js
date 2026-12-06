@@ -4,6 +4,7 @@ const INTERVIEW_EXAMPLE =
 const INTERVIEW_QUESTION = {
   ko: '디자인 스튜디오 면접에 이 재킷, 괜찮을까요? · AI 예시',
   zh: '这件针织外套适合去设计工作室面试吗？ · AI 示例',
+  es: '¿Una chaqueta de punto para una entrevista en un estudio de diseño? · Ejemplo con IA',
   en: 'Knit jacket for a design studio interview? · AI example',
 };
 

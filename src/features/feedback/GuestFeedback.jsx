@@ -2,7 +2,7 @@ import LanguageSelect from '../../components/ui/LanguageSelect.jsx';
 import { localeHome, localeTag, localeUrl } from '../../services/locale.js';
 import { useEffect, useState } from 'react';
 import { localizeExampleQuestion } from '../../services/exampleQuestion.js';
-import { CHINESE_RATING_CHOICES } from '../growth/comparison.js';
+import { binaryLabels } from '../growth/comparison.js';
 import { externalRequest } from './feedbackClient.js';
 import { entryUrl, invitationLocale } from './entryIntent.js';
 
@@ -103,7 +103,8 @@ export default function GuestFeedback() {
   }
 
   const canVote = age && !busy;
-  const labels = locale === 'zh' ? { yes: CHINESE_RATING_CHOICES.general[0], no: CHINESE_RATING_CHOICES.general[1] } : ko ? { yes: '예', no: '아니요' } : { yes: 'Yes', no: 'No' };
+  const [yes, no] = ko ? ['예', '아니요'] : locale === 'en' ? ['Yes', 'No'] : binaryLabels(null, locale);
+  const labels = { yes, no };
   const messages = locale === 'zh' ? {
     load: '邀请已结束或暂时无法打开。',
     limit: '请求过多，请稍后重试。',
@@ -128,21 +129,21 @@ export default function GuestFeedback() {
         <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
       </header>
 
-      <h1>{(locale === 'zh' ? "为受邀照片提供反馈" : ko ? '초대받은 사진에 의견 남기기' : 'Give feedback on an invited photo')}</h1>
-      {!done && <p>{(locale === 'zh' ? `选“${labels.yes}”或“${labels.no}”，无需注册。` : ko ? '가입 없이 한 번 의견을 남길 수 있어요.' : 'Pick YES or NO. No account needed.')}</p>}
-      {loading && <p role="status">{(locale === 'zh' ? "正在加载受邀照片…" : ko ? '사진을 불러오고 있어요…' : 'Loading the invited photo…')}</p>}
+      <h1>{(locale === 'es' ? "Dar una valoración a la foto por invitación" : locale === 'zh' ? "为受邀照片提供反馈" : ko ? '초대받은 사진에 의견 남기기' : 'Give feedback on an invited photo')}</h1>
+      {!done && <p>{(locale === 'es' ? `Selecciona " ${labels.yes} " o " ${labels.no} ", sin necesidad de registrarse.` : locale === 'zh' ? `选“${labels.yes}”或“${labels.no}”，无需注册。` : ko ? '가입 없이 한 번 의견을 남길 수 있어요.' : 'Pick YES or NO. No account needed.')}</p>}
+      {loading && <p role="status">{(locale === 'es' ? "Cargando foto por invitación..." : locale === 'zh' ? "正在加载受邀照片…" : ko ? '사진을 불러오고 있어요…' : 'Loading the invited photo…')}</p>}
 
       {url && photo && !loading && !done && (
         <>
           <h2 lang={localeTag(locale)}>{localizeExampleQuestion(photo.question, locale)}</h2>
-          <img src={url} alt={(locale === 'zh' ? "发布者分享的照片" : ko ? '작성자가 초대한 사진' : 'Photo shared by its author')}
+          <img src={url} alt={(locale === 'es' ? "Foto compartida por el autor" : locale === 'zh' ? "发布者分享的照片" : ko ? '작성자가 초대한 사진' : 'Photo shared by its author')}
             style={{ display: 'block', width: '100%', maxHeight: 'min(46svh, 380px)', objectFit: 'contain' }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 8 }}>
             <input type="checkbox" checked={age} aria-describedby={!age ? 'invite-age-help' : undefined} onChange={event => setAge(event.target.checked)} />
-            {(locale === 'zh' ? "我已年满 14 周岁。" : ko ? '만 14세 이상입니다.' : 'I am 14 years of age or older.')}
+            {(locale === 'es' ? "Tengo 14 años o más." : locale === 'zh' ? "我已年满 14 周岁。" : ko ? '만 14세 이상입니다.' : 'I am 14 years of age or older.')}
           </label>
           {!age && <p id="invite-age-help" style={{ margin: '0 0 8px', color: '#525650' }}>
-            {(locale === 'zh' ? "确认年龄后即可选择答案。" : ko ? '연령을 확인하면 답을 고를 수 있어요.' : 'Confirm your age to choose an answer.')}
+            {(locale === 'es' ? "Confirma tu edad para elegir una respuesta." : locale === 'zh' ? "确认年龄后即可选择答案。" : ko ? '연령을 확인하면 답을 고를 수 있어요.' : 'Confirm your age to choose an answer.')}
           </p>}
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             {Object.entries(labels).map(([choice, label]) => (
@@ -152,7 +153,7 @@ export default function GuestFeedback() {
               </button>
             ))}
           </div>
-          {busy && !error && <p role="status">{(locale === 'zh' ? "正在处理…" : ko ? '처리 중…' : 'Working…')}</p>}
+          {busy && !error && <p role="status">{(locale === 'es' ? "Procesando..." : locale === 'zh' ? "正在处理…" : ko ? '처리 중…' : 'Working…')}</p>}
         </>
       )}
 
@@ -160,12 +161,12 @@ export default function GuestFeedback() {
         <>
           <h2 role="status">
             {done === 'duplicate'
-              ? ((locale === 'zh' ? "此浏览器已提交过反馈。" : ko ? '이 브라우저에서는 이미 의견을 보냈어요.' : 'This browser has already submitted feedback.'))
-              : ((locale === 'zh' ? "反馈已保存，谢谢！" : ko ? '의견을 저장했어요. 고마워요!' : 'Your feedback is saved. Thank you!'))}
+              ? ((locale === 'es' ? "Este navegador ya ha enviado una valoración." : locale === 'zh' ? "此浏览器已提交过反馈。" : ko ? '이 브라우저에서는 이미 의견을 보냈어요.' : 'This browser has already submitted feedback.'))
+              : ((locale === 'es' ? "Valoración guardada, ¡gracias!" : locale === 'zh' ? "反馈已保存，谢谢！" : ko ? '의견을 저장했어요. 고마워요!' : 'Your feedback is saved. Thank you!'))}
           </h2>
-          <p>{(locale === 'zh' ? "无需上传自己的照片，也能为其他穿搭提供反馈。" : ko ? '사진을 올리지 않아도 다른 코디에 의견을 남길 수 있어요.' : 'You can give feedback on other outfits without uploading a photo.')}</p>
+          <p>{(locale === 'es' ? "No es necesario subir tus propias fotos para dar tu valoración sobre otros atuendos." : locale === 'zh' ? "无需上传自己的照片，也能为其他穿搭提供反馈。" : ko ? '사진을 올리지 않아도 다른 코디에 의견을 남길 수 있어요.' : 'You can give feedback on other outfits without uploading a photo.')}</p>
           <a style={{ ...button, display: 'inline-block', background: '#a91e49', color: 'white' }} href={entryUrl('rate', locale)}>
-            {(locale === 'zh' ? "登录后评价更多照片" : ko ? '로그인하고 다른 사진도 평가하기' : 'Sign in to rate more photos')}
+            {(locale === 'es' ? "Iniciar sesión para valorar más fotos" : locale === 'zh' ? "登录后评价更多照片" : ko ? '로그인하고 다른 사진도 평가하기' : 'Sign in to rate more photos')}
           </a>
         </>
       )}
@@ -176,21 +177,21 @@ export default function GuestFeedback() {
           {!url && !loading && !done && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <button type="button" style={button} onClick={() => setAttempt(value => value + 1)}>
-                {(locale === 'zh' ? "重新加载" : ko ? '사진 다시 불러오기' : 'Try loading again')}
+                {(locale === 'es' ? "Volver a cargar" : locale === 'zh' ? "重新加载" : ko ? '사진 다시 불러오기' : 'Try loading again')}
               </button>
-              <a style={button} href={home}>{(locale === 'zh' ? "试评另一套穿搭" : ko ? '다른 코디 평가 체험하기' : 'Try rating another outfit')}</a>
+              <a style={button} href={home}>{(locale === 'es' ? "Probar a valorar otro atuendo" : locale === 'zh' ? "试评另一套穿搭" : ko ? '다른 코디 평가 체험하기' : 'Try rating another outfit')}</a>
             </div>
           )}
         </div>
       )}
 
       <footer style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 20, fontSize: 12 }}>
-        <a href={`${home}?policy=privacy`}>{(locale === 'zh' ? "隐私声明" : ko ? '개인정보 안내' : 'Privacy notice')}</a>
-        <a href={`${home}?policy=safety`}>{(locale === 'zh' ? "安全" : ko ? '안전 안내' : 'Safety')}</a>
+        <a href={`${home}?policy=privacy`}>{(locale === 'es' ? "Declaración de privacidad" : locale === 'zh' ? "隐私声明" : ko ? '개인정보 안내' : 'Privacy notice')}</a>
+        <a href={`${home}?policy=safety`}>{(locale === 'es' ? "Seguridad" : locale === 'zh' ? "安全" : ko ? '안전 안내' : 'Safety')}</a>
         {photo && (
           <button type="button" disabled={busy || reported} onClick={report}
             style={{ minHeight: 44, textDecoration: 'underline' }}>
-            {reported ? ((locale === 'zh' ? "已收到举报" : ko ? '신고 접수됨' : 'Report received')) : ((locale === 'zh' ? "举报照片" : ko ? '사진 신고' : 'Report photo'))}
+            {reported ? ((locale === 'es' ? "Reporte recibido" : locale === 'zh' ? "已收到举报" : ko ? '신고 접수됨' : 'Report received')) : ((locale === 'es' ? "Reportar foto" : locale === 'zh' ? "举报照片" : ko ? '사진 신고' : 'Report photo'))}
           </button>
         )}
       </footer>

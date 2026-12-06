@@ -16,7 +16,7 @@ export function localizeSeoHtml(html, locale) {
   replace(/<title>[^<]*<\/title>/, `<title>${attribute(copy.title)}</title>`);
   replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${attribute(copy.description)}" />`);
   replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${home}" />`);
-  for (const [key, value] of Object.entries({ title: copy.title, description: copy.description, url: home, locale: { ko: 'ko_KR', en: 'en_US', zh: 'zh_CN' }[locale], 'locale:alternate': locale === 'ko' ? 'en_US' : 'ko_KR' })) {
+  for (const [key, value] of Object.entries({ title: copy.title, description: copy.description, url: home, locale: { ko: 'ko_KR', en: 'en_US', zh: 'zh_CN', es: 'es_ES' }[locale], 'locale:alternate': locale === 'en' ? 'ko_KR' : 'en_US' })) {
     replace(new RegExp(`<meta property="og:${key}" content="[^"]*"\\s*\\/>`), `<meta property="og:${key}" content="${attribute(value)}" />`);
   }
   for (const [key, value] of [['title', copy.title], ['description', copy.description]]) {

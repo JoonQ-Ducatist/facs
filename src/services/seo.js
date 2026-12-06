@@ -2,6 +2,7 @@ import { localeHome, localeTag } from './locale.js';
 import { DISCOVERY_CONTENT } from './discoveryContent.js';
 
 const COPY = {
+  es: { ogLocale: 'es_ES', ogAlternateLocale: 'en_US' },
   zh: { ogLocale: 'zh_CN', ogAlternateLocale: 'en_US' },
   ko: {
     ogLocale: 'ko_KR',
@@ -47,7 +48,7 @@ export function applySeoMetadata(locale = 'en') {
   let canonical = document.head.querySelector('link[rel="canonical"]');
   if (!canonical) { canonical = document.createElement('link'); canonical.setAttribute('rel', 'canonical'); document.head.append(canonical); }
   canonical.setAttribute('href', url.href);
-  for (const [language, href] of [['en', englishUrl], ['ko', koreanUrl], ['zh-Hans', chineseUrl], ['x-default', englishUrl]]) {
+  for (const [language, href] of [['en', englishUrl], ['ko', koreanUrl], ['zh-Hans', chineseUrl], ['es', new URL('/es/', origin).href], ['x-default', englishUrl]]) {
     const selector = `link[rel="alternate"][hreflang="${language}"]`;
     let alternate = document.head.querySelector(selector);
     if (!alternate) {

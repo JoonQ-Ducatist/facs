@@ -52,10 +52,10 @@ import { selectUniqueAccountRecommendations } from './services/recommendationSer
 
 /** 정의: 앱 전역 하단 탐색 메뉴의 식별자·아이콘·표시명·선택 색상 목록이다. */
 const tabs = [
-  ['feed', 'dynamic_feed', { ko: '피드', en: 'Feed', zh: '动态' }, '#2BA8E8'],
-  ['upload', 'add_circle', { ko: '업로드', en: 'Upload', zh: '上传' }, '#E65B7A'],
-  ['ranking', 'emoji_events', { ko: '랭킹', en: 'Ranking', zh: '排行' }, '#18B9B5'],
-  ['profile', 'account_circle', { ko: '프로필', en: 'Profile', zh: '个人主页' }, '#EAAF2D'],
+  ['feed', 'dynamic_feed', { ko: '피드', en: 'Feed', zh: '动态', es: 'Inicio' }, '#2BA8E8'],
+  ['upload', 'add_circle', { ko: '업로드', en: 'Upload', zh: '上传', es: 'Subir' }, '#E65B7A'],
+  ['ranking', 'emoji_events', { ko: '랭킹', en: 'Ranking', zh: '排行', es: 'Ranking' }, '#18B9B5'],
+  ['profile', 'account_circle', { ko: '프로필', en: 'Profile', zh: '个人主页', es: 'Perfil' }, '#EAAF2D'],
 ];
 
 const LIVE_REACTION_ANIMATION_MS = 2_450;
@@ -747,7 +747,7 @@ export default function App() {
     const query = new URLSearchParams(window.location.search);
     ['error', 'error_code', 'error_description'].forEach((key) => query.delete(key));
     window.history.replaceState(null, '', `${window.location.pathname}${query.size ? `?${query}` : ''}${window.location.hash}`);
-    setToast((locale === 'zh' ? "未能完成登录，请重试。" : locale === 'en' ? 'Sign-in could not be completed. Please try again.' : '로그인을 완료하지 못했습니다. 다시 시도해 주세요.'));
+    setToast((locale === 'es' ? "No se pudo iniciar sesión. Vuelve a intentarlo." : locale === 'zh' ? "未能完成登录，请重试。" : locale === 'en' ? 'Sign-in could not be completed. Please try again.' : '로그인을 완료하지 못했습니다. 다시 시도해 주세요.'));
   }, [locale]);
 
   /** 정의: 동일 브라우저 세션의 첫 진입만 Visitor 이벤트로 남겨 새로고침에 따른 과대 계수를 막는다. */
@@ -778,11 +778,11 @@ export default function App() {
     // card. Category/card browsing deliberately clears this focus elsewhere.
     if (featuredPostId) {
       setCurrentIndex(0);
-      setToast((locale === 'zh' ? "新帖子已显示在动态顶部。" : locale === 'en' ? 'Your new post is first in the feed.' : '방금 올린 사진을 피드 첫 카드에 보여드릴게요.'));
+      setToast((locale === 'es' ? "La nueva publicación se muestra en la parte superior del feed." : locale === 'zh' ? "新帖子已显示在动态顶部。" : locale === 'en' ? 'Your new post is first in the feed.' : '방금 올린 사진을 피드 첫 카드에 보여드릴게요.'));
       return;
     }
     setCurrentIndex(Math.floor(Math.random() * cards.length));
-    setToast((locale === 'zh' ? "来看看这张新照片。" : locale === 'en' ? 'Here is a fresh photo.' : '새로운 사진을 보여드릴게요'));
+    setToast((locale === 'es' ? "Echa un vistazo a esta nueva foto." : locale === 'zh' ? "来看看这张新照片。" : locale === 'en' ? 'Here is a fresh photo.' : '새로운 사진을 보여드릴게요'));
   }
 
   /** 정의: 모바일은 시스템 공유 시트, 그 외 환경은 링크 복사를 우선해 설치된 SNS·메신저와 미래 앱 딥링크를 함께 지원한다. */
@@ -794,10 +794,10 @@ export default function App() {
       : { title: 'FACt.Smack 평가', text: `@${card.author}의 평가에 참여해 보세요.`, url };
     try {
       if (navigator.share) await navigator.share(shareData);
-      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setToast((locale === 'zh' ? "已复制评价链接。" : locale === 'en' ? 'Evaluation link copied.' : '평가 참여 링크를 복사했습니다.')); }
-      else window.prompt((locale === 'zh' ? "请复制评价链接。" : locale === 'en' ? 'Copy the evaluation link.' : '평가 참여 링크를 복사하세요.'), url);
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setToast((locale === 'es' ? "Enlace de valoración copiado." : locale === 'zh' ? "已复制评价链接。" : locale === 'en' ? 'Evaluation link copied.' : '평가 참여 링크를 복사했습니다.')); }
+      else window.prompt((locale === 'es' ? "Copia el enlace de valoración." : locale === 'zh' ? "请复制评价链接。" : locale === 'en' ? 'Copy the evaluation link.' : '평가 참여 링크를 복사하세요.'), url);
     } catch (error) {
-      if (error?.name !== 'AbortError' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setToast((locale === 'zh' ? "已复制评价链接。" : locale === 'en' ? 'Evaluation link copied.' : '평가 참여 링크를 복사했습니다.')); }
+      if (error?.name !== 'AbortError' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setToast((locale === 'es' ? "Enlace de valoración copiado." : locale === 'zh' ? "已复制评价链接。" : locale === 'en' ? 'Evaluation link copied.' : '평가 참여 링크를 복사했습니다.')); }
     }
   }
 
@@ -806,7 +806,7 @@ export default function App() {
     if (!targetCard) return;
     const isOwnTargetPost = Boolean(targetCard.authorId === authUser?.id || (targetCard.isMyUpload && !targetCard.authorId));
     if (isOwnTargetPost) {
-      setToast((locale === 'zh' ? "自己的帖子不计入评价。你可以在这里查看其他会员的意见。" : locale === 'en' ? 'Your own post is not included in its result. Review other members’ evaluations here.' : '내 게시물은 결과에 포함되지 않아요. 다른 사람의 평가를 여기에서 확인해 주세요.'));
+      setToast((locale === 'es' ? "Tus propias publicaciones no cuentan para la valoración. Aquí puedes ver las opiniones de otros miembros." : locale === 'zh' ? "自己的帖子不计入评价。你可以在这里查看其他会员的意见。" : locale === 'en' ? 'Your own post is not included in its result. Review other members’ evaluations here.' : '내 게시물은 결과에 포함되지 않아요. 다른 사람의 평가를 여기에서 확인해 주세요.'));
       return;
     }
     const payload = targetCard.evaluationType === 'NUMERIC_AGE' ? { type: 'age', value } : value ? 'yes' : 'no';
@@ -827,7 +827,7 @@ export default function App() {
         });
         const aggregate = await getSupabaseAggregate(targetCard.id);
         if (aggregate.data) setCards((items) => items.map((card) => card.id === targetCard.id ? applyAggregateToCard(card, aggregate.data) : card));
-        setToast((locale === 'zh' ? "你的评价已计入结果。" : locale === 'en' ? 'Your evaluation is already reflected in this result.' : '이미 남긴 평가는 현재 결과에 반영되어 있어요.'));
+        setToast((locale === 'es' ? "Tu valoración se ha incluido en los resultados." : locale === 'zh' ? "你的评价已计入结果。" : locale === 'en' ? 'Your evaluation is already reflected in this result.' : '이미 남긴 평가는 현재 결과에 반영되어 있어요.'));
         return;
       }
       setToast(result.error.message);
@@ -862,10 +862,10 @@ export default function App() {
       const aggregate = await getSupabaseAggregate(targetCard.id);
       if(voteOwnerRef.current!==voteOwner)return;
       if (aggregate.data) setCards((items) => items.map((card) => card.id === targetCard.id ? applyAggregateToCard(card, aggregate.data) : card));
-      setToast((locale === 'zh' ? "评价已保存，正在刷新结果。" : locale === 'en' ? 'Your evaluation was saved. Results are refreshing.' : '평가를 저장했어요. 결과를 새로 불러오는 중이에요.'));
+      setToast((locale === 'es' ? "Valoración guardada, actualizando resultados." : locale === 'zh' ? "评价已保存，正在刷新结果。" : locale === 'en' ? 'Your evaluation was saved. Results are refreshing.' : '평가를 저장했어요. 결과를 새로 불러오는 중이에요.'));
       return { ok: true, server: isSupabasePost(targetCard) && !result.data.recovered };
     }
-    if(result.data.recovered){setToast((locale === 'zh' ? "之前保存的评价已计入结果。" : locale==='en'?'Your previously saved evaluation is reflected in this result.':'이미 저장된 평가를 확인했어요. 현재 결과에 반영되어 있습니다.'));return {ok:true,server:false};}
+    if(result.data.recovered){setToast((locale === 'es' ? "La valoración guardada anteriormente se ha incluido en los resultados." : locale === 'zh' ? "之前保存的评价已计入结果。" : locale==='en'?'Your previously saved evaluation is reflected in this result.':'이미 저장된 평가를 확인했어요. 현재 결과에 반영되어 있습니다.'));return {ok:true,server:false};}
     setToast(locale === 'en'
       ? (targetCard.evaluationType === 'NUMERIC_AGE' ? `You chose age ${value}.` : value ? 'Your YES vote was recorded.' : 'Your NO vote was recorded.')
       : (targetCard.evaluationType === 'NUMERIC_AGE' ? `${value}세로 평가를 남겼습니다.` : value ? 'YES 의견을 남겼습니다.' : 'NO 의견을 남겼습니다.'));
@@ -878,7 +878,7 @@ export default function App() {
       pendingCommentReturn.current = cardId;
       setResumeUploadAfterHandle(false);
       setActiveTab('profile');
-      setToast((locale === 'zh' ? "请先设置公开用户名再评论。" : locale === 'en' ? 'Set your public ID before commenting.' : '댓글을 남기기 전에 공개 아이디를 설정해 주세요.'));
+      setToast((locale === 'es' ? "Configura un nombre de usuario público antes de comentar." : locale === 'zh' ? "请先设置公开用户名再评论。" : locale === 'en' ? 'Set your public ID before commenting.' : '댓글을 남기기 전에 공개 아이디를 설정해 주세요.'));
       return false;
     }
     const trimmed = body.trim();
@@ -891,14 +891,14 @@ export default function App() {
         return false;
       }
       setCards((items) => items.map((item) => item.id === cardId ? { ...item, comments: [result.data, ...(item.comments ?? [])] } : item));
-      setToast((locale === 'zh' ? "评论已发布。" : locale === 'en' ? 'Comment posted.' : '댓글을 남겼습니다.'));
+      setToast((locale === 'es' ? "Comentario publicado." : locale === 'zh' ? "评论已发布。" : locale === 'en' ? 'Comment posted.' : '댓글을 남겼습니다.'));
       return true;
     }
     setCards((items) => items.map((item) => item.id === cardId ? {
       ...item,
       comments: [{ id: `local-${Date.now()}`, authorId: authUser?.id ?? 'local-user', author: profile?.handle ?? 'you', body: trimmed, createdAt: '방금', replies: [] }, ...(item.comments ?? [])],
     } : item));
-    setToast((locale === 'zh' ? "评论已发布。" : locale === 'en' ? 'Comment posted.' : '댓글을 남겼습니다.'));
+    setToast((locale === 'es' ? "Comentario publicado." : locale === 'zh' ? "评论已发布。" : locale === 'en' ? 'Comment posted.' : '댓글을 남겼습니다.'));
     return true;
   }
 
@@ -930,7 +930,7 @@ export default function App() {
       if (result.error) { setToast(result.error.message); return false; }
     }
     setCards((items) => items.map((item) => item.id === cardId ? { ...item, comments: (item.comments ?? []).map((comment) => comment.id === commentId ? { ...comment, body: trimmed, editedAt: new Date().toISOString() } : comment) } : item));
-    setToast((locale === 'zh' ? "评论已更新。" : locale === 'en' ? 'Comment updated.' : '댓글을 수정했습니다.'));
+    setToast((locale === 'es' ? "Comentario actualizado." : locale === 'zh' ? "评论已更新。" : locale === 'en' ? 'Comment updated.' : '댓글을 수정했습니다.'));
     return true;
   }
 
@@ -940,7 +940,7 @@ export default function App() {
     if (!authUser?.id || !isSupabasePost(card) || card.authorId !== authUser.id ||
         !comment?.authorId || comment.authorId === authUser.id || typeof comment.thanked !== 'boolean') return;
     if (!await setCommentAppreciation(commentId, thanked)) {
-      setToast((locale === 'zh' ? "未能保存感谢，请重试。" : locale === 'en' ? 'Could not save your thanks. Please try again.' : '감사 표시를 저장하지 못했어요. 다시 시도해 주세요.'));
+      setToast((locale === 'es' ? "No se pudo guardar el agradecimiento. Vuelve a intentarlo." : locale === 'zh' ? "未能保存感谢，请重试。" : locale === 'en' ? 'Could not save your thanks. Please try again.' : '감사 표시를 저장하지 못했어요. 다시 시도해 주세요.'));
       return;
     }
     setCards(items => items.map(item => item.id === cardId ? {
@@ -956,7 +956,7 @@ export default function App() {
       if (result.error) { setToast(result.error.message); return false; }
     }
     setCards((items) => items.map((item) => item.id === cardId ? { ...item, comments: (item.comments ?? []).filter((comment) => comment.id !== commentId) } : item));
-    setToast((locale === 'zh' ? "评论已删除。" : locale === 'en' ? 'Comment deleted.' : '댓글을 삭제했습니다.'));
+    setToast((locale === 'es' ? "Comentario eliminado." : locale === 'zh' ? "评论已删除。" : locale === 'en' ? 'Comment deleted.' : '댓글을 삭제했습니다.'));
     return true;
   }
 
@@ -964,7 +964,7 @@ export default function App() {
   async function addCard(card) {
     if (!isConfiguredHandle(profile?.handle)) {
       setActiveTab('profile');
-      const message = (locale === 'zh' ? "请先设置公开用户名再发布。" : locale === 'en' ? 'Set your public ID before publishing.' : '게시 전에 공개 아이디를 설정해 주세요.');
+      const message = (locale === 'es' ? "Configura un nombre de usuario público antes de publicar." : locale === 'zh' ? "请先设置公开用户名再发布。" : locale === 'en' ? 'Set your public ID before publishing.' : '게시 전에 공개 아이디를 설정해 주세요.');
       setToast(message);
       return { ok: false, message };
     }
@@ -986,7 +986,7 @@ export default function App() {
       allowSharePreview: card.visibility === 'public' && card.allowSharePreview === true,
     });
     if (result.error) {
-      const message = (locale === 'zh' ? "未能上传照片，请重试。" : locale === 'en' ? 'Your photo could not be uploaded. Please try again.' : '사진을 업로드하지 못했어요. 다시 시도해 주세요.');
+      const message = (locale === 'es' ? "No se pudo subir la foto. Vuelve a intentarlo." : locale === 'zh' ? "未能上传照片，请重试。" : locale === 'en' ? 'Your photo could not be uploaded. Please try again.' : '사진을 업로드하지 못했어요. 다시 시도해 주세요.');
       setToast(message);
       window.requestAnimationFrame(() => {
         window.scrollTo(0, previousScrollTop);
@@ -1026,7 +1026,7 @@ export default function App() {
     trackEvent(ANALYTICS_EVENT.UPLOAD_COMPLETED, { postId: publishedCard.id, category: publishedCard.category, evaluationType: publishedCard.evaluationType, locale });
     setFeedMode('all');
     setPublishedConfirmation({ id: publishedCard.id, card: publishedCard });
-    setToast((locale === 'zh' ? "新帖子已显示在动态顶部。" : locale === 'en' ? 'Your new post is now first in the feed.' : '새 사진이 피드 맨 앞에 등록되었습니다.'));
+    setToast((locale === 'es' ? "La nueva publicación se muestra en la parte superior del feed." : locale === 'zh' ? "新帖子已显示在动态顶部。" : locale === 'en' ? 'Your new post is now first in the feed.' : '새 사진이 피드 맨 앞에 등록되었습니다.'));
     return { ok: true, data: publishedCard };
   }
 
@@ -1034,11 +1034,11 @@ export default function App() {
   async function requestBoostForCurrentCard(targetCard = currentCard) {
     const isOwnTargetPost = Boolean(targetCard && (targetCard.authorId === authUser?.id || (targetCard.isMyUpload && !targetCard.authorId)));
     if (!targetCard || !isOwnTargetPost) {
-      setToast((locale === 'zh' ? "只能为自己的帖子增加曝光。" : locale === 'en' ? 'Boost is available for your own post.' : 'Boost는 내가 올린 게시물에만 요청할 수 있어요.'));
+      setToast((locale === 'es' ? "Solo puedes aumentar la visibilidad de tus propias publicaciones." : locale === 'zh' ? "只能为自己的帖子增加曝光。" : locale === 'en' ? 'Boost is available for your own post.' : 'Boost는 내가 올린 게시물에만 요청할 수 있어요.'));
       return;
     }
     if (!isSupabasePost(targetCard)) {
-      setToast((locale === 'zh' ? "发布帖子后才能增加曝光。" : locale === 'en' ? 'Boost is available after this post is published.' : '게시가 완료된 후 Boost를 요청할 수 있어요.'));
+      setToast((locale === 'es' ? "Solo puedes aumentar la visibilidad después de publicar." : locale === 'zh' ? "发布帖子后才能增加曝光。" : locale === 'en' ? 'Boost is available after this post is published.' : '게시가 완료된 후 Boost를 요청할 수 있어요.'));
       return;
     }
     const result = await requestSupabasePostBoost(targetCard.id);
@@ -1054,7 +1054,7 @@ export default function App() {
     setBoostedPostIds((ids) => new Set([...ids, targetCard.id]));
     setCards((items) => items.map((item) => item.id === targetCard.id ? { ...item, boostStatus: result.data.status ?? 'active' } : item));
     trackEvent(ANALYTICS_EVENT.BOOST_REQUESTED, { category: targetCard.category, evaluationType: targetCard.evaluationType, locale });
-    setToast((locale === 'zh' ? "这条帖子将展示给更多人，评价结果不会改变。" : locale === 'en' ? 'We will show this post to more people. Its result will not change.' : '더 많은 사람에게 이 게시물을 보여드릴게요. 결과에는 영향을 주지 않아요.'));
+    setToast((locale === 'es' ? "Esta publicación se mostrará a más personas, el resultado de la valoración no cambiará." : locale === 'zh' ? "这条帖子将展示给更多人，评价结果不会改变。" : locale === 'en' ? 'We will show this post to more people. Its result will not change.' : '더 많은 사람에게 이 게시물을 보여드릴게요. 결과에는 영향을 주지 않아요.'));
   }
 
   const enterUpload = useCallback(() => {
@@ -1080,14 +1080,14 @@ export default function App() {
     if (resumeUploadAfterHandle) {
       setResumeUploadAfterHandle(false);
       enterUpload();
-      setToast((locale === 'zh' ? "公开用户名已保存，请继续上传。" : locale === 'en' ? 'Your public ID is ready. Continue your upload.' : '공개 아이디를 저장했어요. 업로드를 계속해 주세요.'));
+      setToast((locale === 'es' ? "Nombre de usuario público guardado. Continúa subiendo." : locale === 'zh' ? "公开用户名已保存，请继续上传。" : locale === 'en' ? 'Your public ID is ready. Continue your upload.' : '공개 아이디를 저장했어요. 업로드를 계속해 주세요.'));
     } else if (pendingCommentReturn.current) {
       const postId = pendingCommentReturn.current;
       pendingCommentReturn.current = null;
       setFeedMode('all'); setActiveCategory('ALL'); setFeaturedPostId(postId); setCurrentIndex(0); setActiveTab('feed');
-      setToast((locale === 'zh' ? "公开用户名已保存，请继续评论。" : locale === 'en' ? 'Your public ID is ready. Continue your comment.' : '공개 아이디를 저장했어요. 작성하던 댓글을 이어서 확인해 주세요.'));
+      setToast((locale === 'es' ? "Nombre de usuario público guardado. Continúa comentando." : locale === 'zh' ? "公开用户名已保存，请继续评论。" : locale === 'en' ? 'Your public ID is ready. Continue your comment.' : '공개 아이디를 저장했어요. 작성하던 댓글을 이어서 확인해 주세요.'));
     } else {
-      setToast((locale === 'zh' ? "公开用户名已保存。" : locale === 'en' ? 'Your public ID is ready.' : '공개 아이디를 설정했어요.'));
+      setToast((locale === 'es' ? "Nombre de usuario público guardado." : locale === 'zh' ? "公开用户名已保存。" : locale === 'en' ? 'Your public ID is ready.' : '공개 아이디를 설정했어요.'));
     }
     return saved;
   }, [enterUpload, locale, resumeUploadAfterHandle]);
@@ -1104,8 +1104,8 @@ export default function App() {
     if (saved.error) return { ok: false, message: saved.error.message };
     setProfile(saved.data);
     const message = avatarUploadFailed
-      ? ((locale === 'zh' ? "简介已保存，但未能上传头像。" : locale === 'en' ? 'Your bio was saved, but the profile photo could not be uploaded.' : '소개 문구는 저장했지만 프로필 사진은 올리지 못했어요.'))
-      : ((locale === 'zh' ? "个人资料已保存。" : locale === 'en' ? 'Your profile was saved.' : '프로필을 저장했어요.'));
+      ? ((locale === 'es' ? "Biografía guardada, pero no se pudo subir la foto de perfil." : locale === 'zh' ? "简介已保存，但未能上传头像。" : locale === 'en' ? 'Your bio was saved, but the profile photo could not be uploaded.' : '소개 문구는 저장했지만 프로필 사진은 올리지 못했어요.'))
+      : ((locale === 'es' ? "Perfil guardado." : locale === 'zh' ? "个人资料已保存。" : locale === 'en' ? 'Your profile was saved.' : '프로필을 저장했어요.'));
     setToast(message);
     return { ok: true, data: saved.data, warning: avatarUploadFailed ? 'avatar_upload_failed' : null };
   }, [locale, profile?.avatar_path]);
@@ -1125,16 +1125,16 @@ export default function App() {
     if (starter?.category && starter?.question && !hasUploadDraft) setUploadStarter({ ...starter, id: starter.id ?? `${starter.category}:${Date.now()}` });
     if (isSharedGuest || !authUser) { setIsSharedGuest(false); setIsGuest(true); return; }
     if (profileLoading) {
-      setToast((locale === 'zh' ? "正在确认公开用户名…" : locale === 'en' ? 'Checking your public ID before opening Upload.' : '업로드를 열기 전에 공개 아이디를 확인하고 있어요.'));
+      setToast((locale === 'es' ? "Confirmando nombre de usuario público..." : locale === 'zh' ? "正在确认公开用户名…" : locale === 'en' ? 'Checking your public ID before opening Upload.' : '업로드를 열기 전에 공개 아이디를 확인하고 있어요.'));
       return;
     }
     if (!profileLoading && !isConfiguredHandle(profile?.handle)) {
       setResumeUploadAfterHandle(true);
       setActiveTab('profile');
-      setProfileNotice((locale === 'zh' ? "请先设置公开用户名，保存后即可选择照片。" : locale === 'en'
+      setProfileNotice((locale === 'es' ? "Configura un nombre de usuario público primero; tras guardarlo podrás seleccionar una foto." : locale === 'zh' ? "请先设置公开用户名，保存后即可选择照片。" : locale === 'en'
         ? 'Choose a public ID first. You can select a photo after saving it.'
         : '공개 아이디를 먼저 설정해 주세요. 저장하면 사진을 선택할 수 있어요.'));
-      setToast((locale === 'zh' ? "请先设置公开用户名再上传照片。" : locale === 'en' ? 'Choose your public ID before uploading a photo.' : '사진을 올리기 전에 공개 아이디를 먼저 설정해 주세요.'));
+      setToast((locale === 'es' ? "Configura un nombre de usuario público antes de subir la foto." : locale === 'zh' ? "请先设置公开用户名再上传照片。" : locale === 'en' ? 'Choose your public ID before uploading a photo.' : '사진을 올리기 전에 공개 아이디를 먼저 설정해 주세요.'));
       return;
     }
     enterUpload();
@@ -1158,7 +1158,7 @@ export default function App() {
     try { await disablePush(); } catch { /* Never block sign-out on an unavailable push provider. */ }
     const result = await signOutCurrentSession();
     if (!result.ok) {
-      setToast((locale === 'zh' ? "未能退出登录，请重试。" : locale === 'en' ? 'We could not sign you out. Please try again.' : '로그아웃하지 못했어요. 다시 시도해 주세요.'));
+      setToast((locale === 'es' ? "No se pudo cerrar sesión. Vuelve a intentarlo." : locale === 'zh' ? "未能退出登录，请重试。" : locale === 'en' ? 'We could not sign you out. Please try again.' : '로그아웃하지 못했어요. 다시 시도해 주세요.'));
       return;
     }
     clearSignedOutMemberCaches(authUser?.id ?? termsGate?.user?.id);
@@ -1180,10 +1180,10 @@ export default function App() {
     const result = await acceptCurrentTerms(locale);
     if (!result.ok) {
       const diagnostic = import.meta.env?.DEV && result.error?.code ? ` (${result.error.code})` : '';
-      return { ok: false, message: `${(locale === 'zh' ? "未能保存同意记录，请重试。" : locale === 'en' ? 'We could not save your agreement. Please try again.' : '동의 기록을 저장하지 못했어요. 다시 시도해 주세요.')}${diagnostic}` };
+      return { ok: false, message: `${(locale === 'es' ? "No se pudo guardar el registro de consentimiento. Vuelve a intentarlo." : locale === 'zh' ? "未能保存同意记录，请重试。" : locale === 'en' ? 'We could not save your agreement. Please try again.' : '동의 기록을 저장하지 못했어요. 다시 시도해 주세요.')}${diagnostic}` };
     }
     const user = termsGate?.user;
-    if (!user) return { ok: false, message: (locale === 'zh' ? "登录已过期，请重新登录。" : locale === 'en' ? 'Your sign-in session expired. Please sign in again.' : '로그인 세션이 만료됐어요. 다시 로그인해 주세요.') };
+    if (!user) return { ok: false, message: (locale === 'es' ? "La sesión ha caducado. Vuelve a iniciar sesión." : locale === 'zh' ? "登录已过期，请重新登录。" : locale === 'en' ? 'Your sign-in session expired. Please sign in again.' : '로그인 세션이 만료됐어요. 다시 로그인해 주세요.') };
     termsStatusCache.current.set(`${user.id}:${CURRENT_TERMS_VERSION}`, Promise.resolve({ ok: true, accepted: true, record: result.record }));
     acceptedTermsUserId.current = user.id;
     const callbackHash = new URLSearchParams(window.location.hash.slice(1));
@@ -1243,12 +1243,12 @@ export default function App() {
     const result = await requestEmailMagicLink(email, authConfig, remember);
     if (result.ok) rememberSharedPostForAuth(sharedPostTarget, locale);
     const message = result.ok
-      ? ((locale === 'zh' ? "请在此输入邮件中的验证码。" : locale === 'en' ? 'Enter the verification code from your email here.' : '이메일로 받은 인증 코드를 이 화면에 입력해 주세요.'))
+      ? ((locale === 'es' ? "Introduce aquí el código de verificación del correo electrónico." : locale === 'zh' ? "请在此输入邮件中的验证码。" : locale === 'en' ? 'Enter the verification code from your email here.' : '이메일로 받은 인증 코드를 이 화면에 입력해 주세요.'))
       : result.code === AUTH_ACTION_ERROR.EMAIL_RATE_LIMITED
-        ? ((locale === 'zh' ? "为了安全，请等待约一分钟再索取验证码。" : locale === 'en' ? 'For security, wait about a minute before requesting another email.' : '보안을 위해 약 1분 뒤에 다시 요청해 주세요.'))
+        ? ((locale === 'es' ? "Por seguridad, espera aproximadamente un minuto antes de solicitar otro código de verificación." : locale === 'zh' ? "为了安全，请等待约一分钟再索取验证码。" : locale === 'en' ? 'For security, wait about a minute before requesting another email.' : '보안을 위해 약 1분 뒤에 다시 요청해 주세요.'))
         : result.code === AUTH_ACTION_ERROR.EMAIL_REDIRECT_REJECTED
-          ? ((locale === 'zh' ? "登录正在更新，请稍后重试。" : locale === 'en' ? 'Sign-in is being updated. Please try again shortly.' : '인증 주소를 점검 중입니다. 잠시 후 다시 시도해 주세요.'))
-          : ((locale === 'zh' ? "未能发送登录邮件，请稍后重试。" : locale === 'en' ? 'We could not send the sign-in email. Please try again shortly.' : '인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
+          ? ((locale === 'es' ? "El inicio de sesión se está actualizando. Vuelve a intentarlo más tarde." : locale === 'zh' ? "登录正在更新，请稍后重试。" : locale === 'en' ? 'Sign-in is being updated. Please try again shortly.' : '인증 주소를 점검 중입니다. 잠시 후 다시 시도해 주세요.'))
+          : ((locale === 'es' ? "No se pudo enviar el correo para iniciar sesión. Vuelve a intentarlo más tarde." : locale === 'zh' ? "未能发送登录邮件，请稍后重试。" : locale === 'en' ? 'We could not send the sign-in email. Please try again shortly.' : '인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
     setToast(message);
     return { ok: result.ok, code: result.code, message };
   }
@@ -1295,8 +1295,8 @@ export default function App() {
     return {
       ...result,
       message: result.code === AUTH_ACTION_ERROR.EMAIL_RATE_LIMITED
-        ? ((locale === 'zh' ? "请稍等片刻再试。" : locale === 'en' ? 'Please wait a moment before trying again.' : '잠시 후 다시 시도해 주세요.'))
-        : ((locale === 'zh' ? "验证码无效或已过期，请重新获取。" : locale === 'en' ? 'That code is invalid or has expired. Request a new code.' : '인증 코드가 맞지 않거나 만료되었어요. 새 코드를 요청해 주세요.')),
+        ? ((locale === 'es' ? "Espera un momento antes de volver a intentarlo." : locale === 'zh' ? "请稍等片刻再试。" : locale === 'en' ? 'Please wait a moment before trying again.' : '잠시 후 다시 시도해 주세요.'))
+        : ((locale === 'es' ? "El código de verificación no es válido o ha caducado. Vuelve a solicitarlo." : locale === 'zh' ? "验证码无效或已过期，请重新获取。" : locale === 'en' ? 'That code is invalid or has expired. Request a new code.' : '인증 코드가 맞지 않거나 만료되었어요. 새 코드를 요청해 주세요.')),
     };
   }
 
@@ -1310,7 +1310,7 @@ export default function App() {
       authTransitionPending.current = false;
       return {
         ...result,
-        message: (locale === 'zh' ? "配置测试环境的身份验证提供方后即可使用 Google 登录。" : locale === 'en'
+        message: (locale === 'es' ? "Podrás iniciar sesión con Google tras configurar el proveedor de autenticación del entorno de prueba." : locale === 'zh' ? "配置测试环境的身份验证提供方后即可使用 Google 登录。" : locale === 'en'
           ? 'Google sign-in is available after the staging authentication provider is configured.'
           : 'Google 로그인은 스테이징 인증 제공자 설정 후 사용할 수 있습니다.'),
       };
@@ -1379,7 +1379,7 @@ export default function App() {
   function openScrapCard(card) {
     if (!card) return;
     if (!isFeedPostAvailable(card)) {
-      setToast((locale === 'zh' ? "动态中暂时隐藏了 A/B 对比。" : locale === 'en' ? 'A/B comparisons are temporarily hidden from the feed.' : 'A/B 비교는 피드에서 잠시 숨겨져 있어요.'));
+      setToast((locale === 'es' ? "La comparación A/B se ha ocultado temporalmente en el feed." : locale === 'zh' ? "动态中暂时隐藏了 A/B 对比。" : locale === 'en' ? 'A/B comparisons are temporarily hidden from the feed.' : 'A/B 비교는 피드에서 잠시 숨겨져 있어요.'));
       return;
     }
     setCards((items) => items.some((item) => item.id === card.id)
@@ -1397,10 +1397,10 @@ export default function App() {
     const target = profileCards?.find((item) => item.id === id) ?? cards.find((item) => item.id === id);
     const isOwner = Boolean(target && (target.authorId === authUser?.id || (target.isMyUpload && !target.authorId)));
     if (!isOwner) {
-      setToast((locale === 'zh' ? "只有发布者可以删除帖子。" : locale === 'en' ? 'Only the person who posted this can delete it.' : '게시물을 올린 본인만 삭제할 수 있어요.'));
+      setToast((locale === 'es' ? "Solo el autor puede eliminar la publicación." : locale === 'zh' ? "只有发布者可以删除帖子。" : locale === 'en' ? 'Only the person who posted this can delete it.' : '게시물을 올린 본인만 삭제할 수 있어요.'));
       return { ok: false };
     }
-    const confirmed = window.confirm((locale === 'zh' ? "要永久删除这条帖子及相关照片、视频、评价和评论吗？此操作无法撤销。" : locale === 'en'
+    const confirmed = window.confirm((locale === 'es' ? "¿Deseas eliminar permanentemente esta publicación y sus fotos, vídeos, valoraciones y comentarios? Esta acción no se puede deshacer." : locale === 'zh' ? "要永久删除这条帖子及相关照片、视频、评价和评论吗？此操作无法撤销。" : locale === 'en'
       ? 'Permanently delete this post, its photos or videos, ratings, and comments? This cannot be undone.'
       : '게시물과 사진·동영상, 평가, 댓글을 완전히 삭제할까요? 되돌릴 수 없습니다.'));
     if (!confirmed) return { ok: false };
@@ -1409,7 +1409,7 @@ export default function App() {
       if (isSupabasePost(target)) {
         const result = await deleteMySupabasePost(id);
         if (result.error) {
-          setToast((locale === 'zh' ? "未能删除帖子，请重试。" : locale === 'en' ? 'We could not delete this post. Please try again.' : '게시물을 삭제하지 못했어요. 다시 시도해 주세요.'));
+          setToast((locale === 'es' ? "No se pudo eliminar la publicación. Vuelve a intentarlo." : locale === 'zh' ? "未能删除帖子，请重试。" : locale === 'en' ? 'We could not delete this post. Please try again.' : '게시물을 삭제하지 못했어요. 다시 시도해 주세요.'));
           return { ok: false };
         }
       }
@@ -1422,7 +1422,7 @@ export default function App() {
         return next;
       });
       setLiveReactions((items) => items.filter((reaction) => reaction.postId !== id));
-      setToast((locale === 'zh' ? "帖子已删除。" : locale === 'en' ? 'Post deleted.' : '게시물을 삭제했습니다.'));
+      setToast((locale === 'es' ? "Publicación eliminada." : locale === 'zh' ? "帖子已删除。" : locale === 'en' ? 'Post deleted.' : '게시물을 삭제했습니다.'));
       return { ok: true };
     } finally {
       deletingPostIds.current.delete(id);
@@ -1434,13 +1434,13 @@ export default function App() {
     if (!authUser) {
       setIsSharedGuest(false);
       setIsGuest(true);
-      setToast((locale === 'zh' ? "登录后即可收藏帖子。" : locale === 'en' ? 'Sign in to save this post to Scraps.' : '스크랩에 저장하려면 로그인해 주세요.'));
+      setToast((locale === 'es' ? "Inicia sesión para guardar la publicación." : locale === 'zh' ? "登录后即可收藏帖子。" : locale === 'en' ? 'Sign in to save this post to Scraps.' : '스크랩에 저장하려면 로그인해 주세요.'));
       return { ok: false, authRequired: true };
     }
     const wasSaved = savedPostIds.has(postId);
     const result = await toggleMyScrap(postId, wasSaved);
     if (result.error) {
-      setToast((locale === 'zh' ? "未能更新收藏，请重试。" : locale === 'en' ? 'Scraps could not be updated. Please try again.' : '스크랩을 변경하지 못했습니다. 다시 시도해 주세요.'));
+      setToast((locale === 'es' ? "No se pudo actualizar el elemento guardado. Vuelve a intentarlo." : locale === 'zh' ? "未能更新收藏，请重试。" : locale === 'en' ? 'Scraps could not be updated. Please try again.' : '스크랩을 변경하지 못했습니다. 다시 시도해 주세요.'));
       return { ok: false };
     }
     setSavedPostIds((current) => {
@@ -1461,7 +1461,7 @@ export default function App() {
   async function toggleFollowing(authorId) {
     if (!authUser) {
       setIsGuest(true);
-      setToast((locale === 'zh' ? "登录后即可关注此会员。" : locale === 'en' ? 'Sign in to follow this member.' : '팔로우하려면 로그인해 주세요.'));
+      setToast((locale === 'es' ? "Inicia sesión para seguir a este miembro." : locale === 'zh' ? "登录后即可关注此会员。" : locale === 'en' ? 'Sign in to follow this member.' : '팔로우하려면 로그인해 주세요.'));
       return { ok: false };
     }
     const wasFollowing = followingIds.has(authorId);
@@ -1479,7 +1479,7 @@ export default function App() {
         if (wasFollowing) next.add(authorId); else next.delete(authorId);
         return next;
       });
-      setToast((locale === 'zh' ? "未能更新关注状态，请重试。" : locale === 'en' ? 'Follow could not be updated. Please try again.' : '팔로우를 변경하지 못했어요. 다시 시도해 주세요.'));
+      setToast((locale === 'es' ? "No se pudo actualizar el estado de seguimiento. Vuelve a intentarlo." : locale === 'zh' ? "未能更新关注状态，请重试。" : locale === 'en' ? 'Follow could not be updated. Please try again.' : '팔로우를 변경하지 못했어요. 다시 시도해 주세요.'));
       return { ok: false };
     }
     setFollowingIds((ids) => {
@@ -1488,48 +1488,48 @@ export default function App() {
       return next;
     });
     setToast(result.data.following
-      ? ((locale === 'zh' ? "已关注，新帖子将优先显示。" : locale === 'en' ? 'Following. New posts will appear first.' : '팔로우했어요. 새 게시물이 피드에 먼저 보여요.'))
-      : ((locale === 'zh' ? "已取消关注。" : locale === 'en' ? 'Unfollowed.' : '팔로우를 취소했어요.')));
+      ? ((locale === 'es' ? "Siguiendo. Las nuevas publicaciones se mostrarán con prioridad." : locale === 'zh' ? "已关注，新帖子将优先显示。" : locale === 'en' ? 'Following. New posts will appear first.' : '팔로우했어요. 새 게시물이 피드에 먼저 보여요.'))
+      : ((locale === 'es' ? "Se ha dejado de seguir." : locale === 'zh' ? "已取消关注。" : locale === 'en' ? 'Unfollowed.' : '팔로우를 취소했어요.')));
     return { ok: true, following: result.data.following };
   }
 
   /** Blocks a visible author, removes their cards immediately, and never exposes vote identities. */
   async function blockAuthor(authorId, author) {
-    if (!authUser) { setIsGuest(true); setToast((locale === 'zh' ? "登录后即可屏蔽此会员。" : locale === 'en' ? 'Sign in to block this member.' : '차단하려면 로그인해 주세요.')); return { ok: false }; }
+    if (!authUser) { setIsGuest(true); setToast((locale === 'es' ? "Inicia sesión para bloquear a este miembro." : locale === 'zh' ? "登录后即可屏蔽此会员。" : locale === 'en' ? 'Sign in to block this member.' : '차단하려면 로그인해 주세요.')); return { ok: false }; }
     const result = await blockMember(authorId, author);
-    if (result.error) { setToast((locale === 'zh' ? "未能屏蔽此会员，请重试。" : locale === 'en' ? 'This member could not be blocked. Please try again.' : '이 계정을 차단하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
+    if (result.error) { setToast((locale === 'es' ? "No se pudo bloquear a este miembro. Vuelve a intentarlo." : locale === 'zh' ? "未能屏蔽此会员，请重试。" : locale === 'en' ? 'This member could not be blocked. Please try again.' : '이 계정을 차단하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
     setBlockedMembers((items) => [...items.filter((item) => item.id !== authorId), result.data]);
     setFollowingIds((ids) => { const next = new Set(ids); next.delete(authorId); return next; });
-    setToast((locale === 'zh' ? "已屏蔽，对方的帖子已隐藏。" : locale === 'en' ? 'Blocked. Their posts are now hidden.' : '차단했어요. 이 계정의 게시물은 더 이상 보이지 않아요.'));
+    setToast((locale === 'es' ? "Bloqueado. Las publicaciones de este miembro están ocultas." : locale === 'zh' ? "已屏蔽，对方的帖子已隐藏。" : locale === 'en' ? 'Blocked. Their posts are now hidden.' : '차단했어요. 이 계정의 게시물은 더 이상 보이지 않아요.'));
     return { ok: true };
   }
 
   /** Keeps reports private while giving the member a clear, retryable result. */
   async function reportPost(postId, reason) {
-    if (!authUser) { setIsGuest(true); setToast((locale === 'zh' ? "登录后即可举报此帖子。" : locale === 'en' ? 'Sign in to report this post.' : '신고하려면 로그인해 주세요.')); return { ok: false }; }
+    if (!authUser) { setIsGuest(true); setToast((locale === 'es' ? "Inicia sesión para denunciar esta publicación." : locale === 'zh' ? "登录后即可举报此帖子。" : locale === 'en' ? 'Sign in to report this post.' : '신고하려면 로그인해 주세요.')); return { ok: false }; }
     const reportKey = reportDeduplicationKey(authUser.id, postId, reason);
-    if (!reportKey) { setToast((locale === 'zh' ? "未能提交举报，请重试。" : locale === 'en' ? 'Your report could not be sent. Please try again.' : '신고를 접수하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
+    if (!reportKey) { setToast((locale === 'es' ? "No se pudo enviar la denuncia. Vuelve a intentarlo." : locale === 'zh' ? "未能提交举报，请重试。" : locale === 'en' ? 'Your report could not be sent. Please try again.' : '신고를 접수하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
     if (reportedPostReasons.current.has(reportKey)) {
-      setToast((locale === 'zh' ? "你已用相同理由举报过此帖子。" : locale === 'en' ? 'You have already reported this post for that reason.' : '이미 같은 사유로 신고한 게시물이에요.'));
+      setToast((locale === 'es' ? "Ya has denunciado esta publicación por el mismo motivo." : locale === 'zh' ? "你已用相同理由举报过此帖子。" : locale === 'en' ? 'You have already reported this post for that reason.' : '이미 같은 사유로 신고한 게시물이에요.'));
       return { ok: false };
     }
     const result = await submitPostReport(postId, reason);
     if (result.error === 'ALREADY_REPORTED') {
       reportedPostReasons.current.add(reportKey);
-      setToast((locale === 'zh' ? "你已用相同理由举报过此帖子。" : locale === 'en' ? 'You have already reported this post for that reason.' : '이미 같은 사유로 신고한 게시물이에요.'));
+      setToast((locale === 'es' ? "Ya has denunciado esta publicación por el mismo motivo." : locale === 'zh' ? "你已用相同理由举报过此帖子。" : locale === 'en' ? 'You have already reported this post for that reason.' : '이미 같은 사유로 신고한 게시물이에요.'));
       return { ok: false };
     }
-    if (result.error) { setToast((locale === 'zh' ? "未能提交举报，请重试。" : locale === 'en' ? 'Your report could not be sent. Please try again.' : '신고를 접수하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
+    if (result.error) { setToast((locale === 'es' ? "No se pudo enviar la denuncia. Vuelve a intentarlo." : locale === 'zh' ? "未能提交举报，请重试。" : locale === 'en' ? 'Your report could not be sent. Please try again.' : '신고를 접수하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
     reportedPostReasons.current.add(reportKey);
-    setToast((locale === 'zh' ? "已收到举报，谢谢。" : locale === 'en' ? 'Your report was received. Thank you.' : '신고가 접수되었어요. 알려주셔서 감사합니다.'));
+    setToast((locale === 'es' ? "Denuncia recibida, gracias." : locale === 'zh' ? "已收到举报，谢谢。" : locale === 'en' ? 'Your report was received. Thank you.' : '신고가 접수되었어요. 알려주셔서 감사합니다.'));
     return { ok: true };
   }
 
   async function unblockAuthor(authorId) {
     const result = await unblockMember(authorId);
-    if (result.error) { setToast((locale === 'zh' ? "未能取消屏蔽，请重试。" : locale === 'en' ? 'This member could not be unblocked. Please try again.' : '차단을 해제하지 못했어요. 다시 시도해 주세요.')); return; }
+    if (result.error) { setToast((locale === 'es' ? "No se pudo desbloquear. Vuelve a intentarlo." : locale === 'zh' ? "未能取消屏蔽，请重试。" : locale === 'en' ? 'This member could not be unblocked. Please try again.' : '차단을 해제하지 못했어요. 다시 시도해 주세요.')); return; }
     setBlockedMembers((items) => items.filter((item) => item.id !== authorId));
-    setToast((locale === 'zh' ? "已取消屏蔽。" : locale === 'en' ? 'Block removed.' : '차단을 해제했어요.'));
+    setToast((locale === 'es' ? "Desbloqueado." : locale === 'zh' ? "已取消屏蔽。" : locale === 'en' ? 'Block removed.' : '차단을 해제했어요.'));
   }
 
   /** 정의: 본문에서의 가로 터치를 기록하되 카드 앨범·입력·버튼과 같은 자체 제스처 영역은 탭 이동 대상에서 제외한다. @param {PointerEvent} event 포인터 시작 이벤트 */
@@ -1584,16 +1584,16 @@ export default function App() {
     window.requestAnimationFrame(() => document.getElementById('auth-sign-in-heading')?.focus());
   }
   if (mustEnterAuth) return <CanvasStage screenKey="auth-entry"><AuthEntryView locale={locale} entryIntent={entryIntent} autoOpenDemo={!policyOpen && !sharedPostId} onLocaleChange={switchLocale} onRatingIntent={() => focusAuthFor('rate')} onInvitationIntent={() => focusAuthFor('tests')} onEmailAuth={requestEmailAuth} onEmailCode={confirmEmailCode} onGoogleAuth={startGoogleAuth} onOpenPolicy={setPolicyOpen} localQaEnabled={localQaEnabled} onQaAccountSelect={switchLocalQaAccount} allowPreviewBypass={false} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
-  if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel state="loading" pageName={(locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
-  if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel state="error" pageName={(locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
+  if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel state="loading" pageName={(locale === 'es' ? "Cargando feed" : locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
+  if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel state="error" pageName={(locale === 'es' ? "Feed" : locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
 
   return <CanvasStage screenKey={`app:${activeTab}:${activeCategory}:${feedMode}`}><div className={`editorial-app h-full bg-background text-on-background font-body${categoryRailVisible ? '' : ' editorial-app--categories-hidden'}`}>
     <SkipLink />
     <PwaInstallSheet locale={locale} enabled={canOfferInstall({tab:activeTab,authenticated:Boolean(authUser),voteCount:votedIds.size,policyOpen,ready:previewState==='ready'})} />
     <header className="fixed top-0 z-50 w-full border-b border-[#e4e2dd] bg-[#fbf9f4]/95 backdrop-blur-xl">
       <div className="app-header__inner mx-auto flex h-[44px] max-w-none items-center justify-between gap-2 px-4">
-        <button type="button" onClick={() => setActiveTab('feed')} className="app-header__brand flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left" aria-label={locale === 'zh' ? "打开 FACt.Smack 动态" : "FACt.Smack 피드로 이동"}>
-          <MothMark width="38" height="28" className="h-7 w-9 shrink-0 object-contain brightness-[.45] contrast-200" alt={locale === 'zh' ? "FACt.Smack 标志" : "FACt.Smack 로고"} />
+        <button type="button" onClick={() => setActiveTab('feed')} className="app-header__brand flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : "FACt.Smack 피드로 이동"}>
+          <MothMark width="38" height="28" className="h-7 w-9 shrink-0 object-contain brightness-[.45] contrast-200" alt={locale === 'es' ? "Logotipo de FACt.Smack" : locale === 'zh' ? "FACt.Smack 标志" : "FACt.Smack 로고"} />
           <span className="app-header__wordmark flex min-w-0 items-center gap-1.5">
             <BrandWordmark compact />
             <span aria-label="AI" className="brand-ai-mark hidden shrink-0 md:inline-flex">AI</span>
@@ -1604,15 +1604,15 @@ export default function App() {
           <LocalQaAccountSwitcher enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
           <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
           {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={profileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} />}
-          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'zh' ? "个人主页" : "프로필"}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'zh' ? "我的主页" : "내 프로필"} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
+          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : "프로필"}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : "내 프로필"} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
         </div>
       </div>
     </header>
 
     <main ref={mainRef} data-app-scroll-root id="main-content" tabIndex="-1" onScroll={handleMainScroll} onPointerDownCapture={startTabGesture} onPointerUp={finishTabGesture} onPointerCancel={cancelTabGesture} onPointerLeave={cancelTabGesture} onLostPointerCapture={cancelTabGesture} className={`editorial-main mx-auto flex h-full w-full max-w-none flex-col px-4 pb-11 pt-[52px] sm:px-5 ${activeTab === 'feed' ? 'editorial-main--feed' : 'editorial-main--scroll'}`}>
       {activeTab === 'feed' && sharedPostUnavailable && <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-[#e4e2dd] bg-[#fbf9f4] px-3 py-2 text-xs text-[#1b1c19]">
-        <p role="status">{(locale === 'zh' ? "此共享照片无法查看。" : locale === 'en' ? 'This shared photo is unavailable.' : '공유된 사진을 볼 수 없어요.')}</p>
-        <button type="button" className="min-h-8 font-semibold underline" onClick={() => setSharedPostUnavailable(false)}>{(locale === 'zh' ? "继续浏览动态" : locale === 'en' ? 'Continue to feed' : '피드 계속 보기')}</button>
+        <p role="status">{(locale === 'es' ? "No se puede ver esta foto compartida." : locale === 'zh' ? "此共享照片无法查看。" : locale === 'en' ? 'This shared photo is unavailable.' : '공유된 사진을 볼 수 없어요.')}</p>
+        <button type="button" className="min-h-8 font-semibold underline" onClick={() => setSharedPostUnavailable(false)}>{(locale === 'es' ? "Continuar explorando el feed" : locale === 'zh' ? "继续浏览动态" : locale === 'en' ? 'Continue to feed' : '피드 계속 보기')}</button>
       </div>}
       {previewState !== 'ready' ? <StatePanel state={previewState} pageName={tabs.find(([id]) => id === activeTab)?.[2]?.[locale] ?? 'FACt.Smack'} onAction={() => { if (previewState === 'permission') setIsGuest(true); else if (previewState === 'review') setActiveTab('profile'); setPreviewState('ready'); }} /> : <>
         {activeTab === 'feed' && <FeedView onThankComment={thankComment} commentState={commentState} onCommentStateChange={setCommentState} feedMode={feedMode} onFeedModeChange={(mode) => {setFeedMode(mode);setFeaturedPostId(null);setCurrentIndex(0);}} onVisiblePostIdsChange={setVisibleFeedPostIds} locale={locale} categories={displayCategories} cards={visibleCards} activeCategory={activeCategory} featuredPostId={featuredPostId} hasMore={hasMoreFeed} onLoadMore={loadMoreFeed} votedIds={votedIds} boostCandidateIds={boostCandidateIds} boostedPostIds={boostedPostIds} liveReactions={liveReactions} savedPostIds={savedPostIds} followingIds={followingIds} currentUserId={authUser?.id} positionReady={feedHydrated} ratingEligible={Boolean(authUser && feedHydrated && isRatingMember(profile))} showParticipationPrompt={Array.isArray(displayProfileCards) && displayProfileCards.length === 0 && !hasUploadDraft && !publishedConfirmation} draftReminder={hasUploadDraft} publishedConfirmation={publishedConfirmation} onDismissPublishedConfirmation={() => setPublishedConfirmation(null)} onOpenInvitations={(postId) => {setTestsAutoOpen(postId);setActiveTab('profile');}} onCategoryChange={changeCategory} onShuffle={shuffle} onVote={vote} onShare={shareCard} onToggleSave={toggleSavedPost} onToggleFollow={toggleFollowing} onBlockAuthor={blockAuthor} onReportPost={reportPost} onBoost={requestBoostForCurrentCard} onStartUpload={openUpload} onAddComment={addComment} onEditComment={editComment} onDeleteComment={deleteComment} onLoadComments={loadComments} />}
@@ -1632,15 +1632,15 @@ export default function App() {
 
     {toast && <div role="status" className="app-toast fixed left-1/2 z-[100] w-full max-w-xs -translate-x-1/2 px-4"><div className="flex items-start gap-2 rounded-lg border border-[#e4e2dd] bg-white/95 px-3.5 py-2.5 text-xs leading-relaxed text-[#1b1c19] shadow-lg backdrop-blur"><span className="material-symbols-outlined mt-px shrink-0 text-base text-cyan-glow">check_circle</span><span className="min-w-0">{toast}</span></div></div>}
 
-    <nav className="fixed bottom-0 z-50 w-full border-t border-[#e4e2dd] bg-[#fbf9f4]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)] backdrop-blur-xl" aria-label={(locale === 'zh' ? "主导航" : locale === 'en' ? 'Primary navigation' : '주요 메뉴')}>
-      <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'zh' ? "打开 FACt.Smack 动态" : "FACt.Smack 피드로 이동"}><MothMark width="30" height="24" className="h-6 w-[30px] object-contain brightness-[.45] contrast-200" alt="" /><BrandWordmark /></button>
+    <nav className="fixed bottom-0 z-50 w-full border-t border-[#e4e2dd] bg-[#fbf9f4]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)] backdrop-blur-xl" aria-label={(locale === 'es' ? "Navegación principal" : locale === 'zh' ? "主导航" : locale === 'en' ? 'Primary navigation' : '주요 메뉴')}>
+      <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : "FACt.Smack 피드로 이동"}><MothMark width="30" height="24" className="h-6 w-[30px] object-contain brightness-[.45] contrast-200" alt="" /><BrandWordmark /></button>
       {wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={profileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} showLabel />}
       <LanguageSelect locale={locale} onChange={switchLocale} className="desktop-nav-language" />
       <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">{tabs.map(([id, icon, labels, color]) => { const button = <button key={id} type="button" onClick={() => openTab(id)} onPointerUp={(event) => { if (event.pointerType === 'touch') { event.preventDefault(); openTab(id); } }} aria-label={labels[locale]} aria-current={activeTab === id ? 'page' : undefined} style={activeTab === id ? { color } : undefined} className={`relative flex h-[38px] w-16 flex-col items-center justify-center transition-all ${activeTab === id ? 'scale-[1.03]' : 'text-slate-400 hover:text-[#1b1c19]'}`}><span className="material-symbols-outlined text-[20px]">{icon}</span>{id === 'upload' && hasUploadDraft && <span className="absolute right-4 top-1 h-2 w-2 rounded-full bg-[#E65B7A] ring-2 ring-white" aria-hidden="true" />}<span className="mobile-nav-label">{labels[locale]}</span></button>; return id === 'feed' ? <div key={id} className="feed-nav-entry">{button}<FeedViewMenu locale={locale} mode={feedMode} wide={wideNavigation} onSelect={selectFeedView} /></div> : button; })}</div>
-      <div className="desktop-policy-links" aria-label={(locale === 'zh' ? "政策信息" : locale === 'ko' ? '정책 안내' : 'Policy information')}>
-        <button type="button" onClick={() => setPolicyOpen('safety')}>{(locale === 'zh' ? "安全" : locale === 'ko' ? '안전·신고' : 'Safety')}</button>
-        <button type="button" onClick={() => setPolicyOpen('privacy')}>{(locale === 'zh' ? "隐私政策" : locale === 'ko' ? '개인정보' : 'Privacy')}</button>
-        <button type="button" onClick={() => setPolicyOpen('terms')}>{(locale === 'zh' ? "使用条款" : locale === 'ko' ? '약관' : 'Terms')}</button>
+      <div className="desktop-policy-links" aria-label={(locale === 'es' ? "Información de políticas" : locale === 'zh' ? "政策信息" : locale === 'ko' ? '정책 안내' : 'Policy information')}>
+        <button type="button" onClick={() => setPolicyOpen('safety')}>{(locale === 'es' ? "Seguridad" : locale === 'zh' ? "安全" : locale === 'ko' ? '안전·신고' : 'Safety')}</button>
+        <button type="button" onClick={() => setPolicyOpen('privacy')}>{(locale === 'es' ? "Política de privacidad" : locale === 'zh' ? "隐私政策" : locale === 'ko' ? '개인정보' : 'Privacy')}</button>
+        <button type="button" onClick={() => setPolicyOpen('terms')}>{(locale === 'es' ? "Términos de uso" : locale === 'zh' ? "使用条款" : locale === 'ko' ? '약관' : 'Terms')}</button>
       </div>
     </nav>
   </div></CanvasStage>;
@@ -1656,15 +1656,15 @@ function DesktopRecommendationAside({ locale, cards, profile, onProfile, followi
   const suggestions = selectUniqueAccountRecommendations(cards, currentUserId);
   const profileHandle = getPublicHandle(profile);
   const profileAvatarUrl = getProfileAvatarUrl(profile?.avatar_path);
-  return <aside className="desktop-recommendations" aria-label={(locale === 'zh' ? "推荐用户" : locale === 'en' ? 'Suggested accounts' : '추천 계정')}>
+  return <aside className="desktop-recommendations" aria-label={(locale === 'es' ? "Usuarios recomendados" : locale === 'zh' ? "推荐用户" : locale === 'en' ? 'Suggested accounts' : '추천 계정')}>
     <button type="button" onClick={onProfile} className="mb-7 flex w-full items-center gap-3 text-left">
       {profileAvatarUrl ? <img className="h-11 w-11 rounded-full border border-[#c5a059]/60 object-cover p-0.5" src={profileAvatarUrl} alt="" /> : <span className="material-symbols-outlined flex h-11 w-11 items-center justify-center rounded-full border border-[#c5a059]/60 text-[32px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}
-      <span className="min-w-0 flex-1"><strong className="block truncate text-[13px] text-[#1b1c19]">{profileHandle ? `@${profileHandle}` : ((locale === 'zh' ? "设置公开用户名" : locale === 'en' ? 'Set your public ID' : '공개 아이디 설정 필요'))}</strong><span className="block truncate text-[12px] text-[#74777d]">{profile?.bio || ((locale === 'zh' ? "我的主页" : locale === 'en' ? 'My profile' : '내 프로필'))}</span></span>
-      <span className="font-mono text-[11px] font-bold text-[#5865F2]">{(locale === 'zh' ? "查看" : locale === 'en' ? 'View' : '보기')}</span>
+      <span className="min-w-0 flex-1"><strong className="block truncate text-[13px] text-[#1b1c19]">{profileHandle ? `@${profileHandle}` : ((locale === 'es' ? "Configurar nombre de usuario público" : locale === 'zh' ? "设置公开用户名" : locale === 'en' ? 'Set your public ID' : '공개 아이디 설정 필요'))}</strong><span className="block truncate text-[12px] text-[#74777d]">{profile?.bio || ((locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : locale === 'en' ? 'My profile' : '내 프로필'))}</span></span>
+      <span className="font-mono text-[11px] font-bold text-[#5865F2]">{(locale === 'es' ? "Ver" : locale === 'zh' ? "查看" : locale === 'en' ? 'View' : '보기')}</span>
     </button>
-    <div className="mb-3"><h2 className="text-[13px] font-bold text-[#44474c]">{(locale === 'zh' ? "推荐用户" : locale === 'en' ? 'Suggested accounts' : '추천 계정')}</h2></div>
-    <div className="space-y-3">{suggestions.map((item) => { const target = getFollowTargetKey(item.authorId, item.author); const following = followingIds?.has(target); return <div key={target} className="flex items-center gap-2.5">{item.authorAvatarUrl ? <img className="h-8 w-8 rounded-full object-cover" src={item.authorAvatarUrl} alt="" /> : <span className="material-symbols-outlined flex h-8 w-8 items-center justify-center rounded-full bg-[#f0eee9] text-[23px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}<div className="min-w-0 flex-1"><strong className="block truncate text-[12px] text-[#1b1c19]">@{item.author}</strong>{item.authorBio && <span className="block truncate text-[10px] text-[#74777d]">{item.authorBio}</span>}</div><button type="button" onClick={() => onToggleFollow(target)} className="text-[11px] font-bold text-[#5865F2]">{following ? ((locale === 'zh' ? "已关注" : locale === 'en' ? 'Following' : '팔로잉')) : ((locale === 'zh' ? "关注" : locale === 'en' ? 'Follow' : '팔로우'))}</button></div>; })}</div>
-    <p className="mt-8 flex flex-wrap gap-x-2 text-[10px] leading-relaxed text-[#9a9a95]"><span>{locale === 'zh' ? "关于我们" : "소개"}</span><span>·</span><button type="button" onClick={() => onOpenPolicy?.('safety')} className="underline underline-offset-2">{locale === 'zh' ? "安全与举报" : "안전·신고"}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('privacy')} className="underline underline-offset-2">{locale === 'zh' ? "隐私政策" : "개인정보처리방침"}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('terms')} className="underline underline-offset-2">{locale === 'zh' ? "使用条款" : "약관"}</button></p>
+    <div className="mb-3"><h2 className="text-[13px] font-bold text-[#44474c]">{(locale === 'es' ? "Usuarios recomendados" : locale === 'zh' ? "推荐用户" : locale === 'en' ? 'Suggested accounts' : '추천 계정')}</h2></div>
+    <div className="space-y-3">{suggestions.map((item) => { const target = getFollowTargetKey(item.authorId, item.author); const following = followingIds?.has(target); return <div key={target} className="flex items-center gap-2.5">{item.authorAvatarUrl ? <img className="h-8 w-8 rounded-full object-cover" src={item.authorAvatarUrl} alt="" /> : <span className="material-symbols-outlined flex h-8 w-8 items-center justify-center rounded-full bg-[#f0eee9] text-[23px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}<div className="min-w-0 flex-1"><strong className="block truncate text-[12px] text-[#1b1c19]">@{item.author}</strong>{item.authorBio && <span className="block truncate text-[10px] text-[#74777d]">{item.authorBio}</span>}</div><button type="button" onClick={() => onToggleFollow(target)} className="text-[11px] font-bold text-[#5865F2]">{following ? ((locale === 'es' ? "Siguiendo" : locale === 'zh' ? "已关注" : locale === 'en' ? 'Following' : '팔로잉')) : ((locale === 'es' ? "Seguir" : locale === 'zh' ? "关注" : locale === 'en' ? 'Follow' : '팔로우'))}</button></div>; })}</div>
+    <p className="mt-8 flex flex-wrap gap-x-2 text-[10px] leading-relaxed text-[#9a9a95]"><span>{locale === 'es' ? "Acerca de nosotros" : locale === 'zh' ? "关于我们" : "소개"}</span><span>·</span><button type="button" onClick={() => onOpenPolicy?.('safety')} className="underline underline-offset-2">{locale === 'es' ? "Seguridad y denuncias" : locale === 'zh' ? "安全与举报" : "안전·신고"}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('privacy')} className="underline underline-offset-2">{locale === 'es' ? "Política de privacidad" : locale === 'zh' ? "隐私政策" : "개인정보처리방침"}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('terms')} className="underline underline-offset-2">{locale === 'es' ? "Términos de uso" : locale === 'zh' ? "使用条款" : "약관"}</button></p>
     <p className="mt-3 font-mono text-[10px] text-[#9a9a95]">© 2026 FACt.Smack</p>
   </aside>;
 }
@@ -1672,8 +1672,8 @@ function DesktopRecommendationAside({ locale, cards, profile, onProfile, followi
 /** 정의: 영어권 미리보기와 실제 로케일 전환에서 카테고리의 표시명을 원본 데이터와 분리한다. */
 function localizeCategories(source, locale) {
   if (locale === 'ko') return source;
-  const labels = locale === 'zh' ? { PerceivedAge: '我看起来几岁？', Outfit: '今日穿搭', Date: '约会', Fitness: '运动', Work: '通勤', SocialProfile: '头像' } : { PerceivedAge: 'How Old Do I Look?', Outfit: "Today's Look", Date: 'Date', Fitness: 'Fitness', Work: 'Work', SocialProfile: 'Profile' };
-  return Object.fromEntries(Object.entries(source).map(([id, category]) => [id, { ...category, label: labels[id] ?? category.label, feedLabel: locale === 'zh' ? labels[id] ?? category.feedLabel : id === 'PerceivedAge' ? 'AGE CHECK' : category.feedLabel }]));
+  const labels = locale === 'es' ? { PerceivedAge: '¿Qué edad aparento?', Outfit: 'Atuendo del día', Date: 'Cita', Fitness: 'Ejercicio', Work: 'Trabajo', SocialProfile: 'Perfil' } : locale === 'zh' ? { PerceivedAge: '我看起来几岁？', Outfit: '今日穿搭', Date: '约会', Fitness: '运动', Work: '通勤', SocialProfile: '头像' } : { PerceivedAge: 'How Old Do I Look?', Outfit: "Today's Look", Date: 'Date', Fitness: 'Fitness', Work: 'Work', SocialProfile: 'Profile' };
+  return Object.fromEntries(Object.entries(source).map(([id, category]) => [id, { ...category, label: labels[id] ?? category.label, feedLabel: ['zh', 'es'].includes(locale) ? labels[id] ?? category.feedLabel : id === 'PerceivedAge' ? 'AGE CHECK' : category.feedLabel }]));
 }
 
 /** 정의: 영어권 사용자는 원본 피드 데이터는 바꾸지 않고, 한국어 샘플 문구의 영어 표시 사본만 본다. */

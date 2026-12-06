@@ -79,6 +79,10 @@
       "destination": "/zh/guides/how-to-choose-a-profile-photo.html"
     },
     {
+      "source": "/es/guides/how-to-choose-a-profile-photo",
+      "destination": "/es/guides/how-to-choose-a-profile-photo.html"
+    },
+    {
       "source": "/s/:postId",
       "destination": "/api/share?post=:postId"
     },

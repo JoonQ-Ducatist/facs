@@ -14,7 +14,7 @@ const labels = {
 };
 
 const contextLabels = {
-  ko: ['한국어', 'Korean'], en: ['영어', 'English'], zh: ['중국어(간체)', 'Simplified Chinese'], outfit: ['코디', 'Outfit'],
+  ko: ['한국어', 'Korean'], en: ['영어', 'English'], zh: ['중국어(간체)', 'Simplified Chinese'], es: ['스페인어', 'Spanish'], outfit: ['코디', 'Outfit'],
   profile: ['프로필', 'Profile'], age: ['나이', 'Age'], other: ['기타', 'Other'],
 };
 
@@ -43,14 +43,14 @@ export default function ActivationInsights({ locale }) {
   const [busy, setBusy] = useState(false);
   const current = results[days];
   const label = name => labels[name]?.[Number(en)] ?? name;
-  const contextLabel = name => contextLabels[name]?.[Number(en)] ?? (en ? 'Unspecified' : '미분류');
+  const contextLabel = name => contextLabels[name]?.[Number(en)] ?? (locale === 'es' ? "No especificado" : en ? 'Unspecified' : '미분류');
   const value = number => number == null ? '—' : number.toLocaleString(en ? 'en-US' : 'ko-KR');
-  const unreported = en ? 'Not reported' : '미보고';
+  const unreported = locale === 'es' ? "No reportado" : en ? 'Not reported' : '미보고';
   const gaValue = number => number == null
     ? <span className="font-normal text-[#525650]">{unreported}</span>
     : value(number);
-  const partial = en ? 'Some rows may be hidden, sampled, or truncated.' : '일부 데이터가 숨겨지거나 표본 처리 또는 생략됐을 수 있습니다.';
-  const unavailable = en ? 'Unable to load this section.' : '이 항목은 현재 조회할 수 없습니다.';
+  const partial = locale === 'es' ? "Es posible que algunas filas estén ocultas, muestreadas o truncadas." : en ? 'Some rows may be hidden, sampled, or truncated.' : '일부 데이터가 숨겨지거나 표본 처리 또는 생략됐을 수 있습니다.';
+  const unavailable = locale === 'es' ? "No se puede cargar esta sección." : en ? 'Unable to load this section.' : '이 항목은 현재 조회할 수 없습니다.';
   const card = 'space-y-2 rounded-lg border border-[#ded8cd] bg-white px-3 py-2.5';
   const timestamp = raw => raw ? new Intl.DateTimeFormat(en ? 'en-GB' : 'ko-KR', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul',
@@ -68,50 +68,50 @@ export default function ActivationInsights({ locale }) {
   const ratio = (count, total) => count == null || total == null ? null : `${value(count)} / ${value(total)}`;
   const outcome = item => typeof item === 'string' ? item : value(item);
   return <section data-no-translate className="space-y-3 rounded-xl border border-[#d7d1c5] bg-[#f9f7f2] p-3" aria-busy={busy}>
-    <h2 className="text-sm font-bold">{en ? 'Acquisition & rating activity' : '유입과 평가 참여'}</h2>
-    <div className="flex flex-wrap gap-2" role="group" aria-label={en ? 'Analysis period' : '분석 기간'}>
+    <h2 className="text-sm font-bold">{locale === 'es' ? "Adquisición y actividad de calificación" : en ? 'Acquisition & rating activity' : '유입과 평가 참여'}</h2>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={locale === 'es' ? "Período de análisis" : en ? 'Analysis period' : '분석 기간'}>
       {[7, 30].map(n => <button key={n} type="button" aria-pressed={days === n} disabled={busy} onClick={() => setDays(n)}
-        className="min-h-10 rounded-lg border border-[#d7d1c5] px-3 text-xs aria-pressed:border-[#735c00] aria-pressed:bg-[#eee5d2]">{en ? `${n} days` : `${n}일`}</button>)}
+        className="min-h-10 rounded-lg border border-[#d7d1c5] px-3 text-xs aria-pressed:border-[#735c00] aria-pressed:bg-[#eee5d2]">{locale === 'es' ? `${n} días` : en ? `${n} days` : `${n}일`}</button>)}
       <button type="button" disabled={busy} onClick={load} className="min-h-10 rounded-lg bg-[#735c00] px-3 text-xs font-bold text-white disabled:opacity-60">
-        {busy ? (en ? 'Loading…' : '조회 중…') : (en ? 'Load insights' : '분석 조회')}
+        {busy ? (locale === 'es' ? "Cargando…" : en ? 'Loading…' : '조회 중…') : (locale === 'es' ? "Cargar estadísticas" : en ? 'Load insights' : '분석 조회')}
       </button>
     </div>
-    {!current ? <p className="text-xs text-[#525650]">{en ? 'Select a period and load insights.' : '기간을 선택해 유입과 평가 지표를 조회하세요.'}</p> : <>
+    {!current ? <p className="text-xs text-[#525650]">{locale === 'es' ? "Selecciona un período y carga las estadísticas." : en ? 'Select a period and load insights.' : '기간을 선택해 유입과 평가 지표를 조회하세요.'}</p> : <>
       <div className={card}>
-        <h3 className="text-xs font-bold">{en ? 'Guide → first saved rating' : '가이드에서 첫 평가까지'}</h3>
+        <h3 className="text-xs font-bold">{locale === 'es' ? "Guía → primera calificación guardada" : en ? 'Guide → first saved rating' : '가이드에서 첫 평가까지'}</h3>
         {ga?.funnel ? <><Counts rows={ga.funnel.map(step => [label(step.name), ratio(step.users, funnelDenominator)])} value={outcome} />
-          <p className="text-[11px] text-[#525650]">{en ? 'GA4 users who completed the steps in order. Each next step must occur within 30 minutes.' : '순서대로 진행한 GA4 사용자 수입니다. 다음 단계는 직전 단계에서 30분 이내에 완료해야 합니다.'}</p>
+          <p className="text-[11px] text-[#525650]">{locale === 'es' ? "Usuarios de GA4 que completaron los pasos en orden. Cada paso siguiente debe ocurrir dentro de los 30 minutos." : en ? 'GA4 users who completed the steps in order. Each next step must occur within 30 minutes.' : '순서대로 진행한 GA4 사용자 수입니다. 다음 단계는 직전 단계에서 30분 이내에 완료해야 합니다.'}</p>
           {ga.limited.funnel && <p role="status" className="text-[11px]">{partial}</p>}</> : <p className="text-xs">{unavailable}</p>}
       </div>
       <div className={card}>
-        <h3 className="text-xs font-bold">{en ? 'Practice & ratings' : '체험과 평가'}</h3>
-        {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {en ? 'Completed days in the GA4 property time zone. Counts are events. “Not reported” means GA4 returned no count for the selected period.' : 'GA4 속성 시간대 기준 완료된 날짜의 이벤트 건수입니다. ‘미보고’는 선택한 기간에 GA4가 건수를 반환하지 않은 항목입니다.'}</p> : null}
+        <h3 className="text-xs font-bold">{locale === 'es' ? "Práctica y calificaciones" : en ? 'Practice & ratings' : '체험과 평가'}</h3>
+        {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {locale === 'es' ? "Días completados en la zona horaria de la propiedad de GA4. Los recuentos son eventos. “No reportado” significa que GA4 no devolvió ningún recuento para el período seleccionado." : en ? 'Completed days in the GA4 property time zone. Counts are events. “Not reported” means GA4 returned no count for the selected period.' : 'GA4 속성 시간대 기준 완료된 날짜의 이벤트 건수입니다. ‘미보고’는 선택한 기간에 GA4가 건수를 반환하지 않은 항목입니다.'}</p> : null}
         {ga?.totals ? <Counts rows={ga.totals.map(item => [label(item.name), item.count])} value={gaValue} /> : <p className="text-xs">{unavailable}</p>}
         {ga?.limited.totals && <p role="status" className="text-[11px]">{partial}</p>}
         <details className="text-xs">
-          <summary>{en ? 'Source, medium & campaign' : '유입 출처·매체·캠페인'}</summary>
-          {ga?.channels == null ? <p>{unavailable}</p> : !ga.channels.length ? <p>{en ? 'No rows reported.' : '보고된 행이 없습니다.'}</p> :
+          <summary>{locale === 'es' ? "Fuente, medio y campaña" : en ? 'Source, medium & campaign' : '유입 출처·매체·캠페인'}</summary>
+          {ga?.channels == null ? <p>{unavailable}</p> : !ga.channels.length ? <p>{locale === 'es' ? "No se reportaron filas." : en ? 'No rows reported.' : '보고된 행이 없습니다.'}</p> :
             detailRows(ga.channels).map(group => <div className="mt-2 border-t border-[#ded8cd] pt-2 break-words" key={JSON.stringify([group.source, group.campaign])}>
               <strong>{group.source} · {group.campaign}</strong>
-              <Counts rows={group.rows.map(row => [label(row.event), `${value(row.events)} ${en ? 'events' : '건'} · ${value(row.sessions)} ${en ? 'sessions' : '세션'}`])} value={outcome} />
+              <Counts rows={group.rows.map(row => [label(row.event), `${value(row.events)} ${locale === 'es' ? "eventos" : en ? 'events' : '건'} · ${value(row.sessions)} ${locale === 'es' ? "sesiones" : en ? 'sessions' : '세션'}`])} value={outcome} />
             </div>)}
           {ga?.limited.channels && <p>{partial}</p>}
         </details>
         <details className="text-xs">
-          <summary>{en ? 'Language & rating type' : '언어·평가 유형'}</summary>
-          {ga?.context == null ? <p>{en ? 'Unavailable. Check GA4 custom dimension registration.' : '조회할 수 없습니다. GA4 맞춤 측정기준 등록을 확인해 주세요.'}</p> : !ga.context.length ? <p>{en ? 'No rows reported.' : '보고된 행이 없습니다.'}</p> :
+          <summary>{locale === 'es' ? "Idioma y tipo de calificación" : en ? 'Language & rating type' : '언어·평가 유형'}</summary>
+          {ga?.context == null ? <p>{locale === 'es' ? "No disponible. Verifique el registro de la dimensión personalizada en GA4." : en ? 'Unavailable. Check GA4 custom dimension registration.' : '조회할 수 없습니다. GA4 맞춤 측정기준 등록을 확인해 주세요.'}</p> : !ga.context.length ? <p>{locale === 'es' ? "No se reportaron filas." : en ? 'No rows reported.' : '보고된 행이 없습니다.'}</p> :
             <Counts rows={ga.context.map(row => [`${label(row.event)} · ${contextLabel(row.locale)} · ${contextLabel(row.ratingType)}`, row.events])} value={value} />}
           {ga?.limited.context && <p>{partial}</p>}
         </details>
       </div>
       <div className={card}>
-        <h3 className="text-xs font-bold">{en ? 'Friend invitations' : '친구 초대'}</h3>
+        <h3 className="text-xs font-bold">{locale === 'es' ? "Invitaciones de amigos" : en ? 'Friend invitations' : '친구 초대'}</h3>
         {invites ? <><Counts rows={[
-          [en ? 'Invites issued' : '발급한 초대', invites.issued],
-          [en ? 'Invites at least 24 hours old' : '발급 후 24시간이 지난 초대', invites.matured],
-          [en ? 'Invites with a response within 24 hours' : '24시간 안에 첫 응답이 온 초대', ratio(invites.answeredIn24h, invites.matured)],
-          [en ? 'Owner opened details after a timely response' : '제때 응답받고 작성자가 결과를 열어본 초대', ratio(invites.resultsOpened, invites.answeredIn24h)],
-        ]} value={outcome} /><p className="text-[11px] text-[#525650]">{timestamp(invites.checkedAt)} KST · {en ? 'Ordinary members’ invitations only. Anonymous recipients have no account classification.' : '일반회원이 발급한 초대만 집계합니다. 비로그인 수신자의 계정 유형은 확인할 수 없습니다.'}</p></> : <p className="text-xs">{unavailable}</p>}
+          [locale === 'es' ? "Invitaciones emitidas" : en ? 'Invites issued' : '발급한 초대', invites.issued],
+          [locale === 'es' ? "Invitaciones de al menos 24 horas" : en ? 'Invites at least 24 hours old' : '발급 후 24시간이 지난 초대', invites.matured],
+          [locale === 'es' ? "Invitaciones con respuesta en menos de 24 horas" : en ? 'Invites with a response within 24 hours' : '24시간 안에 첫 응답이 온 초대', ratio(invites.answeredIn24h, invites.matured)],
+          [locale === 'es' ? "El propietario abrió los detalles tras una respuesta oportuna" : en ? 'Owner opened details after a timely response' : '제때 응답받고 작성자가 결과를 열어본 초대', ratio(invites.resultsOpened, invites.answeredIn24h)],
+        ]} value={outcome} /><p className="text-[11px] text-[#525650]">{timestamp(invites.checkedAt)} KST · {locale === 'es' ? "Solo invitaciones de miembros regulares. Los destinatarios anónimos no tienen clasificación de cuenta." : en ? 'Ordinary members’ invitations only. Anonymous recipients have no account classification.' : '일반회원이 발급한 초대만 집계합니다. 비로그인 수신자의 계정 유형은 확인할 수 없습니다.'}</p></> : <p className="text-xs">{unavailable}</p>}
       </div>
     </>}
   </section>;
