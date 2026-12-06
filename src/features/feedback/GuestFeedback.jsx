@@ -2,6 +2,7 @@ import LanguageSelect from '../../components/ui/LanguageSelect.jsx';
 import { localeHome, localeTag, localeUrl } from '../../services/locale.js';
 import { useEffect, useState } from 'react';
 import { localizeExampleQuestion } from '../../services/exampleQuestion.js';
+import { CHINESE_RATING_CHOICES } from '../growth/comparison.js';
 import { externalRequest } from './feedbackClient.js';
 import { entryUrl, invitationLocale } from './entryIntent.js';
 
@@ -102,7 +103,7 @@ export default function GuestFeedback() {
   }
 
   const canVote = age && !busy;
-  const labels = locale === 'zh' ? { yes: '是', no: '否' } : ko ? { yes: '예', no: '아니요' } : { yes: 'Yes', no: 'No' };
+  const labels = locale === 'zh' ? { yes: CHINESE_RATING_CHOICES.general[0], no: CHINESE_RATING_CHOICES.general[1] } : ko ? { yes: '예', no: '아니요' } : { yes: 'Yes', no: 'No' };
   const messages = locale === 'zh' ? {
     load: '邀请已结束或暂时无法打开。',
     limit: '请求过多，请稍后重试。',
@@ -128,7 +129,7 @@ export default function GuestFeedback() {
       </header>
 
       <h1>{(locale === 'zh' ? "为受邀照片提供反馈" : ko ? '초대받은 사진에 의견 남기기' : 'Give feedback on an invited photo')}</h1>
-      {!done && <p>{(locale === 'zh' ? "选“是”或“否”，无需注册。" : ko ? '가입 없이 한 번 의견을 남길 수 있어요.' : 'Pick YES or NO. No account needed.')}</p>}
+      {!done && <p>{(locale === 'zh' ? `选“${labels.yes}”或“${labels.no}”，无需注册。` : ko ? '가입 없이 한 번 의견을 남길 수 있어요.' : 'Pick YES or NO. No account needed.')}</p>}
       {loading && <p role="status">{(locale === 'zh' ? "正在加载受邀照片…" : ko ? '사진을 불러오고 있어요…' : 'Loading the invited photo…')}</p>}
 
       {url && photo && !loading && !done && (
