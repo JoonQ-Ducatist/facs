@@ -75,7 +75,7 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.match(authSource, /profilePractice=\{profilePractice\} onPracticeCompleted=\{\(ratingType\) => trackDemoMilestone\('guest_demo_answered', ratingType\)\}/);
   assert.match(authSource, /onContinueRating=\{\(ratingType\) => \{\s*trackDemoMilestone\('guest_demo_signin_clicked', ratingType\)/);
   const guide = await readFile(new URL('../../../guides/how-to-choose-a-profile-photo.html', import.meta.url), 'utf8');
-  assert.match(guide, /href="\/\?demo=profile"/);
+  assert.match(guide, /href="\/\?demo=profile&amp;locale=en"/);
   assert.match(authSource, /get\('demo'\) === 'profile'/);
   assert.match(demoSource, /Would this work as a professional profile photo\?/);
   assert.match(demoSource, /onVote=\{submitPracticeAnswer\}/);

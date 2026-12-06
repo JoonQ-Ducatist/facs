@@ -18,12 +18,12 @@ test('public discovery metadata identifies the service without presenting subjec
   assert.doesNotMatch(html, /AggregateRating|FAQPage/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/ko\/<\/loc>/);
-  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 3);
+  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 8);
   assert.doesNotMatch(sitemap, /<loc>\/<\/loc>/);
   const robots = await readFile(new URL('../../public/robots.txt', import.meta.url), 'utf8');
   assert.match(robots, /^Sitemap: https:\/\/www\.factsmack\.com\/sitemap\.xml$/m);
   assert.doesNotMatch(robots, /Disallow:\s*\/\s*$/m);
-  for (const locale of ['en', 'ko', 'zh']) {
+  for (const locale of ['en', 'ko', 'zh', 'es']) {
     const generated = localizeSeoHtml(html, locale);
     const copy = DISCOVERY_CONTENT[locale];
     assert.ok(generated.includes(`<h1>${copy.heading}</h1>`));
@@ -50,29 +50,38 @@ test('public discovery metadata identifies the service without presenting subjec
   assert.match(authView, /About Us/);
 });
 
-test('Chinese photo guide exposes static answers and reciprocal language links', async () => {
-  const zhPath = '/zh/guides/how-to-choose-a-profile-photo';
-  const enPath = '/guides/how-to-choose-a-profile-photo';
+test('localized photo guides expose static answers, reciprocal language links and matching demos', async () => {
   const origin = 'https://www.factsmack.com';
-  const [zh, en, sitemap, index] = await Promise.all([
-    readFile(new URL(`../..${zhPath}.html`, import.meta.url), 'utf8'),
-    readFile(new URL(`../..${enPath}.html`, import.meta.url), 'utf8'),
-    readFile(new URL('../../public/sitemap.xml', import.meta.url), 'utf8'),
-    readFile(new URL('../../index.html', import.meta.url), 'utf8'),
-  ]);
-  assert.match(zh, /<html lang="zh-Hans">/);
-  assert.match(zh, /<article>[\s\S]*?<h1>工作头像怎么选？[\s\S]*?id="profile-practice-link" href="\/zh\/\?demo=profile"/);
-  assert.match(zh, /无需上传自己的照片。体验答案不会保存。/);
-  assert.ok(zh.includes(`rel="canonical" href="${origin}${zhPath}"`));
-  for (const html of [zh, en]) {
-    assert.ok(html.includes(`hreflang="zh-Hans" href="${origin}${zhPath}"`));
-    assert.ok(html.includes(`hreflang="en" href="${origin}${enPath}"`));
+  const slug = '/guides/how-to-choose-a-profile-photo';
+  const paths = { en: slug, ko: `/ko${slug}`, 'zh-Hans': `/zh${slug}`, es: `/es${slug}`, 'x-default': slug };
+  const demos = { en: '/?demo=profile&amp;locale=en', ko: '/ko/?demo=profile', 'zh-Hans': '/zh/?demo=profile', es: '/es/?demo=profile' };
+  const [sitemap, index, vite, vercel] = await Promise.all(
+    ['public/sitemap.xml', 'index.html', 'vite.config.js', 'vercel.json'].map(path => readFile(new URL(`../../${path}`, import.meta.url), 'utf8')),
+  );
+  const { rewrites } = JSON.parse(vercel);
+  for (const [lang, demo] of Object.entries(demos)) {
+    const path = paths[lang];
+    const html = await readFile(new URL(`../..${path}.html`, import.meta.url), 'utf8');
+    assert.ok(html.includes(`<html lang="${lang}">`));
+    assert.match(html, /<article>[\s\S]*?<h1>[^<]+<\/h1>/);
+    assert.ok(html.includes(`id="profile-practice-link" href="${demo}"`));
+    assert.ok(html.includes(`rel="canonical" href="${origin}${path}"`));
+    const sitemapEntry = sitemap.split('<url>').find(entry => entry.includes(`<loc>${origin}${path}</loc>`));
+    assert.ok(sitemapEntry);
+    for (const [alternate, alternatePath] of Object.entries(paths)) {
+      const expected = `hreflang="${alternate}" href="${origin}${alternatePath}"`;
+      assert.ok(html.includes(expected));
+      assert.ok(sitemapEntry.includes(expected));
+    }
+    const locale = lang === 'zh-Hans' ? 'zh' : lang;
+    assert.ok(localizeSeoHtml(index, locale).includes(`href="${path}"`));
+    const article = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(article['@type'], 'Article');
+    assert.equal(article.inLanguage, lang);
+    assert.equal(article.mainEntityOfPage, `${origin}${path}`);
+    assert.ok(html.includes(`<h1>${article.headline}</h1>`));
+    assert.doesNotMatch(html, /FAQPage|AggregateRating/);
+    assert.ok(vite.includes(`'${path.slice(1)}.html'`));
+    assert.deepEqual(rewrites.find(entry => entry.source === path), { source: path, destination: `${path}.html` });
   }
-  assert.ok(sitemap.includes(`<loc>${origin}${zhPath}</loc>`));
-  assert.ok(localizeSeoHtml(index, 'zh').includes(`href="${zhPath}"`));
-  const article = JSON.parse(zh.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(article['@type'], 'Article');
-  assert.equal(article.inLanguage, 'zh-Hans');
-  assert.equal(article.mainEntityOfPage, `${origin}${zhPath}`);
-  assert.doesNotMatch(zh, /fonts\.googleapis\.com|cdn\.jsdelivr\.net|FAQPage|AggregateRating/);
 });

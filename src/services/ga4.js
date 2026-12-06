@@ -30,7 +30,7 @@ export function campaignFields(windowRef, documentRef) {
   const path = windowRef?.location?.pathname;
   const chinese = ['/zh', '/zh/', '/zh/guides/how-to-choose-a-profile-photo', '/zh/guides/how-to-choose-a-profile-photo.html'].includes(path);
   const spanish = ['/es', '/es/', '/es/guides/how-to-choose-a-profile-photo', '/es/guides/how-to-choose-a-profile-photo.html'].includes(path);
-  if (!chinese && !spanish && !['/', '/ko/', '/ko', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(path)) return {};
+  if (!chinese && !spanish && !['/', '/ko/', '/ko', '/ko/guides/how-to-choose-a-profile-photo', '/ko/guides/how-to-choose-a-profile-photo.html', '/guides/how-to-choose-a-profile-photo', '/guides/how-to-choose-a-profile-photo.html'].includes(path)) return {};
   const query = new URLSearchParams(windowRef.location.search);
   const referrer = referralOrigin(documentRef);
   const source = query.get('utm_source');
