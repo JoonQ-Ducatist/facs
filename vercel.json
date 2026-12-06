@@ -87,6 +87,22 @@
       "destination": "/es/guides/how-to-choose-a-profile-photo.html"
     },
     {
+      "source": "/guides/what-to-wear-to-a-job-interview",
+      "destination": "/guides/what-to-wear-to-a-job-interview.html"
+    },
+    {
+      "source": "/ko/guides/what-to-wear-to-a-job-interview",
+      "destination": "/ko/guides/what-to-wear-to-a-job-interview.html"
+    },
+    {
+      "source": "/es/guides/what-to-wear-to-a-job-interview",
+      "destination": "/es/guides/what-to-wear-to-a-job-interview.html"
+    },
+    {
+      "source": "/zh/guides/what-to-wear-to-a-job-interview",
+      "destination": "/zh/guides/what-to-wear-to-a-job-interview.html"
+    },
+    {
       "source": "/s/:postId",
       "destination": "/api/share?post=:postId"
     },
