@@ -117,3 +117,54 @@ test('Chinese guide accepts known acquisition sources without forwarding arbitra
   assert.deepEqual(fields(guide + '?utm_source=pinterest&utm_medium=organic_social&utm_campaign=private'), {});
   assert.deepEqual(fields(guide, 'https://www.baidu.com.example.org/s'), {});
 });
+
+test('interview campaign survives each localized guide and demo path', () => {
+  const origin = 'https://www.factsmack.com';
+  const query = 'utm_source=reddit&utm_medium=community&utm_campaign=interview_outfit_20261213';
+  const expected = { campaign_source: 'reddit', campaign_medium: 'community', campaign_name: 'interview_outfit_20261213' };
+  for (const prefix of ['', '/ko', '/zh', '/es']) {
+    const guide = new URL(`${prefix}/guides/what-to-wear-to-a-job-interview?${query}&utm_term=private`, origin);
+    const demo = new URL(`${prefix}/?demo=interview&${query}&utm_content=private`, origin);
+    assert.deepEqual(campaignFields({ location: guide }), expected);
+    assert.deepEqual(campaignFields({ location: demo }), expected);
+  }
+  const legacy = new URL('/zh/?demo=interview&utm_source=github&utm_medium=community&utm_campaign=interview_zh_20261213', origin);
+  assert.equal(campaignFields({ location: legacy }).campaign_name, 'interview_zh_20261213');
+});
+
+test('interview campaign stays limited to known values, routes, and events', () => {
+  const origin = 'https://www.factsmack.com';
+  const query = 'utm_source=threads&utm_medium=organic_social&utm_campaign=interview_outfit_20261213';
+  const documentRef = { head: { append() {} }, querySelector: () => ({}) };
+  const calls = [];
+  const windowRef = { document: documentRef, gtag: (...args) => calls.push(args) };
+  const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
+  for (const [url, events] of [
+    [`/es/guides/what-to-wear-to-a-job-interview?${query}`, ['interview_guide_viewed', 'interview_guide_practice_clicked']],
+    [`/es/?demo=interview&${query}&utm_content=private`, ['guest_demo_opened', 'guest_demo_answered']],
+  ]) {
+    windowRef.location = new URL(url, origin);
+    for (const name of events) {
+      assert.equal(trackGa4Event(name, { environment, windowRef, locale: 'es', ratingType: 'outfit' }), true);
+      assert.deepEqual(calls.at(-1), ['event', name, {
+        campaign_source: 'threads', campaign_medium: 'organic_social', campaign_name: 'interview_outfit_20261213',
+        facs_locale: 'es', facs_rating_type: 'outfit',
+      }]);
+    }
+  }
+  trackGa4Event('first_vote', { environment, windowRef });
+  assert.deepEqual(calls.at(-1), ['event', 'vote_completed']);
+  for (const url of [
+    `/es/?${query}`, `/es/?demo=profile&${query}`, `/feedback?demo=interview&${query}`,
+    `/es/?demo=interview&${query.replace('threads', 'private')}`,
+    `/es/?demo=interview&${query.replace('organic_social', 'private')}`,
+    `/es/?demo=interview&${query.replace('interview_outfit_20261213', 'private')}`,
+  ]) {
+    assert.deepEqual(campaignFields({ location: new URL(url, origin) }), {});
+  }
+  documentRef.referrer = 'https://accounts.google.com/oauth';
+  assert.deepEqual(campaignFields(windowRef, documentRef), {});
+  trackGa4Event('guest_demo_answered', { environment, windowRef });
+  assert.deepEqual(calls.at(-1), ['event', 'guest_demo_answered']);
+  assert.doesNotMatch(JSON.stringify(calls), /private/);
+});
