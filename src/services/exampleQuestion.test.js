@@ -10,6 +10,9 @@ test('localizes the official fitness example in all supported locales', () => {
   assert.match(localizeExampleQuestion(question, 'ko', 'lucas_demo10'), /올리브색/);
   assert.equal(localizeExampleQuestion(question, 'en', 'lucas_demo10'), question);
   assert.equal(localizeExampleQuestion(question, 'zh', 'regular_member'), question);
+  const teamQuestion = '이 사진에서 제 분위기가 잘 드러나나요?';
+  assert.equal(localizeExampleQuestion(teamQuestion, 'zh', '@master'), '这张照片能体现我的风格吗？');
+  assert.equal(localizeExampleQuestion(teamQuestion, 'zh', 'regular_member'), teamQuestion);
 });
 
 test('formats app copy with the selected language and keeps the original user handle', () => {
