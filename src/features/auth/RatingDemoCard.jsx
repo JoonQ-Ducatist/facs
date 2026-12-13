@@ -14,7 +14,7 @@ const interviewQuestion = {
 };
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, onPracticeCompleted, onContinueRating }) {
+export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, onPracticeCompleted, onContinueRating, onAskFriends }) {
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
@@ -92,6 +92,9 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
           <p className="mt-2 text-xs text-[#525650]">{(locale === 'es' ? "Las respuestas de la prueba no se guardarán." : locale === 'zh' ? "体验答案不会保存。" : en ? 'Practice answers aren’t saved.' : '체험 답변은 저장되지 않아요.')}</p>
           {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
             {(locale === 'es' ? "Iniciar sesión para valorar fotos" : locale === 'zh' ? "登录后评价照片" : en ? 'Sign in to rate photos' : '로그인하고 피드에서 평가하기')}
+          </button>}
+          {hasAnswer && ratingType === 'outfit' && onAskFriends && <button type="button" onClick={onAskFriends} className="mt-2 min-h-11 px-2 text-xs font-semibold text-[#735c00] underline underline-offset-2">
+            {{ ko: '내 코디에 대한 의견도 물어보기', en: 'Ask friends about my outfit', zh: '请朋友评价我的穿搭', es: 'Pedir opinión sobre mi atuendo' }[locale]}
           </button>}
           {hasAnswer && <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
             {(locale === 'es' ? "Intentarlo de nuevo" : locale === 'zh' ? "再试一次" : en ? 'Try again' : '다시 체험하기')}
