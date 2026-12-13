@@ -27,9 +27,35 @@ const DEMO_AUTHORS = new Set([
   "liam_demo6", "ava_demo7", "oliver_demo8", "grace_demo9", "lucas_demo10",
 ]);
 
+const TEAM_POSTS = {
+  qa_facs_team: {
+    '첫 출근에 이 흰 운동화가 어울리나요? (FACt.Smack 팀 · AI 가상 성인 코디 예시)': {
+      ko: '첫 출근에 이 흰 운동화가 어울리나요? · AI 예시',
+      en: 'Do these white sneakers work for a first day at the office? · AI example',
+      zh: '第一天上班，这双白色运动鞋合适吗？ · AI 示例',
+      es: '¿Quedan bien estas zapatillas blancas para el primer día de trabajo? · Ejemplo con IA',
+    },
+    '정장 지양 면접에 흰 셔츠와 검정 슬랙스, 괜찮을까요? · AI 예시': {
+      en: 'White shirt and black trousers for an interview that discourages suits? · AI example',
+      zh: '面试不建议穿正装，白衬衫配黑色西裤合适吗？ · AI 示例',
+      es: '¿Camisa blanca y pantalón negro si en la entrevista recomiendan evitar el traje? · Ejemplo con IA',
+    },
+  },
+  master: {
+    '이 사진에서 제 분위기가 잘 드러나나요?': {
+      en: 'Does this photo capture my vibe?',
+      zh: '这张照片能体现我的风格吗？',
+      es: '¿Esta foto refleja mi estilo?',
+    },
+  },
+};
+
 export function localizeExampleQuestion(question, locale, author) {
   if (question === INTERVIEW_EXAMPLE) return INTERVIEW_QUESTION[locale] ?? INTERVIEW_QUESTION.en;
-  if (!DEMO_AUTHORS.has(author?.replace(/^@/, "").toLowerCase())) return question;
+  const handle = author?.replace(/^@/, '').toLowerCase();
+  const teamPosts = Object.hasOwn(TEAM_POSTS, handle) ? TEAM_POSTS[handle] : undefined;
+  if (teamPosts && Object.hasOwn(teamPosts, question)) return teamPosts[question][locale] ?? question;
+  if (!DEMO_AUTHORS.has(handle)) return question;
   const index = ['ko', 'zh', 'es'].indexOf(locale);
   return TEAM_DEMOS.get(question)?.[index] ?? question;
 }
