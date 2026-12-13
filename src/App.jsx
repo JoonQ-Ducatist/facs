@@ -1,3 +1,4 @@
+import { uiText } from './services/uiText.js';
 import LanguageSelect from './components/ui/LanguageSelect.jsx';
 import {canOfferInstall} from './services/installEligibility.js';
 import {rememberEntryIntent,clearEntryIntent,entryStorage} from './features/feedback/entryIntent.js';
@@ -868,7 +869,7 @@ export default function App() {
     if(result.data.recovered){setToast((locale === 'es' ? "La valoración guardada anteriormente se ha incluido en los resultados." : locale === 'zh' ? "之前保存的评价已计入结果。" : locale==='en'?'Your previously saved evaluation is reflected in this result.':'이미 저장된 평가를 확인했어요. 현재 결과에 반영되어 있습니다.'));return {ok:true,server:false};}
     setToast(locale === 'en'
       ? (targetCard.evaluationType === 'NUMERIC_AGE' ? `You chose age ${value}.` : value ? 'Your YES vote was recorded.' : 'Your NO vote was recorded.')
-      : (targetCard.evaluationType === 'NUMERIC_AGE' ? `${value}세로 평가를 남겼습니다.` : value ? 'YES 의견을 남겼습니다.' : 'NO 의견을 남겼습니다.'));
+      : (targetCard.evaluationType === 'NUMERIC_AGE' ? uiText(locale, "{count}세로 평가를 남겼습니다.", { count: value }) : value ? uiText(locale, "YES 의견을 남겼습니다.") : uiText(locale, "NO 의견을 남겼습니다.")));
     return { ok: true, server: isSupabasePost(targetCard) };
   }
 
@@ -1345,7 +1346,7 @@ export default function App() {
       setActiveCategory('ALL');
       setCurrentIndex(0);
       setActiveTab('feed');
-      setToast(`${result.account.displayName} QA 계정으로 전환했어요.`);
+      setToast(`${result.account.displayName} ${uiText(locale, "QA 계정으로 전환했어요.")}`);
     } else {
       authTransitionPending.current = false;
     }
@@ -1576,7 +1577,7 @@ export default function App() {
   }
 
   if (!brandSplashComplete) return <CanvasStage screenKey="splash"><BrandSplashView locale={locale} staticPreview={splashPreview} onComplete={() => setBrandSplashComplete(true)} /></CanvasStage>;
-  if (!authReady) return <CanvasStage screenKey="auth-loading"><StatePanel state="loading" pageName="FACt.Smack" /></CanvasStage>;
+  if (!authReady) return <CanvasStage screenKey="auth-loading"><StatePanel locale={locale} state="loading" pageName="FACt.Smack" /></CanvasStage>;
   if (termsGate) return <CanvasStage screenKey="terms-acceptance"><TermsAcceptanceGate locale={locale} status={termsGate.status} errorCode={termsGate.error?.code ?? termsGate.httpStatus} onAccept={acceptTermsAndContinue} onRetry={retryTermsStatus} onSignOut={signOut} onOpenPolicy={setPolicyOpen} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
   const mustEnterAuth = isGuest || (!authUser && (!sharedPostId || Boolean(supabase)));
   function focusAuthFor(intent) {
@@ -1584,16 +1585,16 @@ export default function App() {
     window.requestAnimationFrame(() => document.getElementById('auth-sign-in-heading')?.focus());
   }
   if (mustEnterAuth) return <CanvasStage screenKey="auth-entry"><AuthEntryView locale={locale} entryIntent={entryIntent} autoOpenDemo={!policyOpen && !sharedPostId} onLocaleChange={switchLocale} onRatingIntent={() => focusAuthFor('rate')} onInvitationIntent={() => focusAuthFor('tests')} onEmailAuth={requestEmailAuth} onEmailCode={confirmEmailCode} onGoogleAuth={startGoogleAuth} onOpenPolicy={setPolicyOpen} localQaEnabled={localQaEnabled} onQaAccountSelect={switchLocalQaAccount} allowPreviewBypass={false} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
-  if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel state="loading" pageName={(locale === 'es' ? "Cargando feed" : locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
-  if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel state="error" pageName={(locale === 'es' ? "Feed" : locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
+  if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel locale={locale} state="loading" pageName={(locale === 'es' ? "Cargando feed" : locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
+  if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel locale={locale} state="error" pageName={(locale === 'es' ? "Feed" : locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
 
   return <CanvasStage screenKey={`app:${activeTab}:${activeCategory}:${feedMode}`}><div className={`editorial-app h-full bg-background text-on-background font-body${categoryRailVisible ? '' : ' editorial-app--categories-hidden'}`}>
-    <SkipLink />
+    <SkipLink locale={locale} />
     <PwaInstallSheet locale={locale} enabled={canOfferInstall({tab:activeTab,authenticated:Boolean(authUser),voteCount:votedIds.size,policyOpen,ready:previewState==='ready'})} />
     <header className="fixed top-0 z-50 w-full border-b border-[#e4e2dd] bg-[#fbf9f4]/95 backdrop-blur-xl">
       <div className="app-header__inner mx-auto flex h-[44px] max-w-none items-center justify-between gap-2 px-4">
-        <button type="button" onClick={() => setActiveTab('feed')} className="app-header__brand flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : "FACt.Smack 피드로 이동"}>
-          <MothMark width="38" height="28" className="h-7 w-9 shrink-0 object-contain brightness-[.45] contrast-200" alt={locale === 'es' ? "Logotipo de FACt.Smack" : locale === 'zh' ? "FACt.Smack 标志" : "FACt.Smack 로고"} />
+        <button type="button" onClick={() => setActiveTab('feed')} className="app-header__brand flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}>
+          <MothMark width="38" height="28" className="h-7 w-9 shrink-0 object-contain brightness-[.45] contrast-200" alt={locale === 'es' ? "Logotipo de FACt.Smack" : locale === 'zh' ? "FACt.Smack 标志" : uiText(locale, "FACt.Smack 로고")} />
           <span className="app-header__wordmark flex min-w-0 items-center gap-1.5">
             <BrandWordmark compact />
             <span aria-label="AI" className="brand-ai-mark hidden shrink-0 md:inline-flex">AI</span>
@@ -1601,10 +1602,10 @@ export default function App() {
           <span lang="en" className="hidden whitespace-nowrap font-mono text-[8px] leading-none tracking-wide text-[#735c00] lg:inline">MORE VIEWS, MORE YOU</span>
         </button>
         <div className="app-header__actions flex shrink-0 items-center gap-1.5">
-          <LocalQaAccountSwitcher enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
+          <LocalQaAccountSwitcher locale={locale} enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
           <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
           {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={profileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} />}
-          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : "프로필"}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : "내 프로필"} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
+          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
         </div>
       </div>
     </header>
@@ -1614,7 +1615,7 @@ export default function App() {
         <p role="status">{(locale === 'es' ? "No se puede ver esta foto compartida." : locale === 'zh' ? "此共享照片无法查看。" : locale === 'en' ? 'This shared photo is unavailable.' : '공유된 사진을 볼 수 없어요.')}</p>
         <button type="button" className="min-h-8 font-semibold underline" onClick={() => setSharedPostUnavailable(false)}>{(locale === 'es' ? "Continuar explorando el feed" : locale === 'zh' ? "继续浏览动态" : locale === 'en' ? 'Continue to feed' : '피드 계속 보기')}</button>
       </div>}
-      {previewState !== 'ready' ? <StatePanel state={previewState} pageName={tabs.find(([id]) => id === activeTab)?.[2]?.[locale] ?? 'FACt.Smack'} onAction={() => { if (previewState === 'permission') setIsGuest(true); else if (previewState === 'review') setActiveTab('profile'); setPreviewState('ready'); }} /> : <>
+      {previewState !== 'ready' ? <StatePanel locale={locale} state={previewState} pageName={tabs.find(([id]) => id === activeTab)?.[2]?.[locale] ?? 'FACt.Smack'} onAction={() => { if (previewState === 'permission') setIsGuest(true); else if (previewState === 'review') setActiveTab('profile'); setPreviewState('ready'); }} /> : <>
         {activeTab === 'feed' && <FeedView onThankComment={thankComment} commentState={commentState} onCommentStateChange={setCommentState} feedMode={feedMode} onFeedModeChange={(mode) => {setFeedMode(mode);setFeaturedPostId(null);setCurrentIndex(0);}} onVisiblePostIdsChange={setVisibleFeedPostIds} locale={locale} categories={displayCategories} cards={visibleCards} activeCategory={activeCategory} featuredPostId={featuredPostId} hasMore={hasMoreFeed} onLoadMore={loadMoreFeed} votedIds={votedIds} boostCandidateIds={boostCandidateIds} boostedPostIds={boostedPostIds} liveReactions={liveReactions} savedPostIds={savedPostIds} followingIds={followingIds} currentUserId={authUser?.id} positionReady={feedHydrated} ratingEligible={Boolean(authUser && feedHydrated && isRatingMember(profile))} showParticipationPrompt={Array.isArray(displayProfileCards) && displayProfileCards.length === 0 && !hasUploadDraft && !publishedConfirmation} draftReminder={hasUploadDraft} publishedConfirmation={publishedConfirmation} onDismissPublishedConfirmation={() => setPublishedConfirmation(null)} onOpenInvitations={(postId) => {setTestsAutoOpen(postId);setActiveTab('profile');}} onCategoryChange={changeCategory} onShuffle={shuffle} onVote={vote} onShare={shareCard} onToggleSave={toggleSavedPost} onToggleFollow={toggleFollowing} onBlockAuthor={blockAuthor} onReportPost={reportPost} onBoost={requestBoostForCurrentCard} onStartUpload={openUpload} onAddComment={addComment} onEditComment={editComment} onDeleteComment={deleteComment} onLoadComments={loadComments} />}
         <div className={activeTab === 'upload' ? 'contents' : 'hidden'}>
           <UploadView isActive={activeTab === 'upload'} categories={displayCategories} locale={locale} publicHandle={profile?.handle ?? ''} isFirstUpload={Array.isArray(displayProfileCards) && displayProfileCards.length === 0} starter={uploadStarter} onDraftStateChange={setHasUploadDraft} onSubmit={addCard} onMessage={setToast} onOpenProfile={() => setActiveTab('profile')} onOpenInvitations={() => {setTestsAutoOpen(true);setActiveTab('profile');}} />
@@ -1633,7 +1634,7 @@ export default function App() {
     {toast && <div role="status" className="app-toast fixed left-1/2 z-[100] w-full max-w-xs -translate-x-1/2 px-4"><div className="flex items-start gap-2 rounded-lg border border-[#e4e2dd] bg-white/95 px-3.5 py-2.5 text-xs leading-relaxed text-[#1b1c19] shadow-lg backdrop-blur"><span className="material-symbols-outlined mt-px shrink-0 text-base text-cyan-glow">check_circle</span><span className="min-w-0">{toast}</span></div></div>}
 
     <nav className="fixed bottom-0 z-50 w-full border-t border-[#e4e2dd] bg-[#fbf9f4]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)] backdrop-blur-xl" aria-label={(locale === 'es' ? "Navegación principal" : locale === 'zh' ? "主导航" : locale === 'en' ? 'Primary navigation' : '주요 메뉴')}>
-      <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : "FACt.Smack 피드로 이동"}><MothMark width="30" height="24" className="h-6 w-[30px] object-contain brightness-[.45] contrast-200" alt="" /><BrandWordmark /></button>
+      <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}><MothMark width="30" height="24" className="h-6 w-[30px] object-contain brightness-[.45] contrast-200" alt="" /><BrandWordmark /></button>
       {wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={profileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} showLabel />}
       <LanguageSelect locale={locale} onChange={switchLocale} className="desktop-nav-language" />
       <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">{tabs.map(([id, icon, labels, color]) => { const button = <button key={id} type="button" onClick={() => openTab(id)} onPointerUp={(event) => { if (event.pointerType === 'touch') { event.preventDefault(); openTab(id); } }} aria-label={labels[locale]} aria-current={activeTab === id ? 'page' : undefined} style={activeTab === id ? { color } : undefined} className={`relative flex h-[38px] w-16 flex-col items-center justify-center transition-all ${activeTab === id ? 'scale-[1.03]' : 'text-slate-400 hover:text-[#1b1c19]'}`}><span className="material-symbols-outlined text-[20px]">{icon}</span>{id === 'upload' && hasUploadDraft && <span className="absolute right-4 top-1 h-2 w-2 rounded-full bg-[#E65B7A] ring-2 ring-white" aria-hidden="true" />}<span className="mobile-nav-label">{labels[locale]}</span></button>; return id === 'feed' ? <div key={id} className="feed-nav-entry">{button}<FeedViewMenu locale={locale} mode={feedMode} wide={wideNavigation} onSelect={selectFeedView} /></div> : button; })}</div>
@@ -1664,7 +1665,7 @@ function DesktopRecommendationAside({ locale, cards, profile, onProfile, followi
     </button>
     <div className="mb-3"><h2 className="text-[13px] font-bold text-[#44474c]">{(locale === 'es' ? "Usuarios recomendados" : locale === 'zh' ? "推荐用户" : locale === 'en' ? 'Suggested accounts' : '추천 계정')}</h2></div>
     <div className="space-y-3">{suggestions.map((item) => { const target = getFollowTargetKey(item.authorId, item.author); const following = followingIds?.has(target); return <div key={target} className="flex items-center gap-2.5">{item.authorAvatarUrl ? <img className="h-8 w-8 rounded-full object-cover" src={item.authorAvatarUrl} alt="" /> : <span className="material-symbols-outlined flex h-8 w-8 items-center justify-center rounded-full bg-[#f0eee9] text-[23px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}<div className="min-w-0 flex-1"><strong className="block truncate text-[12px] text-[#1b1c19]">@{item.author}</strong>{item.authorBio && <span className="block truncate text-[10px] text-[#74777d]">{item.authorBio}</span>}</div><button type="button" onClick={() => onToggleFollow(target)} className="text-[11px] font-bold text-[#5865F2]">{following ? ((locale === 'es' ? "Siguiendo" : locale === 'zh' ? "已关注" : locale === 'en' ? 'Following' : '팔로잉')) : ((locale === 'es' ? "Seguir" : locale === 'zh' ? "关注" : locale === 'en' ? 'Follow' : '팔로우'))}</button></div>; })}</div>
-    <p className="mt-8 flex flex-wrap gap-x-2 text-[10px] leading-relaxed text-[#9a9a95]"><span>{locale === 'es' ? "Acerca de nosotros" : locale === 'zh' ? "关于我们" : "소개"}</span><span>·</span><button type="button" onClick={() => onOpenPolicy?.('safety')} className="underline underline-offset-2">{locale === 'es' ? "Seguridad y denuncias" : locale === 'zh' ? "安全与举报" : "안전·신고"}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('privacy')} className="underline underline-offset-2">{locale === 'es' ? "Política de privacidad" : locale === 'zh' ? "隐私政策" : "개인정보처리방침"}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('terms')} className="underline underline-offset-2">{locale === 'es' ? "Términos de uso" : locale === 'zh' ? "使用条款" : "약관"}</button></p>
+    <p className="mt-8 flex flex-wrap gap-x-2 text-[10px] leading-relaxed text-[#9a9a95]"><span>{locale === 'es' ? "Acerca de nosotros" : locale === 'zh' ? "关于我们" : uiText(locale, "소개")}</span><span>·</span><button type="button" onClick={() => onOpenPolicy?.('safety')} className="underline underline-offset-2">{locale === 'es' ? "Seguridad y denuncias" : locale === 'zh' ? "安全与举报" : uiText(locale, "안전·신고")}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('privacy')} className="underline underline-offset-2">{locale === 'es' ? "Política de privacidad" : locale === 'zh' ? "隐私政策" : uiText(locale, "개인정보처리방침")}</button><span>·</span><button type="button" onClick={() => onOpenPolicy?.('terms')} className="underline underline-offset-2">{locale === 'es' ? "Términos de uso" : locale === 'zh' ? "使用条款" : uiText(locale, "약관")}</button></p>
     <p className="mt-3 font-mono text-[10px] text-[#9a9a95]">© 2026 FACt.Smack</p>
   </aside>;
 }
@@ -1678,7 +1679,7 @@ function localizeCategories(source, locale) {
 
 /** 정의: 영어권 사용자는 원본 피드 데이터는 바꾸지 않고, 한국어 샘플 문구의 영어 표시 사본만 본다. */
 function localizeCard(card, locale) {
-  const question = localizeExampleQuestion(card.question, locale);
+  const question = localizeExampleQuestion(card.question, locale, card.author);
   if (locale !== 'en') return question === card.question ? card : { ...card, question };
   return { ...card, question: translateKorean(question), subtext: translateKorean(card.subtext), timestamp: translateKorean(card.timestamp), comments: (card.comments ?? []).map((comment) => ({ ...comment, body: translateKorean(comment.body), createdAt: translateKorean(comment.createdAt), replies: (comment.replies ?? []).map((reply) => ({ ...reply, body: translateKorean(reply.body), createdAt: translateKorean(reply.createdAt) })) })) };
 }

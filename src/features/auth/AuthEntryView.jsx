@@ -114,7 +114,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
       </div>
 
       <div className="auth-entry-screen__content relative z-10 flex min-h-full flex-col px-5 pb-6 pt-10">
-        <LocalQaAccountSwitcher enabled={localQaEnabled} placement="splash" onSelect={onQaAccountSelect} />
+        <LocalQaAccountSwitcher locale={locale} enabled={localQaEnabled} placement="splash" onSelect={onQaAccountSelect} />
         <LanguageSelect locale={locale} onChange={onLocaleChange} className="splash-language-toggle" />
         <header className="auth-entry-brand flex items-center justify-start text-left">
           {allowPreviewBypass ? <button type="button" onClick={onPreview} className="group flex items-center gap-2 rounded-lg px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[#ecd8a8]" aria-label={(locale === 'es' ? "Vista previa de novedades sin iniciar sesión" : locale === 'zh' ? "免登录预览动态" : locale === 'en' ? 'Open feed preview without signing in' : '로그인 없이 피드 미리보기 열기')} title={(locale === 'es' ? "Vista previa de novedades" : locale === 'zh' ? "预览动态" : locale === 'en' ? 'Open feed preview' : '피드 미리보기 열기')}>

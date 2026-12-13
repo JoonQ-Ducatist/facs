@@ -1,3 +1,4 @@
+import { uiText } from '../../services/uiText.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Share, Ellipsis, PlusSquare, ArrowUpRight } from 'lucide-react';
@@ -100,11 +101,11 @@ export default function PwaInstallSheet({ locale = 'en', enabled = true }) {
     document.addEventListener('keydown', escape);
     return () => document.removeEventListener('keydown', escape);
   }, [visible, runtime]);
-  if (!visible) return localCheck ? createPortal(<aside aria-label="PWA 로컬 점검" className="pwa-local-check">
-    <strong>PWA 로컬 점검</strong>
-    <p>{state.suppressed ? '오늘 하루 숨김이 저장되어 있습니다.' : state.installed ? '이 브라우저에 설치 확인이 저장되어 있습니다.' : runtime.wasShown() ? '이번 방문의 안내가 이미 종료되었습니다.' : !ready ? '첫 안내 대기 중입니다. (5초)' : !safe ? '화면 폭·입력·팝업·백그라운드 조건으로 대기 중입니다.' : !enabled ? '현재 화면은 안내 대상이 아닙니다.' : '설치 안내를 준비 중입니다.'}</p>
-    <button type="button" onClick={() => { runtime.resetDismissalForLocalCheck(); setOpen(false); setReady(false); setCheckRun((value) => value + 1); }}>점검용 숨김 선택 초기화</button>
-    <small>로컬 전용 · 로그인 정보와 설치 확인은 유지합니다.</small>
+  if (!visible) return localCheck ? createPortal(<aside aria-label={uiText(locale, "PWA 로컬 점검")} className="pwa-local-check">
+    <strong>{uiText(locale, "PWA 로컬 점검")}</strong>
+    <p>{state.suppressed ? uiText(locale, "오늘 하루 숨김이 저장되어 있습니다.") : state.installed ? uiText(locale, "이 브라우저에 설치 확인이 저장되어 있습니다.") : runtime.wasShown() ? uiText(locale, "이번 방문의 안내가 이미 종료되었습니다.") : !ready ? uiText(locale, "첫 안내 대기 중입니다. (5초)") : !safe ? uiText(locale, "화면 폭·입력·팝업·백그라운드 조건으로 대기 중입니다.") : !enabled ? uiText(locale, "현재 화면은 안내 대상이 아닙니다.") : uiText(locale, "설치 안내를 준비 중입니다.")}</p>
+    <button type="button" onClick={() => { runtime.resetDismissalForLocalCheck(); setOpen(false); setReady(false); setCheckRun((value) => value + 1); }}>{uiText(locale, "점검용 숨김 선택 초기화")}</button>
+    <small>{uiText(locale, "로컬 전용 · 로그인 정보와 설치 확인은 유지합니다.")}</small>
   </aside>, document.body) : null;
   async function install() {
     if (!state.nativeReady) { setGuide(true); return; }
