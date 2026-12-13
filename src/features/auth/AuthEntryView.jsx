@@ -17,7 +17,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
   const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
   const [profilePractice] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'profile');
   const [interviewPractice] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'interview');
-  const continueToRating = useRef(false);
+  const demoExitAction = useRef(null);
   const demoMilestones = useRef(new Set());
 
   function trackDemoMilestone(name, ratingType) {
@@ -185,10 +185,11 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                 className="auth-demo-dialog"
                 aria-describedby={undefined}
                 onCloseAutoFocus={(event) => {
-                  if (!continueToRating.current) return;
+                  const action = demoExitAction.current;
+                  if (!action) return;
                   event.preventDefault();
-                  continueToRating.current = false;
-                  onRatingIntent();
+                  demoExitAction.current = null;
+                  action();
                 }}
               >
                 <div className="auth-demo-dialog__header">
@@ -202,9 +203,12 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                 <div className="auth-demo-dialog__body">
                   <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
                     trackDemoMilestone('guest_demo_signin_clicked', ratingType);
-                    continueToRating.current = Boolean(onRatingIntent);
+                    demoExitAction.current = onRatingIntent;
                     setDemoOpen(false);
-                  }} />
+                  }} onAskFriends={onInvitationIntent && (() => {
+                    demoExitAction.current = onInvitationIntent;
+                    setDemoOpen(false);
+                  })} />
                 </div>
               </Dialog.Content>
             </Dialog.Portal>
