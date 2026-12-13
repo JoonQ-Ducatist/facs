@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.factsmack.com/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/" />
@@ -43,6 +43,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/professional-profile-portrait.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://www.factsmack.com/ko/guides/how-to-choose-a-profile-photo</loc>
@@ -51,6 +52,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/professional-profile-portrait.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo</loc>
@@ -59,6 +61,7 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/professional-profile-portrait.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo</loc>
@@ -67,5 +70,42 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/how-to-choose-a-profile-photo" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/professional-profile-portrait.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/guides/what-to-wear-to-a-job-interview</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/interview-outfit-light-blazer.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/ko/guides/what-to-wear-to-a-job-interview</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/interview-outfit-light-blazer.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/interview-outfit-light-blazer.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://www.factsmack.com/ko/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.factsmack.com/guides/what-to-wear-to-a-job-interview" />
+    <image:image><image:loc>https://www.factsmack.com/guide-images/interview-outfit-light-blazer.jpg</image:loc></image:image>
   </url>
 </urlset>

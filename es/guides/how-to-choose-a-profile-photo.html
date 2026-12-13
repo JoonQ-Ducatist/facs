@@ -17,8 +17,8 @@
   <meta property="og:title" content="Cómo elegir una foto de perfil profesional">
   <meta property="og:description" content="Compara dos fotos en miniatura y comprueba la expresión, el fondo y el encuadre. Valora una foto de ejemplo sin iniciar sesión.">
   <meta property="og:url" content="https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo">
-  <meta property="og:image" content="https://www.factsmack.com/icon-512.png">
-  <meta property="og:image:alt" content="Logotipo de FACt.Smack">
+  <meta property="og:image" content="https://www.factsmack.com/guide-images/professional-profile-portrait.jpg">
+  <meta property="og:image:alt" content="Ejemplo de IA de una persona adulta con chaqueta oscura para un perfil profesional">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -27,6 +27,7 @@
       "mainEntityOfPage": "https://www.factsmack.com/es/guides/how-to-choose-a-profile-photo",
       "headline": "Cómo elegir una foto de perfil profesional",
       "description": "Compara dos fotos en miniatura y comprueba la expresión, el fondo y el encuadre. Valora una foto de ejemplo sin iniciar sesión.",
+      "image": "https://www.factsmack.com/guide-images/professional-profile-portrait.jpg",
       "inLanguage": "es",
       "author": {
         "@type": "Organization",
@@ -37,6 +38,14 @@
     }
   </script>
   <style>
+    .guide-photo { margin: 1.1rem 0; }
+    .guide-photo figcaption { font-size: .875rem; line-height: 1.45; }
+    .crop-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 24rem; }
+    .crop-pair img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: center 28%; border-radius: 50%; }
+    .crop-window { overflow: hidden; border-radius: 50%; }
+    .crop-window img { transform: scale(1.5); transform-origin: 48% 35%; }
+    .crop-pair p { margin: .3rem 0 .6rem; }
+
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #1b1c19; background: #fbf9f4; }
     body { margin: 0; line-height: 1.75; line-break: strict; overflow-wrap: anywhere; }
     .wrap { max-width: 38rem; margin-inline: auto; padding-inline: 1.25rem; }
@@ -70,6 +79,14 @@
       <h1>Cómo elegir una foto de perfil profesional</h1>
       <p>Reduce las dos fotos al tamaño de un avatar en la lista de chats. Elige la que conserve mejor la expresión, tenga un fondo más limpio y no corte la cara en un marco circular.</p>
 
+      <figure class="guide-photo">
+        <div class="crop-pair">
+          <div><img src="/guide-images/professional-profile-portrait.jpg" width="600" height="800" alt="Ejemplo de IA de una persona adulta con chaqueta oscura para un perfil profesional"><p>Rostro y hombros</p></div>
+          <div><div class="crop-window"><img src="/guide-images/professional-profile-portrait.jpg" width="600" height="800" alt="" aria-hidden="true"></div><p>Encuadre más cercano</p></div>
+        </div>
+        <figcaption>Ejemplo de una persona adulta ficticia generada con IA. No necesitas iniciar sesión y la respuesta de prueba no se guarda.</figcaption>
+      </figure>
+
       <h2>1. ¿Se distingue la expresión?</h2>
       <p>Mira la foto en el teléfono sin ampliarla. Si las sombras tapan la cara, prueba a colocarte frente a una ventana. Si cuesta encontrarte en una foto de grupo, usa una foto individual.</p>
 
@@ -83,6 +100,7 @@
       <p>Sí. Puedes valorar una foto de ejemplo sin iniciar sesión. La respuesta de prueba no se guarda. Para pedir opiniones sobre tu propia foto, inicia sesión y publícala con una pregunta. En las publicaciones compatibles puedes crear un enlace para que otras personas voten sin cuenta.</p>
       <a class="cta" id="profile-practice-link" href="/es/?demo=profile">Valora una foto de ejemplo</a>
       <p class="note">La persona adulta del ejemplo es ficticia y se ha generado con IA.</p>
+      <p><a href="/es/guides/what-to-wear-to-a-job-interview">Cómo vestir para una primera entrevista de trabajo</a></p>
     </article>
   </main>
   <script type="module" src="/src/services/profileGuideAnalytics.js"></script>

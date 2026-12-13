@@ -18,7 +18,7 @@ test('public discovery metadata identifies the service without presenting subjec
   assert.doesNotMatch(html, /AggregateRating|FAQPage/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/ko\/<\/loc>/);
-  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 8);
+  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 12);
   assert.doesNotMatch(sitemap, /<loc>\/<\/loc>/);
   const robots = await readFile(new URL('../../public/robots.txt', import.meta.url), 'utf8');
   assert.match(robots, /^Sitemap: https:\/\/www\.factsmack\.com\/sitemap\.xml$/m);
@@ -83,5 +83,32 @@ test('localized photo guides expose static answers, reciprocal language links an
     assert.doesNotMatch(html, /FAQPage|AggregateRating/);
     assert.ok(vite.includes(`'${path.slice(1)}.html'`));
     assert.deepEqual(rewrites.find(entry => entry.source === path), { source: path, destination: `${path}.html` });
+  }
+});
+
+test('interview guides and profile photos are discoverable in all four locales', async () => {
+  const origin = 'https://www.factsmack.com';
+  const [sitemap, vite, config] = await Promise.all(
+    ['public/sitemap.xml', 'vite.config.js', 'vercel.json'].map(path => readFile(new URL(`../../${path}`, import.meta.url), 'utf8')),
+  );
+  const { rewrites } = JSON.parse(config);
+  const profilePhoto = '/guide-images/professional-profile-portrait.jpg';
+  const outfitPhoto = '/guide-images/interview-outfit-light-blazer.jpg';
+  for (const prefix of ['', '/ko', '/es', '/zh']) {
+    for (const [topic, photo] of [['how-to-choose-a-profile-photo', profilePhoto], ['what-to-wear-to-a-job-interview', outfitPhoto]]) {
+      const path = `${prefix}/guides/${topic}`;
+      const html = await readFile(new URL(`../..${path}.html`, import.meta.url), 'utf8');
+      const entry = sitemap.split('<url>').find(value => value.includes(`<loc>${origin}${path}</loc>`));
+      assert.ok(entry?.includes(`<image:loc>${origin}${photo}</image:loc>`));
+      assert.ok(html.includes(`<link rel="canonical" href="${origin}${path}">`));
+      assert.ok(html.includes(`src="${photo}" width="600" height="800" alt="`));
+      assert.ok(vite.includes(`'${path.slice(1)}.html'`));
+      assert.deepEqual(rewrites.find(route => route.source === path), { source: path, destination: `${path}.html` });
+      if (photo === outfitPhoto) assert.ok(html.includes(`id="interview-practice-link" href="${prefix}/?demo=interview`));
+    }
+  }
+  for (const photo of [profilePhoto, outfitPhoto]) {
+    const file = await readFile(new URL(`../../public${photo}`, import.meta.url));
+    assert.equal(file.readUInt16BE(), 0xffd8);
   }
 });
