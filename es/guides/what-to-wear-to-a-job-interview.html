@@ -38,9 +38,11 @@
     }
   </script>
   <style>
-    .guide-photo { margin: 1.1rem 0; }
-    .guide-photo figcaption { font-size: .875rem; line-height: 1.45; }
-    .outfit-photo { display: block; width: min(100%, 25rem); height: auto; border-radius: .65rem; }
+    .practice-preview { display: grid; grid-template-columns: minmax(5.5rem, 36%) minmax(0, 1fr); align-items: center; gap: clamp(.65rem, 3vw, 1.25rem); margin: .85rem 0 1.15rem; }
+    .outfit-photo { display: block; width: 100%; height: auto; border-radius: .65rem; }
+    .practice-preview figcaption { min-width: 0; }
+    .practice-question { margin: 0 0 .55rem; font-size: clamp(1rem, 3vw, 1.25rem); line-height: 1.4; text-wrap: balance; }
+    .practice-note { margin: .55rem 0 0; color: #525650; font-size: .78rem; line-height: 1.45; }
 
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #1b1c19; background: #fbf9f4; }
     body { margin: 0; line-height: 1.75; line-break: strict; overflow-wrap: anywhere; }
@@ -73,12 +75,15 @@
   <main class="wrap">
     <article>
       <h1>Cómo vestir para una primera entrevista de trabajo</h1>
-      <p>Revisa la invitación para ver si indica cómo vestir. Si no hay instrucciones, ten en cuenta el puesto, el lugar y elige prendas limpias y cómodas que te permitan moverte con naturalidad.</p>
-      <a class="cta" id="interview-practice-link" href="/es/?demo=interview">Valora este atuendo de entrevista</a>
-      <figure class="guide-photo">
+      <figure class="practice-preview">
         <img class="outfit-photo" src="/guide-images/interview-outfit-light-blazer.jpg" width="600" height="800" alt="Ejemplo de IA de una persona adulta con chaqueta clara y pantalones oscuros para una entrevista">
-        <figcaption>Ejemplo de una persona adulta ficticia generada con IA. No necesitas iniciar sesión y la respuesta de prueba no se guarda.</figcaption>
+        <figcaption>
+          <p class="practice-question"><strong>¿Esta chaqueta y estos pantalones van bien para una primera entrevista?</strong></p>
+          <a class="cta" id="interview-practice-link" href="/es/?demo=interview">Valorar sin iniciar sesión</a>
+          <p class="practice-note">Ejemplo de una persona adulta ficticia generada con IA. No necesitas iniciar sesión y la respuesta de prueba no se guarda.</p>
+        </figcaption>
       </figure>
+      <p>Revisa la invitación para ver si indica cómo vestir. Si no hay instrucciones, ten en cuenta el puesto, el lugar y elige prendas limpias y cómodas que te permitan moverte con naturalidad.</p>
 
       <h2>¿Cómo vestir si no me indican un código de vestimenta?</h2>
       <p>Si la invitación no indica cómo vestir, puedes empezar con una camisa o blusa y un pantalón liso. Ten en cuenta el puesto y el lugar de la entrevista.</p>

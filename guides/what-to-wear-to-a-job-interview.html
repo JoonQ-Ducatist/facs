@@ -38,9 +38,11 @@
     }
   </script>
   <style>
-    .guide-photo { margin: 1.1rem 0; }
-    .guide-photo figcaption { font-size: .875rem; line-height: 1.45; }
-    .outfit-photo { display: block; width: min(100%, 25rem); height: auto; border-radius: .65rem; }
+    .practice-preview { display: grid; grid-template-columns: minmax(5.5rem, 36%) minmax(0, 1fr); align-items: center; gap: clamp(.65rem, 3vw, 1.25rem); margin: .85rem 0 1.15rem; }
+    .outfit-photo { display: block; width: 100%; height: auto; border-radius: .65rem; }
+    .practice-preview figcaption { min-width: 0; }
+    .practice-question { margin: 0 0 .55rem; font-size: clamp(1rem, 3vw, 1.25rem); line-height: 1.4; text-wrap: balance; }
+    .practice-note { margin: .55rem 0 0; color: #525650; font-size: .78rem; line-height: 1.45; }
 
     :root {
       color-scheme: light;
@@ -90,12 +92,15 @@
   <main class="wrap">
     <article>
       <h1>What to Wear to a First Job Interview</h1>
-      <p>Start with any instructions in the interview invitation. If it gives no dress code, choose comfortable, tidy separates and consider the role and where the interview takes place.</p>
-      <a class="cta" id="interview-practice-link" href="/?demo=interview&amp;locale=en">Rate this interview outfit</a>
-      <figure class="guide-photo">
+      <figure class="practice-preview">
         <img class="outfit-photo" src="/guide-images/interview-outfit-light-blazer.jpg" width="600" height="800" alt="AI example of an adult in a light blazer and dark trousers for an interview outfit check">
-        <figcaption>AI-generated example of a fictional adult. No sign-in is needed and practice answers are not saved.</figcaption>
+        <figcaption>
+          <p class="practice-question"><strong>Would this blazer and trousers work for a first interview?</strong></p>
+          <a class="cta" id="interview-practice-link" href="/?demo=interview&amp;locale=en">Try without signing in</a>
+          <p class="practice-note">AI-generated example of a fictional adult. No sign-in is needed and practice answers are not saved.</p>
+        </figcaption>
       </figure>
+      <p>Start with any instructions in the interview invitation. If it gives no dress code, choose comfortable, tidy separates and consider the role and where the interview takes place.</p>
 
       <h2>Can I wear business casual to a job interview?</h2>
       <p>Check the interview invitation for a dress code. If it says business casual, a neat shirt or blouse with tailored trousers is one option. A blazer can add formality if needed.</p>

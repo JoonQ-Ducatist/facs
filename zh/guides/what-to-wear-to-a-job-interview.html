@@ -38,9 +38,11 @@
     }
   </script>
   <style>
-    .guide-photo { margin: 1.1rem 0; }
-    .guide-photo figcaption { font-size: .875rem; line-height: 1.45; }
-    .outfit-photo { display: block; width: min(100%, 25rem); height: auto; border-radius: .65rem; }
+    .practice-preview { display: grid; grid-template-columns: minmax(5.5rem, 36%) minmax(0, 1fr); align-items: center; gap: clamp(.65rem, 3vw, 1.25rem); margin: .85rem 0 1.15rem; }
+    .outfit-photo { display: block; width: 100%; height: auto; border-radius: .65rem; }
+    .practice-preview figcaption { min-width: 0; }
+    .practice-question { margin: 0 0 .55rem; font-size: clamp(1rem, 3vw, 1.25rem); line-height: 1.4; text-wrap: balance; }
+    .practice-note { margin: .55rem 0 0; color: #525650; font-size: .78rem; line-height: 1.45; }
 
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #1b1c19; background: #fbf9f4; }
     body { margin: 0; line-height: 1.75; line-break: strict; overflow-wrap: anywhere; }
@@ -73,12 +75,15 @@
   <main class="wrap">
     <article>
       <h1>第一次面试怎么穿？</h1>
-      <p>先看面试通知有没有着装要求。没有明确要求时，根据岗位和面试地点选择整洁、合身、坐下也舒适的衣服。</p>
-      <a class="cta" id="interview-practice-link" href="/zh/?demo=interview">体验评价这套面试穿搭</a>
-      <figure class="guide-photo">
+      <figure class="practice-preview">
         <img class="outfit-photo" src="/guide-images/interview-outfit-light-blazer.jpg" width="600" height="800" alt="浅色西装外套与深色长裤搭配的 AI 面试穿搭示例">
-        <figcaption>示例中的成年人是 AI 生成的虚构人物。无需登录，体验答案不会保存。</figcaption>
+        <figcaption>
+          <p class="practice-question"><strong>这件西装外套和长裤适合第一次面试吗？</strong></p>
+          <a class="cta" id="interview-practice-link" href="/zh/?demo=interview">免登录，试评一次</a>
+          <p class="practice-note">示例中的成年人是 AI 生成的虚构人物。无需登录，体验答案不会保存。</p>
+        </figcaption>
       </figure>
+      <p>先看面试通知有没有着装要求。没有明确要求时，根据岗位和面试地点选择整洁、合身、坐下也舒适的衣服。</p>
 
       <h2>面试一定要穿正装吗？</h2>
       <p>先看面试通知有没有着装要求。没有明确要求时，可以考虑简单的衬衫和长裤，或参考所应聘行业的日常着装。</p>

@@ -38,9 +38,11 @@
     }
   </script>
   <style>
-    .guide-photo { margin: 1.1rem 0; }
-    .guide-photo figcaption { font-size: .875rem; line-height: 1.45; }
-    .outfit-photo { display: block; width: min(100%, 25rem); height: auto; border-radius: .65rem; }
+    .practice-preview { display: grid; grid-template-columns: minmax(5.5rem, 36%) minmax(0, 1fr); align-items: center; gap: clamp(.65rem, 3vw, 1.25rem); margin: .85rem 0 1.15rem; }
+    .outfit-photo { display: block; width: 100%; height: auto; border-radius: .65rem; }
+    .practice-preview figcaption { min-width: 0; }
+    .practice-question { margin: 0 0 .55rem; font-size: clamp(1rem, 3vw, 1.25rem); line-height: 1.4; text-wrap: balance; }
+    .practice-note { margin: .55rem 0 0; color: #525650; font-size: .78rem; line-height: 1.45; }
 
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #1b1c19; background: #fbf9f4; }
     body { margin: 0; line-height: 1.75; line-break: strict; overflow-wrap: anywhere; }
@@ -73,12 +75,15 @@
   <main class="wrap">
     <article>
       <h1>첫 면접 복장 고르는 법</h1>
-      <p>먼저 면접 안내에 복장 지침이 있는지 확인하세요. 지침이 없다면 지원 직무와 면접 장소를 보고, 앉거나 걸을 때도 편한 단정한 옷을 골라 보세요.</p>
-      <a class="cta" id="interview-practice-link" href="/ko/?demo=interview">이 면접 코디 평가해 보기</a>
-      <figure class="guide-photo">
+      <figure class="practice-preview">
         <img class="outfit-photo" src="/guide-images/interview-outfit-light-blazer.jpg" width="600" height="800" alt="밝은 재킷과 검은 바지를 입은 첫 면접 코디 AI 예시">
-        <figcaption>AI로 만든 가상 성인 예시입니다. 로그인 없이 체험할 수 있고 답변은 저장되지 않아요.</figcaption>
+        <figcaption>
+          <p class="practice-question"><strong>이 재킷과 바지, 첫 면접에 어울리나요?</strong></p>
+          <a class="cta" id="interview-practice-link" href="/ko/?demo=interview">로그인 없이 평가하기</a>
+          <p class="practice-note">AI로 만든 가상 성인 예시입니다. 로그인 없이 체험할 수 있고 답변은 저장되지 않아요.</p>
+        </figcaption>
       </figure>
+      <p>먼저 면접 안내에 복장 지침이 있는지 확인하세요. 지침이 없다면 지원 직무와 면접 장소를 보고, 앉거나 걸을 때도 편한 단정한 옷을 골라 보세요.</p>
 
       <h2>면접이 자율복장이면 무엇을 입으면 되나요?</h2>
       <p>복장 안내가 자율복장이라면 셔츠에 단정한 슬랙스처럼 편하게 움직일 수 있는 조합부터 생각해 보세요. 정장 지침이 있으면 그 안내를 우선하세요.</p>
