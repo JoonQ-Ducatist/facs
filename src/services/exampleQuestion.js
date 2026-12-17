@@ -59,3 +59,16 @@ export function localizeExampleQuestion(question, locale, author) {
   const index = ['ko', 'zh', 'es'].indexOf(locale);
   return TEAM_DEMOS.get(question)?.[index] ?? question;
 }
+
+const AI_CAPTION = /(?:AI\s*(?:가상\s*성인\s*(?:코디\s*)?예시|예시(?:\/example)?|生成的虚构成年人|示例|example)|Fictional adult, AI-generated|Ejemplo con IA|Ejemplo ficticio adulto generado con IA)/iu;
+const AI_CAPTION_SUFFIX = new RegExp(
+  `(?:\\s*[·・|]\\s*${AI_CAPTION.source}|\\s*\\((?:FACt\\.Smack(?: 팀)?\\s*·\\s*)?${AI_CAPTION.source}\\))\\s*$`,
+  'iu',
+);
+
+export function feedQuestionPresentation(question, author, knownExample = false) {
+  const handle = author?.replace(/^@/, '').toLowerCase();
+  const teamExample = knownExample || handle === 'qa_facs_team' || question === INTERVIEW_EXAMPLE;
+  const clean = teamExample ? question?.replace(AI_CAPTION_SUFFIX, '') : question;
+  return { question: clean?.trim() ? clean : question, showAI: knownExample || clean !== question };
+}
