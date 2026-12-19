@@ -168,3 +168,32 @@ test('interview campaign stays limited to known values, routes, and events', () 
   assert.deepEqual(calls.at(-1), ['event', 'guest_demo_answered']);
   assert.doesNotMatch(JSON.stringify(calls), /private/);
 });
+
+
+test('first-date guide campaign tracks bounded four-language guide and practice events', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const reportSource = await readFile(new URL('../../server/gaInsights.js', import.meta.url), 'utf8');
+  const origin = 'https://www.factsmack.com';
+  const query = 'utm_source=github&utm_medium=community&utm_campaign=first_date_outfit_20261219';
+  const expected = {campaign_source:'github',campaign_medium:'community',campaign_name:'first_date_outfit_20261219'};
+  const calls = [];
+  const windowRef = {document:{head:{append(){}},querySelector:()=>({})},gtag:(...args)=>calls.push(args)};
+  const environment = {VITE_GA_MEASUREMENT_ID:'G-TEST123'};
+  for (const [locale,prefix] of [['en',''],['ko','/ko'],['zh','/zh'],['es','/es']]) {
+    for (const [url,events] of [
+      [prefix+'/guides/what-to-wear-on-a-first-date?'+query, ['date_guide_viewed','date_guide_practice_clicked']],
+      [prefix+'/?demo=date&'+query, ['guest_demo_opened','guest_demo_answered']],
+    ]) {
+      windowRef.location = new URL(url+'&utm_content=private',origin);
+      assert.deepEqual(campaignFields(windowRef),expected);
+      for (const event of events) {
+        assert.ok(reportSource.includes("'" + event + "'"));
+        assert.ok(trackGa4Event(event,{environment,windowRef,locale,ratingType:'outfit'}));
+        assert.deepEqual(calls.at(-1),['event',event,{...expected,facs_locale:locale,facs_rating_type:'outfit'}]);
+      }
+    }
+  }
+  assert.deepEqual(campaignFields({location:new URL('/zh/?demo=interview&'+query,origin)}),{});
+  assert.deepEqual(campaignFields({location:new URL('/zh/?demo=date&'+query.replace('github','private'),origin)}),{});
+  assert.doesNotMatch(JSON.stringify(calls),/private/);
+});

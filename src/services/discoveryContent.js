@@ -17,6 +17,7 @@ export const DISCOVERY_CONTENT = {
     ],
     practiceLabel: 'Probar una valoración sin cuenta',
     inviteLabel: 'Crear un enlace para pedir opiniones',
+    dateGuideLabel: "Qué ropa llevar a una primera cita",
     interviewGuideLabel: 'Cómo vestir para una primera entrevista de trabajo',
     guideLabel: 'Guía para elegir una foto de perfil profesional',
     policyLabels: ['Privacidad', 'Condiciones', 'Seguridad y denuncias'],
@@ -37,6 +38,7 @@ export const DISCOVERY_CONTENT = {
     ],
     practiceLabel: '免登录体验穿搭评价',
     inviteLabel: '创建链接，邀请朋友评价',
+    dateGuideLabel: "第一次约会怎么穿？",
     interviewGuideLabel: '第一次面试怎么穿？',
     guideLabel: '工作头像选择指南',
     policyLabels: ['隐私政策', '使用条款', '安全与举报'],
@@ -57,6 +59,7 @@ export const DISCOVERY_CONTENT = {
     ],
     practiceLabel: 'Try an outfit rating without an account',
     inviteLabel: 'Create a link to ask friends',
+    dateGuideLabel: "What to Wear on a First Date",
     interviewGuideLabel: 'What to Wear to a First Job Interview',
     guideLabel: 'Professional profile photo guide',
     policyLabels: ['Privacy', 'Terms', 'Safety & reports'],
@@ -77,6 +80,7 @@ export const DISCOVERY_CONTENT = {
     ],
     practiceLabel: '로그인 없이 코디 평가 체험하기',
     inviteLabel: '친구에게 평가받는 링크 만들기',
+    dateGuideLabel: "소개팅 코디, 첫 만남에 뭐 입지?",
     interviewGuideLabel: '첫 면접 복장 고르는 법',
     guideLabel: '업무용 프로필 사진 가이드',
     policyLabels: ['개인정보 처리방침', '이용약관', '안전·신고'],
@@ -93,6 +97,7 @@ export function renderDiscoveryBody(locale) {
         ${c.faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n        ')}
         <p>${['privacy', 'terms', 'safety'].map((p, i) => `<a href="${home}?policy=${p}">${escape(c.policyLabels[i])}</a>`).join(' · ')}</p>
         <p><a href="${home}guides/how-to-choose-a-profile-photo">${escape(c.guideLabel)}</a></p>
+        <p><a href="${home}guides/what-to-wear-on-a-first-date">${escape(c.dateGuideLabel)}</a></p>
         <p><a href="${home}guides/what-to-wear-to-a-job-interview">${escape(c.interviewGuideLabel)}</a></p>
         <nav aria-label="Language"><a href="/" hreflang="en" lang="en">English</a> · <a href="/ko/" hreflang="ko" lang="ko">한국어</a> · <a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a> · <a href="/es/" hreflang="es" lang="es">Español</a></nav>
       </main>`;

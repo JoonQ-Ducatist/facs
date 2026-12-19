@@ -2,7 +2,9 @@ import { uiText } from '../../services/uiText.js';
 import { useState } from 'react';
 import { growthRequest } from '../../services/growthApi.js';
 
-const interviewLabels = {
+const guideLabels = {
+  date_guide_viewed: { ko: "소개팅 코디 가이드 방문", en: "First-date guide views", zh: "约会穿搭指南访问", es: "Visitas a la guía de primera cita" },
+  date_guide_practice_clicked: { ko: "소개팅 가이드에서 체험 열기", en: "First-date guide practice clicks", zh: "从约会穿搭指南打开体验", es: "Aperturas de la prueba desde la guía de primera cita" },
   interview_guide_viewed: { ko: "면접 가이드 방문", en: "Interview guide views", zh: "面试指南访问", es: "Visitas a la guía de entrevistas" },
   interview_guide_practice_clicked: { ko: "면접 가이드에서 체험 열기", en: "Interview guide practice clicks", zh: "从面试指南打开体验", es: "Aperturas de la prueba desde la guía de entrevistas" },
 };
@@ -48,7 +50,7 @@ export default function ActivationInsights({ locale }) {
   const [results, setResults] = useState({});
   const [busy, setBusy] = useState(false);
   const current = results[days];
-  const label = name => interviewLabels[name]?.[locale] ?? (labels[name] ? (en ? labels[name][1] : uiText(locale, labels[name][0])) : name);
+  const label = name => guideLabels[name]?.[locale] ?? (labels[name] ? (en ? labels[name][1] : uiText(locale, labels[name][0])) : name);
   const contextLabel = name => contextLabels[name] ? (en ? contextLabels[name][1] : uiText(locale, contextLabels[name][0])) : ({ zh: '未分类', es: 'No especificado', en: 'Unspecified' }[locale] ?? '미분류');
   const formatLocale = { ko: 'ko-KR', en: 'en-GB', zh: 'zh-CN', es: 'es' }[locale];
   const value = number => number == null ? '—' : number.toLocaleString(formatLocale);
