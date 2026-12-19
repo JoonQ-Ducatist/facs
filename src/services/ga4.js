@@ -1,5 +1,6 @@
-const EVENT_NAMES = new Set(['interview_guide_viewed','interview_guide_practice_clicked','profile_guide_viewed','profile_guide_practice_clicked','authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
+const EVENT_NAMES = new Set(['interview_guide_viewed','interview_guide_practice_clicked','date_guide_viewed','date_guide_practice_clicked','profile_guide_viewed','profile_guide_practice_clicked','authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
 const INTERVIEW_GUIDE_PATH = /^(?:\/(?:ko|zh|es))?\/guides\/what-to-wear-to-a-job-interview(?:\.html|\/)?$/;
+const DATE_GUIDE_PATH = /^(?:\/(?:ko|zh|es))?\/guides\/what-to-wear-on-a-first-date(?:\.html|\/)?$/;
 const INTERVIEW_DEMO_PATH = /^\/(?:ko\/?|zh\/?|es\/?)?$/;
 const INTERVIEW_CAMPAIGN = 'interview_outfit_20261213';
 const INTERVIEW_CHANNEL_MEDIA = new Map([
@@ -19,6 +20,7 @@ const INTERVIEW_EVENTS = new Set([
   'guest_demo_opened',
   'guest_demo_answered',
 ]);
+const DATE_EVENTS = new Set(['date_guide_viewed', 'date_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered']);
 const PRODUCTION_HOSTS = new Set(['www.factsmack.com', 'factsmack.com']);
 
 function productionOrigin(windowRef) {
@@ -63,9 +65,24 @@ function interviewCampaignFields(location) {
   return {};
 }
 
+function dateCampaignFields(location) {
+  const path = location?.pathname;
+  const query = new URLSearchParams(location?.search);
+  if (!DATE_GUIDE_PATH.test(path) && !(INTERVIEW_DEMO_PATH.test(path) && query.get('demo') === 'date')) return {};
+  const source = query.get('utm_source');
+  const medium = query.get('utm_medium');
+  const campaign = query.get('utm_campaign');
+  if (campaign === 'first_date_outfit_20261219' && INTERVIEW_CHANNEL_MEDIA.get(source) === medium) {
+    return { campaign_source: source, campaign_medium: medium, campaign_name: campaign };
+  }
+  return {};
+}
+
 export function campaignFields(windowRef, documentRef) {
   const path = windowRef?.location?.pathname;
   if (isAuthReferral(documentRef)) return {};
+  const date = dateCampaignFields(windowRef?.location);
+  if (date.campaign_source) return date;
   const interview = interviewCampaignFields(windowRef?.location);
   if (interview.campaign_source || INTERVIEW_GUIDE_PATH.test(path)) return interview;
   const chinese = ['/zh', '/zh/', '/zh/guides/how-to-choose-a-profile-photo', '/zh/guides/how-to-choose-a-profile-photo.html'].includes(path);
@@ -145,9 +162,11 @@ export function initializeGa4({ environment = import.meta.env ?? {}, documentRef
 export function trackGa4Event(name, { environment = import.meta.env ?? {}, windowRef = globalThis.window, locale, ratingType } = {}) {
   if (!EVENT_NAMES.has(name) || !initializeGa4({ environment, windowRef, documentRef: windowRef?.document })) return false;
   try {
-    const dimensions = INTERVIEW_EVENTS.has(name) && !isAuthReferral(windowRef.document)
-      ? interviewCampaignFields(windowRef.location)
-      : {};
+    const dimensions = {};
+    if (!isAuthReferral(windowRef.document)) {
+      if (INTERVIEW_EVENTS.has(name)) Object.assign(dimensions, interviewCampaignFields(windowRef.location));
+      if (DATE_EVENTS.has(name)) Object.assign(dimensions, dateCampaignFields(windowRef.location));
+    }
     if (['en', 'ko', 'zh', 'es'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
     if (Object.keys(dimensions).length) windowRef.gtag('event', name, dimensions);

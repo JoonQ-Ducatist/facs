@@ -3,6 +3,7 @@ import { CHINESE_RATING_CHOICES, SPANISH_RATING_CHOICES } from '../growth/compar
 import AgeVotePanel from '../feed/AgeVotePanel.jsx';
 import agePreview from '../../assets/rating-demo-age-preview.jpg?inline';
 import outfitPreview from '../../assets/rating-demo-work-preview.jpg?inline';
+import datePreview from '../../assets/rating-demo-date-preview.jpg?inline';
 
 const agePhoto = `${import.meta.env.BASE_URL}guide-images/professional-profile-portrait.jpg`;
 const outfitPhoto = `${import.meta.env.BASE_URL}guide-images/interview-outfit-light-blazer.jpg`;
@@ -12,9 +13,22 @@ const interviewQuestion = {
   es: '¿Esta chaqueta y estos pantalones van bien para una primera entrevista?',
   zh: '这件西装外套和长裤适合第一次面试吗？',
 };
+const datePhoto = `${import.meta.env.BASE_URL}guide-images/first-date-cafe-outfit.jpg`;
+const dateQuestion = {
+  en: 'Does this cream knit and trousers outfit suit a casual coffee date?',
+  ko: '이 크림색 니트와 바지, 첫 카페 데이트에 어울리나요?',
+  zh: '这套米白色针织衫和浅色长裤适合第一次咖啡约会吗？',
+  es: '¿Este jersey color crema y pantalón claro van bien para una primera cita en un café?',
+};
+const dateAlt = {
+  en: 'AI example of an adult in a cream knit and light trousers meeting another adult outside a café',
+  ko: '카페 앞에서 상대방과 만나는 크림색 니트와 밝은 바지 차림의 가상 성인',
+  zh: 'AI 生成的虚构成年人穿米白色针织衫和浅色长裤在咖啡厅外与另一位成年人见面',
+  es: 'Ejemplo generado por IA de una persona adulta con jersey crema y pantalón claro que se encuentra con otra persona adulta frente a un café',
+};
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, onPracticeCompleted, onContinueRating, onAskFriends }) {
+export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, onPracticeCompleted, onContinueRating, onAskFriends }) {
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
@@ -35,6 +49,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
     ? ((locale === 'es' ? "¿Qué edad aparenta esta persona?" : locale === 'zh' ? "这位看起来几岁？" : en ? 'How old does this person look?' : '몇 살로 보이나요?'))
     : isProfile
       ? ((locale === 'es' ? "¿Es esta foto adecuada para un perfil de trabajo?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
+      : datePractice ? dateQuestion[locale] ?? dateQuestion.en
       : interviewPractice ? interviewQuestion[locale] ?? interviewQuestion.en
       : ((locale === 'es' ? "¿Es este atuendo adecuado para ir a trabajar de forma casual?" : locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
 
@@ -63,11 +78,14 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
       <div data-mode={mode} className="rating-demo overflow-hidden rounded-2xl border border-[#d9d4c9] bg-[#fbfaf6] text-[#1b1c19] shadow-sm">
         <DemoPhoto
           key={mode}
-          photo={usePortrait ? agePhoto : outfitPhoto}
-          preview={usePortrait ? agePreview : outfitPreview}
+          photo={usePortrait ? agePhoto : datePractice ? datePhoto : outfitPhoto}
+          preview={usePortrait ? agePreview : datePractice ? datePreview : outfitPreview}
+          width={!usePortrait && datePractice ? 590 : 600}
+          height={!usePortrait && datePractice ? 1050 : 800}
           locale={locale}
           alt={usePortrait
             ? ((locale === 'es' ? "Retrato de adulto con traje oscuro generado por IA" : locale === 'zh' ? "AI 生成的深色西装成人肖像" : en ? 'AI portrait of an adult in a dark suit' : '검은 정장을 입은 가상 성인 사진'))
+            : datePractice ? dateAlt[locale] ?? dateAlt.en
             : ((locale === 'es' ? "Chaqueta de traje clara con pantalones anchos oscuros" : locale === 'zh' ? "浅色西装外套搭配深色阔腿裤" : en ? 'Light blazer and dark wide-leg trousers' : '밝은 재킷과 검은 와이드 팬츠를 입은 출근 코디'))}
         />
         <div className="rating-demo__prompt p-3.5">
@@ -105,7 +123,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
   );
 }
 
-function DemoPhoto({ photo, preview, alt, locale }) {
+function DemoPhoto({ photo, preview, alt, locale, width, height }) {
   const en = locale === 'en';
   const [loadState, setLoadState] = useState('loading');
   const [retry, setRetry] = useState(0);
@@ -113,12 +131,12 @@ function DemoPhoto({ photo, preview, alt, locale }) {
 
   return (
     <div className="rating-demo__photo relative" data-expanded={expanded}>
-      <img src={preview} width="600" height="800" alt={alt} />
+      <img src={preview} width={width} height={height} alt={alt} />
       <img
         key={retry}
         src={retry ? `${photo}?retry=${retry}` : photo}
-        width="600"
-        height="800"
+        width={width}
+        height={height}
         alt=""
         className="rating-demo__full"
         data-ready={loadState === 'ready'}

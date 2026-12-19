@@ -103,6 +103,22 @@
       "destination": "/zh/guides/what-to-wear-to-a-job-interview.html"
     },
     {
+      "source": "/guides/what-to-wear-on-a-first-date",
+      "destination": "/guides/what-to-wear-on-a-first-date.html"
+    },
+    {
+      "source": "/ko/guides/what-to-wear-on-a-first-date",
+      "destination": "/ko/guides/what-to-wear-on-a-first-date.html"
+    },
+    {
+      "source": "/zh/guides/what-to-wear-on-a-first-date",
+      "destination": "/zh/guides/what-to-wear-on-a-first-date.html"
+    },
+    {
+      "source": "/es/guides/what-to-wear-on-a-first-date",
+      "destination": "/es/guides/what-to-wear-on-a-first-date.html"
+    },
+    {
       "source": "/s/:postId",
       "destination": "/api/share?post=:postId"
     },

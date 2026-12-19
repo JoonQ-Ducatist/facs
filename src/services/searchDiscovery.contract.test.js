@@ -18,7 +18,7 @@ test('public discovery metadata identifies the service without presenting subjec
   assert.doesNotMatch(html, /AggregateRating|FAQPage/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/ko\/<\/loc>/);
-  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 12);
+  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 16);
   assert.doesNotMatch(sitemap, /<loc>\/<\/loc>/);
   const robots = await readFile(new URL('../../public/robots.txt', import.meta.url), 'utf8');
   assert.match(robots, /^Sitemap: https:\/\/www\.factsmack\.com\/sitemap\.xml$/m);
@@ -111,4 +111,36 @@ test('interview guides and profile photos are discoverable in all four locales',
     const file = await readFile(new URL(`../../public${photo}`, import.meta.url));
     assert.equal(file.readUInt16BE(), 0xffd8);
   }
+});
+
+
+test('first-date guides and demo share the localized question, public image and canonical routes', async () => {
+  const image = '/guide-images/first-date-cafe-outfit.jpg';
+  const slug = '/guides/what-to-wear-on-a-first-date';
+  const origin = 'https://www.factsmack.com';
+  const [sitemap, home, demo, config] = await Promise.all(['public/sitemap.xml','index.html','src/features/auth/RatingDemoCard.jsx','vercel.json'].map(file => readFile(new URL('../../' + file, import.meta.url), 'utf8')));
+  const rewrites = JSON.parse(config).rewrites;
+  for (const [locale, language, prefix] of [['en','en',''], ['ko','ko','/ko'], ['zh','zh-Hans','/zh'], ['es','es','/es']]) {
+    const path = prefix + slug;
+    const html = await readFile(new URL('../..' + path + '.html', import.meta.url), 'utf8');
+    const question = html.match(/class="practice-question"><strong>(.*?)<\/strong>/)[1];
+    assert.ok(demo.includes(question));
+    assert.ok(html.includes('lang="' + language + '"'));
+    assert.ok(html.includes('rel="canonical" href="' + origin + path + '"'));
+    assert.ok(html.includes('src="' + image + '"'));
+    assert.ok(html.includes('href="' + prefix + '/?demo=date' + (locale === 'en' ? '&amp;locale=en' : '') + '"'));
+    const entry = sitemap.split('<url>').find(value => value.includes('<loc>' + origin + path + '</loc>'));
+    assert.ok(entry.includes('<image:loc>' + origin + image + '</image:loc>'));
+    for (const [l,p] of [['en',''], ['ko','/ko'], ['zh-Hans','/zh'], ['es','/es'], ['x-default','']]) {
+      assert.ok(entry.includes('hreflang="' + l + '" href="' + origin + p + slug + '"'));
+      assert.ok(html.includes('hreflang="' + l + '" href="' + origin + p + slug + '"'));
+    }
+    assert.ok(localizeSeoHtml(home,locale).includes('href="' + path + '"'));
+    assert.deepEqual(rewrites.find(route => route.source === path), {source:path,destination:path+'.html'});
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema.inLanguage, language);
+    assert.equal(schema.mainEntityOfPage, origin + path);
+  }
+  const file = await readFile(new URL('../../public'+image,import.meta.url));
+  assert.equal(file.readUInt16BE(),0xffd8);
 });

@@ -83,6 +83,10 @@ export default defineConfig(({ mode }) => {
       'ko/guides/what-to-wear-to-a-job-interview.html',
       'es/guides/what-to-wear-to-a-job-interview.html',
       'zh/guides/what-to-wear-to-a-job-interview.html',
+      'guides/what-to-wear-on-a-first-date.html',
+      'ko/guides/what-to-wear-on-a-first-date.html',
+      'zh/guides/what-to-wear-on-a-first-date.html',
+      'es/guides/what-to-wear-on-a-first-date.html',
     ] } },
     base: process.env.VITE_BASE_PATH ?? '/',
   };

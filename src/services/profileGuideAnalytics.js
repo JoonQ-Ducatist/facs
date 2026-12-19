@@ -4,8 +4,9 @@ import { normalizeLocale } from './locale.js';
 import { supabase } from './supabaseClient.js';
 
 const interviewLink = document.getElementById('interview-practice-link');
-const link = interviewLink ?? document.getElementById('profile-practice-link');
-const guideEventPrefix = interviewLink ? 'interview_guide' : 'profile_guide';
+const dateLink = document.getElementById('date-practice-link');
+const link = dateLink ?? interviewLink ?? document.getElementById('profile-practice-link');
+const guideEventPrefix = dateLink ? 'date_guide' : interviewLink ? 'interview_guide' : 'profile_guide';
 const { campaign_source, campaign_medium, campaign_name } = campaignFields(window, document);
 if (link && campaign_source) {
   const destination = new URL(link.href);
@@ -28,6 +29,6 @@ async function classify() {
   if (!error && data) setAnalyticsAudience({ ready: true, profile: data });
 }
 
-const dimensions = { locale: normalizeLocale(document.documentElement.lang) ?? 'en', ratingType: interviewLink ? 'outfit' : 'profile' };
+const dimensions = { locale: normalizeLocale(document.documentElement.lang) ?? 'en', ratingType: interviewLink || dateLink ? 'outfit' : 'profile' };
 link?.addEventListener('click', () => trackGa4Event(`${guideEventPrefix}_practice_clicked`, dimensions));
 void classify().then(() => trackGa4Event(`${guideEventPrefix}_viewed`, dimensions)).catch(() => {});
