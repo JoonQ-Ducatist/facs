@@ -1,0 +1,35 @@
+name: IndexNow changed public guides
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'guides/*.html'
+      - 'ko/guides/*.html'
+      - 'zh/guides/*.html'
+      - 'es/guides/*.html'
+      - 'public/*.txt'
+      - 'scripts/submit-indexnow.py'
+      - '.github/workflows/indexnow.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: facs-indexnow-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Wait for matching public guides then submit once
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: python3 scripts/submit-indexnow.py --before "$BEFORE_SHA" --after "$AFTER_SHA"
+

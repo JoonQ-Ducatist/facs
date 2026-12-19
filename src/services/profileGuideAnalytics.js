@@ -5,8 +5,9 @@ import { supabase } from './supabaseClient.js';
 
 const interviewLink = document.getElementById('interview-practice-link');
 const dateLink = document.getElementById('date-practice-link');
-const link = dateLink ?? interviewLink ?? document.getElementById('profile-practice-link');
-const guideEventPrefix = dateLink ? 'date_guide' : interviewLink ? 'interview_guide' : 'profile_guide';
+const comparisonLink = document.getElementById('comparison-practice-link');
+const link = comparisonLink ?? dateLink ?? interviewLink ?? document.getElementById('profile-practice-link');
+const guideEventPrefix = comparisonLink ? 'comparison_guide' : dateLink ? 'date_guide' : interviewLink ? 'interview_guide' : 'profile_guide';
 const { campaign_source, campaign_medium, campaign_name } = campaignFields(window, document);
 if (link && campaign_source) {
   const destination = new URL(link.href);
@@ -29,6 +30,6 @@ async function classify() {
   if (!error && data) setAnalyticsAudience({ ready: true, profile: data });
 }
 
-const dimensions = { locale: normalizeLocale(document.documentElement.lang) ?? 'en', ratingType: interviewLink || dateLink ? 'outfit' : 'profile' };
+const dimensions = { locale: normalizeLocale(document.documentElement.lang) ?? 'en', ratingType: comparisonLink || interviewLink || dateLink ? 'outfit' : 'profile' };
 link?.addEventListener('click', () => trackGa4Event(`${guideEventPrefix}_practice_clicked`, dimensions));
 void classify().then(() => trackGa4Event(`${guideEventPrefix}_viewed`, dimensions)).catch(() => {});

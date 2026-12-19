@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { growthRequest } from '../../services/growthApi.js';
 
 const guideLabels = {
+  comparison_guide_viewed: { ko: '비교 가이드 방문', en: 'Comparison guide views', zh: '比较指南访问', es: 'Visitas a la guía comparativa' },
+  comparison_guide_practice_clicked: { ko: '비교 가이드에서 체험 열기', en: 'Comparison guide practice clicks', zh: '从比较指南打开体验', es: 'Aperturas de prueba desde la comparativa' },
   date_guide_viewed: { ko: "소개팅 코디 가이드 방문", en: "First-date guide views", zh: "约会穿搭指南访问", es: "Visitas a la guía de primera cita" },
   date_guide_practice_clicked: { ko: "소개팅 가이드에서 체험 열기", en: "First-date guide practice clicks", zh: "从约会穿搭指南打开体验", es: "Aperturas de la prueba desde la guía de primera cita" },
   interview_guide_viewed: { ko: "면접 가이드 방문", en: "Interview guide views", zh: "面试指南访问", es: "Visitas a la guía de entrevistas" },
