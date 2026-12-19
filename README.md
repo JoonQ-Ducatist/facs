@@ -3,6 +3,19 @@
 > **첫인상을 직관에서 데이터로.**  
 > 사진/짧은 영상을 올리고, 실제 사람들의 빠른 평가를 통해 상황별 첫인상을 데이터로 확인하는 글로벌 플랫폼.
 
+## Try FACt.Smack
+
+[**FACt.Smack — Photo & Outfit Feedback**](https://www.factsmack.com/) is a multilingual community for subjective photo, outfit and profile feedback from real people. Try a sample outfit with no account. Sign in to publish your own public YES/NO photo and create an invitation link that friends can use without registering.
+
+| Language | Try an example and get outfit ideas |
+|---|---|
+| 한국어 | [로그인 없이 면접 코디 평가 체험](https://www.factsmack.com/ko/guides/what-to-wear-to-a-job-interview?utm_source=github&utm_medium=community&utm_campaign=interview_outfit_20261213) |
+| English | [Try rating an interview outfit without signing in](https://www.factsmack.com/guides/what-to-wear-to-a-job-interview?utm_source=github&utm_medium=community&utm_campaign=interview_outfit_20261213) |
+| 简体中文 | [第一次面试穿搭，免登录体验真人评价的流程](https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview?utm_source=github&utm_medium=community&utm_campaign=interview_zh_20261213) |
+| Español | [Prueba a valorar ropa de entrevista sin registrarte](https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview?utm_source=github&utm_medium=community&utm_campaign=interview_outfit_20261213) |
+
+The example photos are AI-generated fictional adults. Practice answers are not saved. Real member ratings are subjective. Public invitation links remain valid for seven days, and the photo stays public.
+
 ![FACt.Smack Preview](assets/images/card1_business.jpg)
 
 ---
