@@ -119,6 +119,22 @@
       "destination": "/es/guides/what-to-wear-on-a-first-date.html"
     },
     {
+      "source": "/guides/compare-photo-feedback-services",
+      "destination": "/guides/compare-photo-feedback-services.html"
+    },
+    {
+      "source": "/ko/guides/compare-photo-feedback-services",
+      "destination": "/ko/guides/compare-photo-feedback-services.html"
+    },
+    {
+      "source": "/zh/guides/compare-photo-feedback-services",
+      "destination": "/zh/guides/compare-photo-feedback-services.html"
+    },
+    {
+      "source": "/es/guides/compare-photo-feedback-services",
+      "destination": "/es/guides/compare-photo-feedback-services.html"
+    },
+    {
       "source": "/s/:postId",
       "destination": "/api/share?post=:postId"
     },

@@ -1,6 +1,7 @@
 import { analyticsAccessToken } from './googleAccess.js';
 
 export const GA_INSIGHT_EVENTS = [
+  'comparison_guide_viewed', 'comparison_guide_practice_clicked',
   'interview_guide_viewed', 'interview_guide_practice_clicked',
   'date_guide_viewed', 'date_guide_practice_clicked',
   'profile_guide_viewed', 'profile_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered',

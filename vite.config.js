@@ -87,6 +87,10 @@ export default defineConfig(({ mode }) => {
       'ko/guides/what-to-wear-on-a-first-date.html',
       'zh/guides/what-to-wear-on-a-first-date.html',
       'es/guides/what-to-wear-on-a-first-date.html',
+      'guides/compare-photo-feedback-services.html',
+      'ko/guides/compare-photo-feedback-services.html',
+      'zh/guides/compare-photo-feedback-services.html',
+      'es/guides/compare-photo-feedback-services.html',
     ] } },
     base: process.env.VITE_BASE_PATH ?? '/',
   };
