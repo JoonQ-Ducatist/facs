@@ -10,10 +10,13 @@ export const DISCOVERY_CONTENT = {
     faqHeading: 'Preguntas frecuentes',
     faq: [
       ['¿Puedo probar una valoración sin cuenta?', 'Sí. Valora una foto de ejemplo sin iniciar sesión. Las respuestas de prueba no se guardan.'],
+      ['¿Pueden votar mis amigos sin registrarse?', 'Sí. Inicia sesión para publicar una foto pública con valoración de sí o no y crea un enlace de invitación válido durante 7 días. Tus amigos pueden votar desde el enlace sin crear una cuenta. La foto sigue siendo pública.'],
       ['¿Cómo puedo pedir una opinión?', 'Inicia sesión con Google o correo, elige una categoría y comparte una foto o un video con tu pregunta.'],
       ['¿Las valoraciones son objetivas?', 'Son opiniones personales. No son estándares objetivos de apariencia, una verificación de edad ni asesoramiento profesional.'],
       ['¿Puedo eliminar una publicación?', 'Puedes eliminar tus publicaciones y los archivos adjuntos. Los registros de denuncias y revisiones se conservan según la política de privacidad.'],
     ],
+    practiceLabel: 'Probar una valoración sin cuenta',
+    inviteLabel: 'Crear un enlace para pedir opiniones',
     interviewGuideLabel: 'Cómo vestir para una primera entrevista de trabajo',
     guideLabel: 'Guía para elegir una foto de perfil profesional',
     policyLabels: ['Privacidad', 'Condiciones', 'Seguridad y denuncias'],
@@ -27,10 +30,13 @@ export const DISCOVERY_CONTENT = {
     faqHeading: '常见问题',
     faq: [
       ['不注册也能体验评价吗？', '可以。无需登录即可评价示例照片，体验答案不会保存。'],
+      ['朋友不注册也能给穿搭照片投票吗？', '可以。登录后发布一张公开的二选一照片并创建有效期为 7 天的邀请链接，朋友通过链接无需注册即可投票。照片仍是公开的。'],
       ['怎样征求意见？', '使用邮箱或 Google 登录，选择类别，上传照片或短视频并附上问题。'],
       ['评价是客观判断吗？', '评价和年龄估计是个人观点，不代表客观外貌标准、真实年龄验证或专业意见。'],
       ['可以删除发布的内容吗？', '可以删除自己的内容以及相关媒体。举报与审核记录的处理遵循隐私声明。'],
     ],
+    practiceLabel: '免登录体验穿搭评价',
+    inviteLabel: '创建链接，邀请朋友评价',
     interviewGuideLabel: '第一次面试怎么穿？',
     guideLabel: '工作头像选择指南',
     policyLabels: ['隐私政策', '使用条款', '安全与举报'],
@@ -44,10 +50,13 @@ export const DISCOVERY_CONTENT = {
     faqHeading: 'Questions about FACt.Smack',
     faq: [
       ['Can I try rating a photo without an account?', 'Yes. Rate a sample photo without signing in. Practice answers aren’t saved.'],
+      ['Can friends vote on my outfit photo without signing up?', 'Yes. Sign in, publish a public YES/NO photo and create a 7-day invitation link. Friends can vote through that link without creating an account. The photo remains public.'],
       ['How can I get feedback on a photo or outfit?', 'Sign in with Google or email, choose a category, and share a photo or video with your question. Other members can leave feedback.'],
       ['Are the ratings an objective assessment?', 'No. YES/NO choices and perceived-age estimates reflect individual opinions, not objective attractiveness, verified age or professional advice.'],
       ['Can I delete what I post?', 'Yes. You can delete your own posts and their attached media. Separate report and review records follow the retention rules in the Privacy Notice.'],
     ],
+    practiceLabel: 'Try an outfit rating without an account',
+    inviteLabel: 'Create a link to ask friends',
     interviewGuideLabel: 'What to Wear to a First Job Interview',
     guideLabel: 'Professional profile photo guide',
     policyLabels: ['Privacy', 'Terms', 'Safety & reports'],
@@ -61,10 +70,13 @@ export const DISCOVERY_CONTENT = {
     faqHeading: 'FACt.Smack 자주 묻는 질문',
     faq: [
       ['로그인 없이 사진 평가를 체험할 수 있나요?', '네. 예시 사진은 로그인 없이 평가할 수 있고 체험 답변은 저장되지 않아요.'],
+      ['친구가 가입 없이 내 코디 사진에 투표할 수 있나요?', '네. 로그인 후 전체 공개 YES/NO 사진을 올리고 7일 동안 사용할 수 있는 초대 링크를 만들면 친구는 가입 없이 링크에서 평가할 수 있어요. 사진은 전체 공개 상태입니다.'],
       ['사진이나 코디에 대한 피드백은 어떻게 받나요?', 'Google 또는 이메일로 로그인한 뒤 카테고리를 선택하고 질문과 사진·영상을 공유하세요. 다른 회원들이 피드백을 남길 수 있습니다.'],
       ['평가는 객관적인 판단인가요?', '아니요. 호감·비호감과 예상 나이는 참여자 개인의 의견이며, 객관적인 외모 판단·실제 나이 인증·전문적인 조언이 아닙니다.'],
       ['게시한 콘텐츠를 삭제할 수 있나요?', '네. 본인 게시물과 연결 미디어를 삭제할 수 있습니다. 별도 신고·검토 기록은 개인정보 처리방침의 보존 기준을 따릅니다.'],
     ],
+    practiceLabel: '로그인 없이 코디 평가 체험하기',
+    inviteLabel: '친구에게 평가받는 링크 만들기',
     interviewGuideLabel: '첫 면접 복장 고르는 법',
     guideLabel: '업무용 프로필 사진 가이드',
     policyLabels: ['개인정보 처리방침', '이용약관', '안전·신고'],
@@ -76,6 +88,7 @@ export function renderDiscoveryBody(locale) {
   const home = localeHome(locale);
   return `<main style="max-width:640px;margin:48px auto;padding:24px;font-family:Arial,sans-serif;line-height:1.7">
         <h1>${escape(c.heading)}</h1><p>${escape(c.intro)}</p><p>${escape(c.safety)}</p>
+        <p><a href="${home}?demo=outfit${locale === 'en' ? '&amp;locale=en' : ''}">${escape(c.practiceLabel)}</a> · <a href="${home}?intent=upload${locale === 'en' ? '&amp;locale=en' : ''}">${escape(c.inviteLabel)}</a></p>
         <h2>${escape(c.faqHeading)}</h2>
         ${c.faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n        ')}
         <p>${['privacy', 'terms', 'safety'].map((p, i) => `<a href="${home}?policy=${p}">${escape(c.policyLabels[i])}</a>`).join(' · ')}</p>
