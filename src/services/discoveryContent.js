@@ -3,7 +3,7 @@ import { localeHome } from './locale.js';
 export const DISCOVERY_CONTENT = {
   es: {
     title: 'FACt.Smack | Opiniones sobre fotos y atuendos',
-    description: 'Pide opiniones sobre tus fotos, atuendos y fotos de perfil. Comparte una foto o un video para recibir valoraciones o prueba un ejemplo sin iniciar sesión.',
+    description: 'Valora un atuendo sin registrarte. Comparte una foto de tu look o de perfil y pide opiniones sobre tu ropa a personas reales.',
     heading: 'Opiniones sobre fotos y atuendos',
     intro: 'FACt.Smack es una comunidad de fotos y videos. Comparte un atuendo o una foto de perfil con una pregunta y recibe opiniones de otros miembros: sí o no, o una estimación de la edad aparente.',
     safety: 'Google usa tu correo y datos básicos de perfil para autenticarte. FACt.Smack no genera imágenes ni videos con IA. Se prohíbe el contenido ilegal y el contenido sexual no consentido.',
@@ -23,7 +23,7 @@ export const DISCOVERY_CONTENT = {
   },
   zh: {
     title: 'FACt.Smack｜照片、穿搭与头像反馈',
-    description: '分享照片或短视频，获得其他会员对照片、穿搭和头像的主观反馈。也可免登录先体验评价。',
+    description: '无需登录即可体验穿搭评价。分享日常穿搭或头像照片，向真实用户征求搭配建议和照片点评。',
     heading: '一起看看照片、穿搭和头像',
     intro: 'FACt.Smack 是一个照片和短视频社区。带着问题分享日常穿搭或头像，收集其他会员的二选一意见或年龄估计。',
     safety: 'Google 登录使用邮箱和基本资料验证账号。FACt.Smack 不提供 AI 图像或视频生成。禁止违法内容及未经同意的色情内容。',
@@ -43,7 +43,7 @@ export const DISCOVERY_CONTENT = {
   },
   en: {
     title: 'FACt.Smack | Photo & Outfit Feedback',
-    description: 'Get subjective photo, outfit and profile feedback from real people. Share photos or videos and collect YES/NO or perceived-age ratings on FACt.Smack.',
+    description: 'Try rating an outfit photo online without an account. Share your outfit or profile photo and get feedback from real people on FACt.Smack.',
     heading: 'Photo and outfit feedback from real people',
     intro: 'FACt.Smack is a photo and video community. Share your everyday looks, outfits and profile photos with a question, receive subjective YES/NO or perceived-age feedback from other members, and view the collected results.',
     safety: 'Google sign-in is used to authenticate your account with your email and basic profile. FACt.Smack does not generate AI images or videos. Unlawful and non-consensual sexual content is prohibited.',
@@ -63,7 +63,7 @@ export const DISCOVERY_CONTENT = {
   },
   ko: {
     title: 'FACt.Smack | 사진·코디·프로필 피드백',
-    description: '사진·코디·프로필에 대한 실제 사람들의 주관적인 피드백을 받아보세요. FACt.Smack에서 사진·영상을 공유하고 호감·비호감 또는 예상 나이 평가를 모아 확인하세요.',
+    description: '로그인 없이 코디 평가를 체험해 보세요. 내 데일리룩, 옷차림이나 프로필 사진을 공유하고 실제 사람들의 의견을 받아보세요.',
     heading: '사람들이 전하는 사진·코디·프로필 피드백',
     intro: 'FACt.Smack은 사진·영상 커뮤니티입니다. 오늘의 모습, 코디나 프로필 사진을 질문과 함께 공유하고, 다른 회원의 주관적인 호감·비호감 또는 예상 나이 평가를 모아 결과를 확인하세요.',
     safety: 'Google 로그인은 이메일과 기본 프로필로 계정을 인증하는 데 사용합니다. FACt.Smack은 AI 이미지·영상 생성 서비스가 아니며, 불법 콘텐츠와 동의 없는 성적 콘텐츠는 금지합니다.',
