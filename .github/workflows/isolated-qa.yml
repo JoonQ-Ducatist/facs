@@ -45,6 +45,10 @@ jobs:
           process.env.FACS_LOCAL_SUPABASE_SERVICE_ROLE_KEY = status.SERVICE_ROLE_KEY ?? status.SECRET_KEY;
           await import('./scripts/qa/local-account-e2e.mjs');
           NODE
+      - name: Record local test failure
+        if: failure()
+        run: |
+          docker logs supabase_db_facs --tail 100 2>&1 | grep -E 'ERROR:|DETAIL:|CONTEXT:' | tail -25 || true
       - name: Stop disposable local project
         if: always()
         run: supabase stop --no-backup
