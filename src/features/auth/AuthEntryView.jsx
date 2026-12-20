@@ -22,8 +22,9 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
   const demoMilestones = useRef(new Set());
 
   function trackDemoMilestone(name, ratingType) {
-    if (demoMilestones.current.has(name)) return;
-    if (trackGa4Event(name, { locale, ratingType })) demoMilestones.current.add(name);
+    const key = `${name}:${ratingType}`;
+    if (demoMilestones.current.has(key)) return;
+    if (trackGa4Event(name, { locale, ratingType })) demoMilestones.current.add(key);
   }
 
   useEffect(() => {
@@ -178,7 +179,10 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
             ) : <ProviderButton compact={selectedProvider !== 'email'} selected={selectedProvider === 'email'} label={(locale === 'es' ? "Continuar con correo electrónico" : locale === 'zh' ? "使用邮箱继续" : locale === 'en' ? 'Continue with email' : '이메일로 계속하기')} icon="mail" onClick={openEmailSignIn} disabled={!ageConfirmed} />}
             {providerNotice && <p role="status" className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 w-max max-w-[94%] -translate-x-1/2 rounded-lg border border-[#ecd8a8]/65 bg-[#132438]/95 px-3 py-1.5 text-center text-[10px] font-semibold leading-relaxed text-white shadow-lg after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:border-x-[5px] after:border-t-[5px] after:border-x-transparent after:border-t-[#132438]/95">{providerNotice}</p>}
           </div>
-          <Dialog.Root open={demoOpen} onOpenChange={setDemoOpen}>
+          <Dialog.Root open={demoOpen} onOpenChange={(open) => {
+            if (open) demoMilestones.current.clear();
+            setDemoOpen(open);
+          }}>
             <Dialog.Trigger type="button" className="auth-demo-trigger">{demoLabel}</Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="auth-demo-overlay" />
@@ -202,7 +206,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                   </Dialog.Close>
                 </div>
                 <div className="auth-demo-dialog__body">
-                  <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} datePractice={datePractice} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
+                  <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} datePractice={datePractice} onPracticeOpened={(ratingType) => trackDemoMilestone('guest_demo_opened', ratingType)} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
                     trackDemoMilestone('guest_demo_signin_clicked', ratingType);
                     demoExitAction.current = onRatingIntent;
                     setDemoOpen(false);

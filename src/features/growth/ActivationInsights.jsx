@@ -51,6 +51,7 @@ export default function ActivationInsights({ locale }) {
   const [days, setDays] = useState(7);
   const [results, setResults] = useState({});
   const [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState('interview');
   const current = results[days];
   const label = name => guideLabels[name]?.[locale] ?? (labels[name] ? (en ? labels[name][1] : uiText(locale, labels[name][0])) : name);
   const contextLabel = name => contextLabels[name] ? (en ? contextLabels[name][1] : uiText(locale, contextLabels[name][0])) : ({ zh: '未分类', es: 'No especificado', en: 'Unspecified' }[locale] ?? '미분류');
@@ -75,7 +76,15 @@ export default function ActivationInsights({ locale }) {
   }
   const ga = current?.ga;
   const invites = current?.invites;
-  const funnelDenominator = ga?.funnel?.[0]?.users;
+  const guideNames = {
+    interview: { ko: '면접', en: 'Interview', zh: '面试', es: 'Entrevista' },
+    date: { ko: '데이트', en: 'Date', zh: '约会', es: 'Cita' },
+    profile: { ko: '프로필', en: 'Profile', zh: '头像', es: 'Perfil' },
+    comparison: { ko: '서비스 비교', en: 'Comparison', zh: '服务比较', es: 'Comparativa' },
+  };
+  const activeGuide = ga?.guideFunnels ? guide : 'profile';
+  const funnel = ga?.guideFunnels?.[activeGuide] ?? { steps: ga?.funnel, limited: ga?.limited?.funnel };
+  const funnelDenominator = funnel.steps?.[0]?.users;
   const ratio = (count, total) => count == null || total == null ? null : `${value(count)} / ${value(total)}`;
   const outcome = item => typeof item === 'string' ? item : value(item);
   return <section data-no-translate className="space-y-3 rounded-xl border border-[#d7d1c5] bg-[#f9f7f2] p-3" aria-busy={busy}>
@@ -90,9 +99,12 @@ export default function ActivationInsights({ locale }) {
     {!current ? <p className="text-xs text-[#525650]">{locale === 'es' ? "Selecciona un período y carga las estadísticas." : en ? 'Select a period and load insights.' : uiText(locale, "기간을 선택해 유입과 평가 지표를 조회하세요.")}</p> : <>
       <div className={card}>
         <h3 className="text-xs font-bold">{locale === 'es' ? "Guía → primera calificación guardada" : en ? 'Guide → first saved rating' : uiText(locale, "가이드에서 첫 평가까지")}</h3>
-        {ga?.funnel ? <><Counts rows={ga.funnel.map(step => [label(step.name), ratio(step.users, funnelDenominator)])} value={outcome} />
+        <div className="flex flex-wrap gap-1" role="group" aria-label={{ ko: '가이드 선택', en: 'Choose guide', zh: '选择指南', es: 'Elegir guía' }[locale]}>
+          {(ga?.guideFunnels ? Object.keys(guideNames) : ['profile']).map(name => <button key={name} type="button" aria-pressed={activeGuide === name} onClick={() => setGuide(name)} className="min-h-9 rounded-md border border-[#d7d1c5] px-2 text-xs aria-pressed:bg-[#eee5d2] aria-pressed:border-[#735c00]">{guideNames[name][locale]}</button>)}
+        </div>
+        {funnel.steps ? <><Counts rows={funnel.steps.map(step => [label(step.name), ratio(step.users, funnelDenominator)])} value={outcome} />
           <p className="text-[11px] text-[#525650]">{locale === 'es' ? "Usuarios de GA4 que completaron los pasos en orden. Cada paso siguiente debe ocurrir dentro de los 30 minutos." : en ? 'GA4 users who completed the steps in order. Each next step must occur within 30 minutes.' : uiText(locale, "순서대로 진행한 GA4 사용자 수입니다. 다음 단계는 직전 단계에서 30분 이내에 완료해야 합니다.")}</p>
-          {ga.limited.funnel && <p role="status" className="text-[11px]">{partial}</p>}</> : <p className="text-xs">{unavailable}</p>}
+          {funnel.limited && <p role="status" className="text-[11px]">{partial}</p>}</> : <p className="text-xs">{unavailable}</p>}
       </div>
       <div className={card}>
         <h3 className="text-xs font-bold">{locale === 'es' ? "Práctica y calificaciones" : en ? 'Practice & ratings' : uiText(locale, "체험과 평가")}</h3>

@@ -7,7 +7,8 @@ export const GA_INSIGHT_EVENTS = [
   'profile_guide_viewed', 'profile_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered',
   'guest_demo_signin_clicked', 'first_vote', 'rating_followup_opened', 'rating_followup_unavailable', 'rating_followup_saved',
 ];
-const GUIDE_STEPS = ['profile_guide_viewed', 'profile_guide_practice_clicked', 'guest_demo_answered', 'first_vote'];
+const GUIDES = { funnel: 'profile', funnelInterview: 'interview', funnelDate: 'date', funnelComparison: 'comparison' };
+const guideSteps = guide => [`${guide}_guide_viewed`, `${guide}_guide_practice_clicked`, 'guest_demo_answered', 'first_vote'];
 
 export function gaInsightRequests(days) {
   if (![7, 30].includes(days)) throw Error('INPUT');
@@ -25,17 +26,17 @@ export function gaInsightRequests(days) {
       dateRanges, dimensions: [{ name: 'customEvent:facs_locale' }, { name: 'customEvent:facs_rating_type' }, { name: 'eventName' }],
       metrics, dimensionFilter, limit: 100,
     },
-    funnel: {
+    ...Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => [section, {
       dateRanges,
       funnel: {
         isOpenFunnel: false,
-        steps: GUIDE_STEPS.map((name, index) => ({
+        steps: guideSteps(guide).map((name, index) => ({
           name,
           ...(index ? { withinDurationFromPriorStep: '1800s' } : {}),
           filterExpression: { funnelEventFilter: { eventName: name } },
         })),
       },
-    },
+    }])),
   };
 }
 
@@ -52,18 +53,21 @@ function limited(report, table = report) {
     || (table?.rowCount ?? 0) > (table?.rows?.length ?? 0));
 }
 
-export function summarizeGaInsights({ totals, channels, context, funnel }) {
+export function summarizeGaInsights({ totals, channels, context, ...funnelReports }) {
   const dimensions = row => row.dimensionValues?.map(i => i.value) ?? [];
   const metric = (row, index = 0) => readMetric(row.metricValues?.[index]?.value);
   const countByEvent = new Map((totals?.rows ?? []).map(row => [dimensions(row)[0], metric(row)]));
-  const funnelTable = funnel?.funnelTable;
-  const userMetric = funnelTable?.metricHeaders?.findIndex(metric => metric.name === 'activeUsers') ?? -1;
-  const steps = new Map();
-  for (const row of funnelTable?.rows ?? []) {
-    const [step] = dimensions(row);
-    if (step) steps.set(step.replace(/^\d+\.\s*/, ''), userMetric < 0 ? null : metric(row, userMetric));
-  }
-  const funnelLimited = limited(funnel, funnelTable);
+  const guideFunnels = Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => {
+    const report = funnelReports[section];
+    const table = report?.funnelTable;
+    const userMetric = table?.metricHeaders?.findIndex(metric => metric.name === 'activeUsers') ?? -1;
+    const steps = new Map();
+    for (const row of table?.rows ?? []) {
+      const [step] = dimensions(row);
+      if (step) steps.set(step.replace(/^\d+\.\s*/, ''), userMetric < 0 ? null : metric(row, userMetric));
+    }
+    return [guide, { steps: table && userMetric >= 0 ? guideSteps(guide).map(name => ({ name, users: steps.get(name) ?? null })) : null, limited: limited(report, table) }];
+  }));
   return {
     totals: totals ? GA_INSIGHT_EVENTS.map(name => ({ name, count: countByEvent.get(name) ?? null })) : null,
     channels: channels ? (channels.rows ?? []).flatMap(row => {
@@ -74,10 +78,9 @@ export function summarizeGaInsights({ totals, channels, context, funnel }) {
       const [locale, ratingType, event] = dimensions(row);
       return GA_INSIGHT_EVENTS.includes(event) ? [{ locale, ratingType, event, events: metric(row) }] : [];
     }) : null,
-    funnel: funnelTable && userMetric >= 0 ? GUIDE_STEPS.map(name => ({
-      name, users: steps.get(name) ?? null,
-    })) : null,
-    limited: { totals: limited(totals), channels: limited(channels), context: limited(context), funnel: funnelLimited },
+    guideFunnels,
+    funnel: guideFunnels.profile.steps,
+    limited: { totals: limited(totals), channels: limited(channels), context: limited(context), funnel: guideFunnels.profile.limited },
   };
 }
 
@@ -87,7 +90,7 @@ export async function loadGaInsights(days, env = process.env, fetcher = fetch) {
   if (!/^\d+$/.test(property)) throw Error('UNAVAILABLE');
   const token = await analyticsAccessToken(env, fetcher);
   const results = await Promise.allSettled(Object.entries(requests).map(async ([section, body]) => {
-    const method = section === 'funnel' ? 'v1alpha:runFunnelReport' : 'v1beta:runReport';
+    const method = section.startsWith('funnel') ? 'v1alpha:runFunnelReport' : 'v1beta:runReport';
     const [version, operation] = method.split(':');
     const response = await fetcher(`https://analyticsdata.googleapis.com/${version}/properties/${property}:${operation}`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

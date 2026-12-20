@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.FACS_LOCAL_SUPABASE_URL;
 const key = process.env.FACS_LOCAL_SUPABASE_PUBLISHABLE_KEY;
+const serviceKey = process.env.FACS_LOCAL_SUPABASE_SERVICE_ROLE_KEY;
 
 if (!url || !key) throw new Error('FACS_LOCAL_SUPABASE_URL and FACS_LOCAL_SUPABASE_PUBLISHABLE_KEY are required.');
 
 const host = new URL(url).hostname;
 if (!['127.0.0.1', 'localhost'].includes(host)) throw new Error('Local account E2E only permits a local Supabase URL.');
+if (!serviceKey) throw new Error('A local-only service role key is required for the invitation journey.');
+process.env.VITE_SUPABASE_URL = url;
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = key;
+process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
+const { POST: guestFeedback } = await import('../../api/feedback.js');
 
 const suffix = randomUUID().slice(0, 8);
 const password = `facs-local-e2e-${suffix}-only`;
@@ -20,7 +26,7 @@ function clearLocalE2eFixtures() {
   execFileSync('docker', ['exec', 'supabase_db_facs', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', E2E_CLEANUP_SQL], { stdio: 'pipe' });
 }
 
-clearLocalE2eFixtures();
+if (!process.env.CI) clearLocalE2eFixtures();
 
 async function personalizedFeedPostIds(client) {
   const { data, error } = await client.rpc('get_personalized_feed_post_ids', {
@@ -50,7 +56,8 @@ async function createMember(label) {
 
 const uploader = await createMember('uploader');
 const evaluator = await createMember('evaluator');
-const image = new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: 'image/png' });
+const image = new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aMEUAAAAASUVORK5CYII=', 'base64')], { type: 'image/png' });
+const rights = { input_rights_confirmed: true, input_rights_document_version: 'photo-rights-v1' };
 
 const { data: prepared, error: prepareError } = await uploader.client.rpc('create_post_upload_with_visibility', {
   input_category: 'outfit',
@@ -60,6 +67,7 @@ const { data: prepared, error: prepareError } = await uploader.client.rpc('creat
   input_age_max: null,
   input_media: [{ type: 'image', mimeType: 'image/png', byteSize: image.size, durationMs: null }],
   input_visibility: 'public',
+  ...rights,
 });
 if (prepareError || !prepared?.length) throw prepareError ?? new Error('Upload preparation returned no target.');
 
@@ -84,6 +92,7 @@ const { data: followerPrepared, error: followerPrepareError } = await uploader.c
   input_age_max: null,
   input_media: [{ type: 'image', mimeType: 'image/png', byteSize: image.size, durationMs: null }],
   input_visibility: 'followers',
+  ...rights,
 });
 if (followerPrepareError || !followerPrepared?.length) throw followerPrepareError ?? new Error('Follower-only upload preparation returned no target.');
 const followerTarget = followerPrepared[0];
@@ -119,17 +128,67 @@ const { data: aggregates, error: aggregateError } = await uploader.client.rpc('g
 if (aggregateError) throw aggregateError;
 assert.equal(Number(aggregates?.[0]?.yes_count), 1, 'Uploader did not receive evaluator aggregate.');
 
-const { error: reportError } = await evaluator.client.from('reports').insert({
-  reporter_id: evaluator.user.id,
-  target_type: 'post',
-  target_id: post.id,
-  reason: 'spam',
+const duplicateVote = await evaluator.client.from('votes').insert({ post_id: post.id, voter_id: evaluator.user.id, choice: 'no' });
+assert(duplicateVote.error, 'A second member vote must be rejected.');
+const note = await evaluator.client.rpc('save_feedback_note', { target_post_id: post.id, input_note: 'natural' });
+if (note.error) throw note.error;
+
+const { data: agePrepared, error: agePrepareError } = await uploader.client.rpc('create_post_upload_with_visibility', {
+  input_category: 'perceived_age', input_evaluation: 'numeric_age', input_question: 'Local age rating',
+  input_age_min: 20, input_age_max: 65, input_media: [{ type: 'image', mimeType: 'image/png', byteSize: image.size, durationMs: null }],
+  input_visibility: 'public', ...rights,
+});
+if (agePrepareError || !agePrepared?.length) throw agePrepareError ?? Error('Age upload was not prepared.');
+const ageTarget = agePrepared[0];
+const ageUpload = await uploader.client.storage.from('facs-media').upload(ageTarget.storage_path, image, { contentType: 'image/png' });
+if (ageUpload.error) throw ageUpload.error;
+const agePublish = await uploader.client.rpc('publish_post_upload', { target_post_id: ageTarget.post_id });
+if (agePublish.error) throw agePublish.error;
+const ageVote = await evaluator.client.from('votes').insert({ post_id: ageTarget.post_id, voter_id: evaluator.user.id, perceived_age: 34 });
+if (ageVote.error) throw ageVote.error;
+const ageAggregate = await uploader.client.rpc('get_published_post_aggregates', { target_post_ids: [ageTarget.post_id] });
+if (ageAggregate.error) throw ageAggregate.error;
+assert.equal(Number(ageAggregate.data?.[0]?.average_age), 34, 'Numeric vote aggregate did not reach the owner.');
+
+const started = await uploader.client.rpc('manage_feedback_test', { target_post_id: post.id, operation: 'start' });
+if (started.error) throw started.error;
+const token = randomBytes(32).toString('hex');
+const tokenDigest = createHash('sha256').update(token).digest('hex');
+const invitation = await uploader.client.rpc('manage_feedback_test', { target_post_id: post.id, operation: 'invite', token_digest: tokenDigest });
+if (invitation.error) throw invitation.error;
+const requestInvite = (action, cookie, extra = {}) => guestFeedback(new Request('https://www.factsmack.com/api/feedback', {
+  method: 'POST', headers: { origin: 'https://www.factsmack.com', 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+  body: JSON.stringify({ token, action, ...extra }),
+}));
+const opened = await requestInvite('open');
+assert.equal(opened.status, 200, 'Guest invite must open.');
+const cookie = opened.headers.get('set-cookie')?.split(';')[0];
+assert(cookie);
+assert.equal((await opened.json()).alreadySubmitted, false);
+const media = await requestInvite('image', cookie);
+assert.equal(media.status, 200, 'Guest must be able to view only the invited image.');
+assert.deepEqual(Buffer.from(await media.arrayBuffer()), Buffer.from(await image.arrayBuffer()));
+const response = await requestInvite('vote', cookie, { choice: 'yes', ageConfirmed: true });
+assert.equal(response.status, 200, 'Guest choice must save.');
+const repeated = await requestInvite('vote', cookie, { choice: 'no', ageConfirmed: true });
+assert.equal(repeated.status, 409, 'Duplicate guest submission must be blocked.');
+assert.equal((await repeated.json()).code, 'ALREADY_VOTED');
+const ownerResults = await uploader.client.rpc('list_my_feedback_tests', {});
+if (ownerResults.error) throw ownerResults.error;
+assert.equal(ownerResults.data?.posts?.find(item => item.id === post.id)?.inviteVotes, 1);
+const revoked = await uploader.client.rpc('manage_feedback_test', { target_post_id: post.id, operation: 'revoke' });
+if (revoked.error) throw revoked.error;
+assert.equal((await requestInvite('open', cookie)).status, 404, 'Revoked invite must be unavailable.');
+console.log('Isolated auth, public/followers uploads, binary/age votes, note and invitation lifecycle passed.');
+
+const { data: submittedReport, error: reportError } = await evaluator.client.rpc('submit_post_report', {
+  target_post_id: post.id,
+  input_reason: 'spam',
 });
 if (reportError) throw reportError;
-
-const { data: reports, error: reportReadError } = await evaluator.client.from('reports').select('target_id,reason').eq('target_id', post.id);
-if (reportReadError) throw reportReadError;
-assert.deepEqual(reports, [{ target_id: post.id, reason: 'spam' }], 'Evaluator cannot read their own private report.');
+assert(submittedReport, 'Report intake RPC did not return a receipt.');
+const { error: reportReadError } = await evaluator.client.from('reports').select('target_id,reason').eq('target_id', post.id);
+assert.equal(reportReadError?.code, '42501', 'Member must not read the internal review table.');
 
 const { error: blockError } = await evaluator.client.from('blocks').insert({ blocker_id: evaluator.user.id, blocked_id: uploader.user.id });
 if (blockError) throw blockError;
@@ -141,4 +200,4 @@ const blockedFeedIds = await personalizedFeedPostIds(evaluator.client);
 assert(!blockedFeedIds.has(post.id), 'A blocked author remains in the evaluator feed.');
 
 console.log(JSON.stringify({ ok: true, postId: post.id, publishedAt: post.published_at, uploader: uploader.handle, evaluator: evaluator.handle, followersOnly: true, reportAccepted: true, blockHidden: true }));
-clearLocalE2eFixtures();
+if (!process.env.CI) clearLocalE2eFixtures();
