@@ -40,7 +40,7 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
   }
   function feedbackTarget(card) {
     const current = stateRef.current;
-    if (!eligible || current.completed.length !== 1 || current.completed[0] !== card.id) return;
+    if (!eligible || !votedIds?.has(card.id)) return;
     return nextPhotoNeedingFeedback(cards, card.id, votedIds, current.skipped, userId);
   }
   function next(card,skip=false) {
@@ -48,7 +48,7 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
     const skipped=skip?[...new Set([...current.skipped,card.id])].slice(-100):current.skipped;
     if(skip){save({...current,skipped});if(eligible)trackEvent('rating_skipped');}
     const firstRatingNext = !skip && eligible && current.completed.length === 1 && current.completed[0] === card.id;
-    const preferred = firstRatingNext ? feedbackTarget(card) : null;
+    const preferred = skip ? null : feedbackTarget(card);
     if (firstRatingNext && (followup.current?.owner !== userId || (preferred && !followup.current.postId))) {
       followup.current = { owner: userId, postId: preferred?.id };
       trackEvent(preferred ? 'rating_followup_opened' : 'rating_followup_unavailable', { locale, category: preferred?.category, evaluationType: preferred?.evaluationType });
@@ -59,10 +59,11 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
   async function vote(value,card) {
     const owner=userId;
     const result=await onVote(value,card);
-    if(!result?.ok||!result.server||!eligible||ownerRef.current!==owner)return;
+    if(ownerRef.current!==owner)return;
+    if(!result?.ok||!result.server||!eligible)return result;
     const current=stateRef.current;
     const updated=confirmedRating(current,card.id);
-    if(updated===current)return;
+    if(updated===current)return result;
     const returning=current.days.length>0&&!current.days.includes(dayKey());
     save(updated);trackEvent('rating_vote_saved');
     if (current.completed.length === 1 && followup.current?.owner === owner && followup.current.postId === card.id) {
@@ -70,6 +71,7 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
     }
     if(returning)trackEvent('rating_returned');
     if(updated.completed.length===3)trackEvent('rating_session_completed');
+    return result;
   }
   return {starter,state,notice,hasMore,setGoal(goal){save({...stateRef.current,goal:ratingGoal(goal)});},weekDays:weekParticipation(state.days),vote,next,feedbackTarget,start(){if(!starter)return;trackEvent('rating_prompt_started');save({...stateRef.current,dismissed:true,curated:true});moveTo(starter);},dismiss(){save({...stateRef.current,dismissed:true,curated:false});}};
 }

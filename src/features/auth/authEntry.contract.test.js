@@ -71,8 +71,8 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.doesNotMatch(demoSource, /Skip example|예시 건너뛰기/);
   assert.match(demoSource, /photo=\{usePortrait \? agePhoto : datePractice \? datePhoto : outfitPhoto\}/);
   assert.match(authSource, /if \(demoOpen\) trackDemoMilestone\('guest_demo_opened', profilePractice \? 'profile' : 'outfit'\)/);
-  assert.match(authSource, /if \(demoMilestones.current.has\(name\)\) return;/);
-  assert.match(authSource, /profilePractice=\{profilePractice\} interviewPractice=\{interviewPractice\} datePractice=\{datePractice\} onPracticeCompleted=\{\(ratingType\) => trackDemoMilestone\('guest_demo_answered', ratingType\)\}/);
+  assert.match(authSource, /if \(demoMilestones.current.has\(key\)\) return;/);
+  assert.match(authSource, /profilePractice=\{profilePractice\} interviewPractice=\{interviewPractice\} datePractice=\{datePractice\} onPracticeOpened=\{[^}]+\} onPracticeCompleted=\{\(ratingType\) => trackDemoMilestone\('guest_demo_answered', ratingType\)\}/);
   assert.match(authSource, /onContinueRating=\{\(ratingType\) => \{\s*trackDemoMilestone\('guest_demo_signin_clicked', ratingType\)/);
   const guide = await readFile(new URL('../../../guides/how-to-choose-a-profile-photo.html', import.meta.url), 'utf8');
   assert.match(guide, /href="\/\?demo=profile&amp;locale=en"/);
@@ -82,7 +82,7 @@ test('authentication restores the photo-backed login and opens rating practice i
   assert.match(demoSource, /onClick=\{\(\) => submitPracticeAnswer\(value\)\}/);
   assert.match(styles, /\.auth-demo-dialog \{[^}]*max-height: min\(78dvh/);
   assert.match(styles, /\.auth-demo-dialog__body \{[^}]*overflow-y: auto/);
-  assert.match(styles, /@media \(max-height: 680px\) and \(orientation: portrait\) \{[\s\S]*?max-height: 24dvh/);
+  assert.match(styles, /@media \(max-height: 680px\) and \(orientation: portrait\) \{[\s\S]*?max-height: 23dvh/);
   assert.match(styles, /rating-demo__photo\[data-expanded="true"\][^}]*59dvh/);
   assert.match(demoSource, /data-expanded=\{expanded\}/);
   assert.match(authSource, /Only public YES\/NO photos support invitation links/);

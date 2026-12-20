@@ -141,7 +141,7 @@ test('interview campaign stays limited to known values, routes, and events', () 
   const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
   for (const [url, events] of [
     [`/es/guides/what-to-wear-to-a-job-interview?${query}`, ['interview_guide_viewed', 'interview_guide_practice_clicked']],
-    [`/es/?demo=interview&${query}&utm_content=private`, ['guest_demo_opened', 'guest_demo_answered']],
+    [`/es/?demo=interview&${query}&utm_content=private`, ['guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked']],
   ]) {
     windowRef.location = new URL(url, origin);
     for (const name of events) {

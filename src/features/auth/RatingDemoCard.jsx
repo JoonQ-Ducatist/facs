@@ -10,7 +10,7 @@ const outfitPhoto = `${import.meta.env.BASE_URL}guide-images/interview-outfit-li
 const interviewQuestion = {
   en: 'Would this blazer and trousers work for a first interview?',
   ko: '이 재킷과 바지, 첫 면접에 어울리나요?',
-  es: '¿Esta chaqueta y estos pantalones van bien para una primera entrevista?',
+  es: '¿Este atuendo va bien para una primera entrevista?',
   zh: '这件西装外套和长裤适合第一次面试吗？',
 };
 const datePhoto = `${import.meta.env.BASE_URL}guide-images/first-date-cafe-outfit.jpg`;
@@ -18,7 +18,7 @@ const dateQuestion = {
   en: 'Does this cream knit and trousers outfit suit a casual coffee date?',
   ko: '이 크림색 니트와 바지, 첫 카페 데이트에 어울리나요?',
   zh: '这套米白色针织衫和浅色长裤适合第一次咖啡约会吗？',
-  es: '¿Este jersey color crema y pantalón claro van bien para una primera cita en un café?',
+  es: '¿Este atuendo va bien para una primera cita en un café?',
 };
 const dateAlt = {
   en: 'AI example of an adult in a cream knit and light trousers meeting another adult outside a café',
@@ -28,7 +28,7 @@ const dateAlt = {
 };
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, onPracticeCompleted, onContinueRating, onAskFriends }) {
+export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, onPracticeOpened, onPracticeCompleted, onContinueRating, onAskFriends }) {
   const [mode, setMode] = useState('outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
@@ -57,6 +57,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
     if (nextMode === mode) return;
     setMode(nextMode);
     setAnswer(null);
+    onPracticeOpened?.(nextMode === 'outfit' && profilePractice ? 'profile' : nextMode);
   }
 
   function submitPracticeAnswer(value) {
@@ -91,13 +92,13 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
         <div className="rating-demo__prompt p-3.5">
           <h2 id="rating-demo-question" className="font-headline text-xl font-extrabold leading-tight">{question}</h2>
           <p className="rating-demo__intro mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-2 text-xs font-semibold leading-snug">
-            <strong>{(locale === 'es' ? "No es necesario iniciar sesión" : locale === 'zh' ? "无需登录" : en ? 'No sign-in needed' : '로그인 없이 체험')}</strong>
-            <span>{(locale === 'es' ? "No hay una respuesta correcta, elige según tu primera impresión." : locale === 'zh' ? "没有标准答案，凭第一印象选。" : en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.')}</span>
+            <strong>{(locale === 'es' ? "Sin iniciar sesión" : locale === 'zh' ? "无需登录" : en ? 'No sign-in needed' : '로그인 없이 체험')}</strong>
+            <span>{(locale === 'es' ? "Elige según tu primera impresión." : locale === 'zh' ? "没有标准答案，凭第一印象选。" : en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.')}</span>
           </p>
           {answer === null ? (isAge ? (
-            <div className="mt-3"><AgeVotePanel locale={locale} card={ageExample} color="#8be2d0" onVote={submitPracticeAnswer} showQuestion={false} /></div>
+            <div className="rating-demo__answers mt-3"><AgeVotePanel locale={locale} card={ageExample} color="#8be2d0" onVote={submitPracticeAnswer} showQuestion={false} /></div>
           ) : (
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rating-demo__answers mt-3 grid grid-cols-2 gap-2">
               {Object.entries(answerLabels).map(([value, label]) => (
                 <button key={value} type="button" data-choice={value} onClick={() => submitPracticeAnswer(value)} className="rating-demo__choice">{label}</button>
               ))}
@@ -109,14 +110,15 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
           )}
           <p className="mt-2 text-xs text-[#525650]">{(locale === 'es' ? "Las respuestas de la prueba no se guardarán." : locale === 'zh' ? "体验答案不会保存。" : en ? 'Practice answers aren’t saved.' : '체험 답변은 저장되지 않아요.')}</p>
           {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
-            {(locale === 'es' ? "Iniciar sesión para valorar fotos" : locale === 'zh' ? "登录后评价照片" : en ? 'Sign in to rate photos' : '로그인하고 피드에서 평가하기')}
+            {(locale === 'es' ? "Valorar otra foto · Iniciar sesión" : locale === 'zh' ? "登录后继续评价照片" : en ? 'Sign in to rate another photo' : '로그인하고 다음 사진 평가하기')}
           </button>}
-          {hasAnswer && ratingType === 'outfit' && onAskFriends && <button type="button" onClick={onAskFriends} className="mt-2 min-h-11 px-2 text-xs font-semibold text-[#735c00] underline underline-offset-2">
+          {hasAnswer && <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2">
+          {ratingType === 'outfit' && onAskFriends && <button type="button" onClick={onAskFriends} className="min-h-11 px-2 text-xs font-semibold text-[#735c00] underline underline-offset-2">
             {{ ko: '내 코디에 대한 의견도 물어보기', en: 'Ask friends about my outfit', zh: '请朋友评价我的穿搭', es: 'Pedir opinión sobre mi atuendo' }[locale]}
           </button>}
-          {hasAnswer && <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
+          <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
             {(locale === 'es' ? "Intentarlo de nuevo" : locale === 'zh' ? "再试一次" : en ? 'Try again' : '다시 체험하기')}
-          </button>}
+          </button></div>}
         </div>
       </div>
     </section>

@@ -12,6 +12,9 @@ test('GA insight requests include bounded periods, channel sessions, context, an
   assert.ok(report.totals.dimensionFilter.filter.inListFilter.values.includes('rating_followup_unavailable'));
   assert.deepEqual(report.context.dimensions.map(d => d.name), ['customEvent:facs_locale','customEvent:facs_rating_type','eventName']);
   assert.equal(report.funnel.funnel.isOpenFunnel, false);
+  for (const [section, guide] of [['funnelInterview','interview'], ['funnelDate','date'], ['funnelComparison','comparison']]) {
+    assert.equal(report[section].funnel.steps[0].filterExpression.funnelEventFilter.eventName, guide + '_guide_viewed');
+  }
   assert.deepEqual(report.funnel.funnel.steps.map(s => s.filterExpression.funnelEventFilter.eventName), [
     'profile_guide_viewed','profile_guide_practice_clicked','guest_demo_answered','first_vote',
   ]);
@@ -29,6 +32,8 @@ test('GA insight summary keeps missing, limited, and zero rows distinct', () => 
   assert.deepEqual(model.channels[0], {source:'youtube / organic_video',campaign:'en-first',event:'first_vote',events:2,sessions:1});
   assert.equal(model.funnel[0].users, 3);
   assert.equal(model.funnel[1].users, null);
+  assert.equal(model.guideFunnels.interview.steps, null);
+  assert.equal(model.guideFunnels.profile.steps[0].users, 3);
   assert.equal(model.context, null);
 });
 

@@ -19,8 +19,9 @@ const INTERVIEW_EVENTS = new Set([
   'interview_guide_practice_clicked',
   'guest_demo_opened',
   'guest_demo_answered',
+  'guest_demo_signin_clicked',
 ]);
-const DATE_EVENTS = new Set(['date_guide_viewed', 'date_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered']);
+const DATE_EVENTS = new Set(['date_guide_viewed', 'date_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked']);
 const PRODUCTION_HOSTS = new Set(['www.factsmack.com', 'factsmack.com']);
 
 function productionOrigin(windowRef) {
