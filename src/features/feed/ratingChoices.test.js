@@ -12,23 +12,30 @@ test('Chinese rating labels preserve arbitrary binary questions and comparison c
   assert.deepEqual(CHINESE_RATING_CHOICES.profile, ['这张可以', '换张试试']);
 });
 
-test('translucent feed rating choices meet normal text contrast over the darkest photo', async () => {
+test('translucent photo rating controls and result panel guarantee readable text over bright photos', async () => {
   const styles = await readFile(new URL('../../styles/global.css', import.meta.url), 'utf8');
-  const shared = styles.match(/^\.rating-demo__mode, \.rating-demo__choice, \.feed-rating-choice \{([^}]+)\}/m)?.[1];
-  assert.match(shared, /background: var\(--rating-control-tint\)/);
-  assert.match(shared, /color: var\(--rating-control-accent\)/);
-  const feed = styles.match(/^\.feed-rating-choice \{([^}]+)\}/m)?.[1];
-  const opacity = Number(feed.match(/var\(--rating-control-tint\) (\d+)%, transparent/)[1]) / 100;
-  assert.ok(opacity > 0 && opacity < 1);
-  const luminance = (hex, alpha = 1) => {
-    const components = hex.match(/../g).map(channel => parseInt(channel, 16) * alpha / 255)
-      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * components[0] + 0.7152 * components[1] + 0.0722 * components[2];
+  const scrim = styles.match(/--xc-photo-scrim: ([\d ]+);/)[1].trim().split(/ +/).map(Number);
+  const scrimOpacity = Number(styles.match(/--xc-photo-scrim-opacity: ([\d.]+);/)[1]);
+  const panelOpacity = Number(styles.match(/--xc-photo-panel-opacity: ([\d.]+);/)[1]);
+  const buttonOpacity = Number(styles.match(/--xc-photo-button-opacity: ([\d.]+);/)[1]);
+  const rgb = hex => hex.match(/../g).map(channel => parseInt(channel, 16));
+  const luminance = channels => channels.map(channel => channel / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  const contrast = (foreground, alpha) => {
+    const background = scrim.map(channel => channel * alpha + 255 * (1 - alpha));
+    return (luminance(foreground) + 0.05) / (luminance(background) + 0.05);
   };
+  assert.equal(panelOpacity, .24);
+  assert.ok(buttonOpacity > 0 && buttonOpacity < 1);
+  assert.ok(contrast([255, 255, 255], scrimOpacity) >= 4.5);
+  const buttonAlpha = 1 - (1 - scrimOpacity) * (1 - buttonOpacity);
+  const panelAlpha = 1 - (1 - scrimOpacity) * (1 - panelOpacity);
   for (const choice of ['yes', 'no']) {
-    const declaration = styles.split(`.feed-rating-choice[data-choice="${choice}"] {`)[1]?.split('}')[0];
-    const foreground = luminance(declaration.match(/--rating-control-accent: #([a-f\d]{6});/i)[1]);
-    const background = luminance(declaration.match(/--rating-control-tint: #([a-f\d]{6});/i)[1], opacity);
-    assert.ok((background + 0.05) / (foreground + 0.05) >= 4.5);
+    const foreground = rgb(styles.match(new RegExp('--xc-photo-' + choice + ': #([a-f0-9]{6});', 'i'))[1]);
+    assert.ok(contrast(foreground, buttonAlpha) >= 4.5);
+    assert.ok(contrast(foreground, panelAlpha) >= 4.5);
   }
+  assert.match(styles, /background: rgb\(var\(--xc-photo-scrim\) \/ var\(--xc-photo-panel-opacity\)\)/);
+  assert.match(styles, /--xc-touch-target: 44px/);
 });

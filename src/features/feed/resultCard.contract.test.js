@@ -11,7 +11,8 @@ test('result card exposes accessible result context without a new visible summar
   assert.match(resultCard, /card\?\.media\?\.\[0\]/);
   assert.match(resultCard, /sr-only/);
   assert.doesNotMatch(resultCard, /object-cover/);
-  assert.doesNotMatch(resultCard, /<header/);
+  assert.doesNotMatch(resultCard, /<header|<article/);
+  assert.match(resultCard, /<section data-no-translate className="feed-result"/);
 });
 
 test('result card keeps localized category, sample count, and existing actions', () => {
@@ -19,7 +20,7 @@ test('result card keeps localized category, sample count, and existing actions',
   assert.match(resultCard, /sampleCount/);
   assert.match(resultCard, /onBoost &&/);
   assert.match(resultCard, /onStartUpload &&/);
-  assert.match(feed, /import ResultCard from '\.\/ResultCard\.jsx'/);
+  assert.match(feed, /import ResultCard, \{ ResultActions \} from '\.\/ResultCard\.jsx'/);
   assert.match(feed, /<ResultCard locale=\{locale\} card=\{card\} category=\{category\}/);
 });
 

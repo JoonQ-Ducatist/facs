@@ -124,7 +124,11 @@ test('portrait single-post cards fit below fixed navigation with native scrollin
   const source = await readFile(resolve(featureRoot, 'FeedView.jsx'), 'utf8');
   const styles = await readFile(resolve(featureRoot, '../../styles/global.css'), 'utf8');
   assert.doesNotMatch(source, /onTouchMove=\{.*preventDefault|scrollRoot\.scrollTop =/);
-  assert.match(styles, /@media \(max-width: 1023px\) and \(orientation: portrait\) \{[\s\S]*?\.editorial-main--feed \.media-carousel--scroll > \.feed-post-card \{\s*height: min\(720px, calc\(100dvh - 132px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\)\);\s*min-height: min\(480px, calc\(100dvh - 132px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\)\);/);
+  assert.match(styles, /\.editorial-main--feed \.media-carousel--scroll > \.feed-post-card \{[^}]*height: auto;/);
+  assert.match(styles, /min-height: min\(720px, calc\(100dvh - 132px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\)\);/);
+  assert.match(styles, /\.feed-photo-stage \{[\s\S]*?grid-template-rows: minmax\(176px, 1fr\) auto;/);
+  assert.match(source, /className="h-full w-full object-contain object-center"/);
+  assert.match(source, /<div className="feed-photo-stage">[\s\S]*?<div className="card-details">[\s\S]*?<\/div>[\s\S]*?className="feed-post-actions"/);
 });
 
 test('feed pages content and activates media only near the scroll viewport', async () => {
@@ -154,10 +158,11 @@ test('a server-eligible low-rating post invites more feedback without technical 
   const card = await readFile(resolve(featureRoot, 'ResultCard.jsx'), 'utf8');
   const app = await readFile(resolve(featureRoot, '../../App.jsx'), 'utf8');
   const styles = await readFile(resolve(featureRoot, '../../styles/global.css'), 'utf8');
-  assert.match(source, /if \(total === 0\) return <ResultCard locale=\{locale\}[\s\S]*?onBoost=\{onBoost\}/);
+  assert.match(source, /const boostAction = isOwnPost && boostEligible && !boostRequested && onBoost/);
+  assert.match(source, /<ResultActions locale=\{locale\} onBoost=\{boostAction\}/);
   assert.match(card, /onBoost && <button type="button" onClick=\{onBoost\}/);
-  assert.match(source, /onBoost \? \(locale === 'en' \? 'No ratings yet\. Ask more people what they think\.'/);
-  assert.match(source, /: \(locale === 'en' \? 'No ratings yet\.' : '아직 평가가 모이지 않았어요\.'\)/);
+  assert.match(source, /onBoost \? [\s\S]*?'No ratings yet\. Ask more people what they think\.'/);
+  assert.match(source, /locale === 'en' \? 'No ratings yet\.' : '아직 평가가 모이지 않았어요\.'/);
   assert.match(source, /더 많은 사람의 생각을 들어보세요/);
   assert.match(card, /더 많은 사람에게 물어보기/);
   assert.match(card, /Ask more people/);
@@ -165,7 +170,7 @@ test('a server-eligible low-rating post invites more feedback without technical 
   assert.match(card, /Showing this to more people/);
   assert.doesNotMatch(card, /MVP 무료 부스트|무료로 더 노출하기|Free MVP Boost|Boost for free/);
   assert.doesNotMatch(source, /canOfferBoost/);
-  assert.match(source, /sampleStatus=\{sampleStatus\} boostRequested=\{boostRequested\} onBoost=\{onBoost\}/);
+  assert.match(source, /sampleStatus=\{sampleStatus\} boostRequested=\{boostRequested\}/);
   assert.doesNotMatch(source, /Boost · ₩1,000/);
   assert.match(app, /role="status" className="app-toast fixed left-1\/2 z-\[100\]/);
   assert.match(styles, /\.app-toast \{ top: calc\(96px \+ env\(safe-area-inset-top\)\); pointer-events: none; \}/);
