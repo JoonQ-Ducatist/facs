@@ -26,7 +26,7 @@ function clearLocalE2eFixtures() {
   execFileSync('docker', ['exec', 'supabase_db_facs', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', E2E_CLEANUP_SQL], { stdio: 'pipe' });
 }
 
-clearLocalE2eFixtures();
+if (!process.env.CI) clearLocalE2eFixtures();
 
 async function personalizedFeedPostIds(client) {
   const { data, error } = await client.rpc('get_personalized_feed_post_ids', {
@@ -179,18 +179,16 @@ assert.equal(ownerResults.data?.posts?.find(item => item.id === post.id)?.invite
 const revoked = await uploader.client.rpc('manage_feedback_test', { target_post_id: post.id, operation: 'revoke' });
 if (revoked.error) throw revoked.error;
 assert.equal((await requestInvite('open', cookie)).status, 404, 'Revoked invite must be unavailable.');
+console.log('Isolated auth, public/followers uploads, binary/age votes, note and invitation lifecycle passed.');
 
-const { error: reportError } = await evaluator.client.from('reports').insert({
-  reporter_id: evaluator.user.id,
-  target_type: 'post',
-  target_id: post.id,
-  reason: 'spam',
+const { data: submittedReport, error: reportError } = await evaluator.client.rpc('submit_post_report', {
+  target_post_id: post.id,
+  input_reason: 'spam',
 });
 if (reportError) throw reportError;
-
-const { data: reports, error: reportReadError } = await evaluator.client.from('reports').select('target_id,reason').eq('target_id', post.id);
-if (reportReadError) throw reportReadError;
-assert.deepEqual(reports, [{ target_id: post.id, reason: 'spam' }], 'Evaluator cannot read their own private report.');
+assert(submittedReport, 'Report intake RPC did not return a receipt.');
+const { error: reportReadError } = await evaluator.client.from('reports').select('target_id,reason').eq('target_id', post.id);
+assert.equal(reportReadError?.code, '42501', 'Member must not read the internal review table.');
 
 const { error: blockError } = await evaluator.client.from('blocks').insert({ blocker_id: evaluator.user.id, blocked_id: uploader.user.id });
 if (blockError) throw blockError;
@@ -202,4 +200,4 @@ const blockedFeedIds = await personalizedFeedPostIds(evaluator.client);
 assert(!blockedFeedIds.has(post.id), 'A blocked author remains in the evaluator feed.');
 
 console.log(JSON.stringify({ ok: true, postId: post.id, publishedAt: post.published_at, uploader: uploader.handle, evaluator: evaluator.handle, followersOnly: true, reportAccepted: true, blockHidden: true }));
-clearLocalE2eFixtures();
+if (!process.env.CI) clearLocalE2eFixtures();
