@@ -20,7 +20,8 @@ import ComparisonMedia from '../growth/ComparisonMedia.jsx';
 import { isComparison,binaryLabels } from '../growth/comparison.js';
 import ParticipationFeedback from './ParticipationFeedback.jsx';
 import RatingParticipation, { useRatingParticipation } from './RatingParticipation.jsx';
-import { DEMO_POST_IDS, participationCount } from './ratingParticipation.js';
+import { DEMO_POST_IDS, participationCount, nextVisibleCard } from './ratingParticipation.js';
+import { scrollFeedCardIntoView } from './feedCardScroll.js';
 import ShareResultCard from './ShareResultCard.jsx';
 import { feedQuestionPresentation } from '../../services/exampleQuestion.js';
 
@@ -41,9 +42,13 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
   const feedRef = useRef(null);
   const pageSentinelRef = useRef(null);
   const loadMoreRef = useRef(onLoadMore);
-  const loadMoreInFlight = useRef(false);
+  const loadMoreInFlight = useRef(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [nextNavigation, setNextNavigation] = useState(null);
+  const navigationScope = JSON.stringify([currentUserId, activeCategory, feedMode, featuredPostId]);
+  const navigationScopeRef = useRef(navigationScope);
+  navigationScopeRef.current = navigationScope;
   const firstCardId = cards[0]?.id ?? null;
   const cardIdsKey = cards.map((card) => card.id).join('|');
   loadMoreRef.current = onLoadMore;
@@ -102,11 +107,32 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     const sectionScrollable = section && /^(auto|scroll)$/.test(window.getComputedStyle(section).overflowY);
     const root = sectionScrollable ? section : main;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !loadMoreInFlight.current) void requestNextPage();
+      if (entry.isIntersecting) void requestNextPage();
     }, { root, rootMargin: '640px 0px', threshold: 0 });
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [cards.length, hasMore]);
+  }, [cards.length, hasMore, navigationScope]);
+  useLayoutEffect(() => {
+    if (!nextNavigation) return;
+    if (nextNavigation.scope !== navigationScope) {
+      setNextNavigation(null);
+      return;
+    }
+    if (nextNavigation.status !== 'loading') return;
+    const target = nextVisibleCard(cards, nextNavigation.cardId);
+    if (target) {
+      const element = [...(feedRef.current?.querySelectorAll('article[data-post-id]') ?? [])]
+        .find(node => node.dataset.postId === target.id);
+      if (scrollFeedCardIntoView(element)) {
+        setNextNavigation(null);
+        return;
+      }
+    }
+    if (nextNavigation.done) {
+      setNextNavigation({ ...nextNavigation, status: !hasMore && nextNavigation.ok ? 'end' : 'retry' });
+    }
+  }, [nextNavigation, navigationScope, cards, hasMore]);
+
   /** Replay missed reactions only while the member can actually see this card. */
   useEffect(() => {
     const feed = feedRef.current;
@@ -161,7 +187,7 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     {ratingEligible && <div className="mx-4 mb-1.5 shrink-0 text-right"><ParticipationFeedback locale={locale} className="min-h-8 text-[10px] text-[#66686d] underline underline-offset-2" /></div>}
     {(cards.length || hasMore) ? <section ref={feedRef} className="editorial-feed editorial-feed--scroll relative flex w-full min-h-0 flex-col items-center">
       <div className="media-carousel media-carousel--scroll relative w-full">
-        {cards.map((item) => <FeedPost key={item.id} initialMediaIndex={restoredPosition?.postId===item.id?restoredPosition.mediaIndex:0} card={item} locale={locale} categories={categories} clockNow={clockNow} hasVoted={votedIds?.has(item.id)} isOwnPost={Boolean(item.authorId === currentUserId || (item.isMyUpload && !item.authorId))} boostEligible={boostCandidateIds?.has(item.id)} boostRequested={boostedPostIds?.has(item.id) || item.boostStatus === 'active'} liveReactions={liveReactions.filter((reaction) => reaction.postId === item.id)} saved={savedPostIds?.has(item.id)} following={followingIds?.has(item.authorId ?? `sample:${String(item.author).trim().toLowerCase()}`)} currentUserId={currentUserId} onVote={participation.vote} hasFeedbackNext={votedIds?.has(item.id) && Boolean(participation.feedbackTarget(item))} onNext={(card, skip) => participation.next(card, skip)} onShare={onShare} onToggleSave={onToggleSave} onToggleFollow={onToggleFollow} onBlockAuthor={onBlockAuthor} onReportPost={onReportPost} onBoost={onBoost} onStartUpload={onStartUpload} onOpenComments={(post) => { updateContext(previous => ({ post, postId: post.card.id, body: previous?.postId === post.card.id ? previous.body : '' })); void onLoadComments?.(post.card.id); }} />)}
+        {cards.map((item) => <FeedPost key={item.id} initialMediaIndex={restoredPosition?.postId===item.id?restoredPosition.mediaIndex:0} card={item} locale={locale} categories={categories} clockNow={clockNow} hasVoted={votedIds?.has(item.id)} isOwnPost={Boolean(item.authorId === currentUserId || (item.isMyUpload && !item.authorId))} boostEligible={boostCandidateIds?.has(item.id)} boostRequested={boostedPostIds?.has(item.id) || item.boostStatus === 'active'} liveReactions={liveReactions.filter((reaction) => reaction.postId === item.id)} saved={savedPostIds?.has(item.id)} following={followingIds?.has(item.authorId ?? `sample:${String(item.author).trim().toLowerCase()}`)} currentUserId={currentUserId} onVote={participation.vote} hasFeedbackNext={votedIds?.has(item.id) && Boolean(participation.feedbackTarget(item))} onNext={handleNextPhoto} nextStatus={nextNavigation?.scope === navigationScope && nextNavigation.cardId === item.id ? nextNavigation.status : null} onShare={onShare} onToggleSave={onToggleSave} onToggleFollow={onToggleFollow} onBlockAuthor={onBlockAuthor} onReportPost={onReportPost} onBoost={onBoost} onStartUpload={onStartUpload} onOpenComments={(post) => { updateContext(previous => ({ post, postId: post.card.id, body: previous?.postId === post.card.id ? previous.body : '' })); void onLoadComments?.(post.card.id); }} />)}
       </div>
       {hasMore && <div ref={pageSentinelRef} className="feed-page-sentinel" aria-live="polite">
         {!cards.length || loadMoreError || !('IntersectionObserver' in window) ? <button type="button" disabled={loadingMore} onClick={() => void requestNextPage()}>{loadingMore ? ((locale === 'es' ? "Cargando..." : locale === 'zh' ? "正在加载…" : locale === 'en' ? 'Loading…' : '불러오는 중…')) : ((locale === 'es' ? "Cargar más" : locale === 'zh' ? "加载更多" : locale === 'en' ? 'Load more' : '더 불러오기'))}</button> : null}
@@ -170,21 +196,44 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     </section> : feedMode==='waiting' ? <section className="feed-empty"><h1>{(locale === 'es' ? "No hay fotos pendientes de valoración por el momento." : locale === 'zh' ? "暂时没有待评价的照片。" : locale==='en'?'No photos waiting here right now.':'지금은 평가를 기다리는 사진이 없어요.')}</h1><button type="button" className="feed-empty__action" onClick={()=>onFeedModeChange?.('all')}>{(locale === 'es' ? "Ver todas las fotos" : locale === 'zh' ? "查看所有照片" : locale==='en'?'See all photos':'전체 피드 보기')}</button></section>: <EmptyFeed locale={locale} onStartUpload={onStartUpload} />}
   </>;
 
-  async function requestNextPage() {
-    if (loadMoreInFlight.current || !loadMoreRef.current) return;
-    loadMoreInFlight.current = true;
+  function handleNextPhoto(card, skip) {
+    if (participation.next(card, skip)) {
+      setNextNavigation(null);
+      return;
+    }
+    const pending = { cardId: card.id, scope: navigationScope, status: hasMore ? 'loading' : 'end' };
+    setNextNavigation(pending);
+    if (!hasMore) return;
+    void requestNextPage().then(ok => {
+      setNextNavigation(current => current === pending ? { ...pending, done: true, ok } : current);
+    });
+  }
+
+  // Share the same in-flight page between the intersection observer and the explicit next button.
+  function requestNextPage() {
+    const scope = navigationScopeRef.current;
+    if (loadMoreInFlight.current?.scope === scope) return loadMoreInFlight.current.promise;
+    const load = loadMoreRef.current;
+    if (!load) return Promise.resolve(false);
     setLoadingMore(true);
     setLoadMoreError(false);
-    try {
-      const loaded = await loadMoreRef.current();
-      if (loaded === false) setLoadMoreError(true);
-    } catch {
-      setLoadMoreError(true);
-    } finally {
-      loadMoreInFlight.current = false;
-      setLoadingMore(false);
-    }
+    const request = { scope };
+    request.promise = Promise.resolve()
+      .then(() => load())
+      .then(loaded => loaded !== false, () => false)
+      .then(ok => {
+        if (navigationScopeRef.current === scope) setLoadMoreError(!ok);
+        return ok;
+      })
+      .finally(() => {
+        if (loadMoreInFlight.current !== request) return;
+        loadMoreInFlight.current = null;
+        if (navigationScopeRef.current === scope) setLoadingMore(false);
+      });
+    loadMoreInFlight.current = request;
+    return request.promise;
   }
+
 }
 
 const DAILY_UPLOAD_PROMPTS = [
@@ -207,7 +256,7 @@ function FeedUploadNudge({ locale, kind, onAction, onShare }) {
   return <aside className="mx-4 mb-1.5 flex shrink-0 items-center gap-2 rounded-lg border border-[#d9d4c9] bg-[#fbf9f4] px-3 py-2 text-[#1b1c19] shadow-sm" aria-label={content.title}><span className="material-symbols-outlined text-[19px] text-[#d94c70]" aria-hidden="true">{content.icon}</span><div className="min-w-0 flex-1"><strong className="block text-[11px]">{content.title}</strong><p className="text-[10px] text-[#66686d]">{content.body}</p></div><div data-no-translate className="flex shrink-0 flex-col items-end gap-1">{onShare && <button type="button" onClick={onShare} className="min-h-11 max-w-[10rem] rounded-xl bg-[#735c00] px-2.5 py-1 text-center text-[11px] font-bold text-white">{(locale === 'es' ? "Crear enlace de invitación para amigos" : locale === 'zh' ? "创建好友邀请链接" : korean ? '친구에게 평가 링크 만들기' : 'Create a link for friends')}</button>}<button type="button" onClick={action} className="min-h-8 shrink-0 rounded-full border border-[#d94c70]/60 px-2.5 py-1 text-[10px] font-bold text-[#a22d50]">{content.action}</button></div></aside>;
 }
 
-function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, hasVoted, isOwnPost, boostEligible, boostRequested, liveReactions, saved, following, currentUserId, onVote, hasFeedbackNext, onNext, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onOpenComments }) {
+function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, hasVoted, isOwnPost, boostEligible, boostRequested, liveReactions, saved, following, currentUserId, onVote, hasFeedbackNext, onNext, nextStatus, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onOpenComments }) {
   const [mediaIndex, setMediaIndex] = useState(0);
   const [nearViewport, setNearViewport] = useState(false);
   const [imagePrepared, setImagePrepared] = useState(false);
@@ -350,7 +399,14 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
   const questionDisplay = feedQuestionPresentation(card.question, card.author, DEMO_POST_IDS.has(card.id));
   const photoLabel = { ko: '사진 크게 보기', en: 'View full photo', zh: '查看完整照片', es: 'Ver foto completa' }[locale];
   const closePhotoLabel = { ko: '사진 닫기', en: 'Close photo', zh: '关闭照片', es: 'Cerrar foto' }[locale];
-  const nextLabel = hasVoted ? { ko: '다음 사진', en: 'Next photo', zh: '下一张', es: 'Siguiente' }[locale] : { ko: '사진 건너뛰기', en: 'Skip photo', zh: '跳过照片', es: 'Omitir foto' }[locale];
+  const resultVisible = hasVoted || isOwnPost;
+  const nextLabel = resultVisible ? { ko: '다음 사진', en: 'Next photo', zh: '下一张', es: 'Siguiente' }[locale] : { ko: '사진 건너뛰기', en: 'Skip photo', zh: '跳过照片', es: 'Omitir foto' }[locale];
+  const nextStatusText = nextStatus ? ({
+    ko: { loading: '다음 사진을 불러오는 중…', retry: '다음 사진을 불러오지 못했어요. 다시 눌러 주세요.', end: '이 목록의 마지막 사진이에요. 다른 카테고리도 살펴보세요.' },
+    en: { loading: 'Loading more photos…', retry: 'Could not load the next photo. Tap again to retry.', end: 'You reached the end of this list. Try another category.' },
+    zh: { loading: '正在加载下一张照片…', retry: '未能加载下一张照片，请再次点击。', end: '已到此列表末尾，可以浏览其他分类。' },
+    es: { loading: 'Cargando más fotos…', retry: 'No se pudo cargar la siguiente foto. Toca de nuevo.', end: 'Llegaste al final de esta lista. Explora otra categoría.' },
+  }[locale] ?? {})[nextStatus] : null;
   const nextAccessibleLabel = hasVoted && hasFeedbackNext ? { ko: '평가를 기다리는 사진 보기', en: 'Rate a photo that needs feedback', zh: '评价一张征求意见的照片', es: 'Valorar una foto que solicita opinión' }[locale] : nextLabel;
   const uploadLabel = isOwnPost ? { ko: '다른 모습 평가받기', en: 'Rate another look', zh: '评价另一套穿搭', es: 'Evaluar otro look' }[locale] : { ko: '나도 평가받기', en: 'Get feedback too', zh: '我也想征求意见', es: 'Pedir opinión' }[locale];
   const boostAction = isOwnPost && boostEligible && !boostRequested && onBoost ? () => onBoost(card) : undefined;
@@ -390,11 +446,12 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
     </div>
     {isVideo && nearViewport && <div className="video-card-controls absolute inset-0 z-30 pointer-events-none"><button type="button" data-video-play-button aria-pressed={isVideoPlaying} aria-label={locale === 'en' ? (isVideoPlaying ? 'Pause video' : 'Play video') : (isVideoPlaying ? uiText(locale, "동영상 일시정지") : uiText(locale, "동영상 재생"))} title={locale === 'en' ? (isVideoPlaying ? 'Pause video' : 'Play video') : (isVideoPlaying ? uiText(locale, "동영상 일시정지") : uiText(locale, "동영상 재생"))} className="video-card-play-button" onPointerDown={stopVideoControlGesture} onPointerMove={stopVideoControlGesture} onPointerUp={toggleInlinePlayback} onClick={toggleInlinePlaybackFromClick}><span className="material-symbols-outlined" aria-hidden="true">{isVideoPlaying ? 'pause' : 'play_arrow'}</span></button><button type="button" data-video-fullscreen-button aria-label={(locale === 'es' ? "Reproducir video en pantalla completa" : locale === 'zh' ? "全屏播放视频" : locale === 'en' ? 'View video fullscreen' : '동영상 전체 화면')} title={(locale === 'es' ? "Pantalla completa" : locale === 'zh' ? "全屏" : locale === 'en' ? 'Fullscreen' : '전체 화면')} className="video-fullscreen-button" onPointerDown={stopVideoControlGesture} onPointerMove={stopVideoControlGesture} onPointerUp={stopVideoControlGesture} onClick={enterFullscreen}><span className="material-symbols-outlined" aria-hidden="true">fullscreen</span></button></div>}
     </div>
-    {((hasVoted || isOwnPost) && (onStartUpload || boostAction) || !isOwnPost) && <div data-no-translate className="feed-post-actions">
+    <div data-no-translate className="feed-post-actions">
       {(hasVoted || isOwnPost) && <ResultActions locale={locale} onBoost={boostAction} onStartUpload={onStartUpload} uploadLabel={uploadLabel} />}
       {hasVoted && noteReady && !isOwnPost && <QuickNote postId={card.id} locale={locale} onDismiss={() => { setNoteReady(false); nextButtonRef.current?.focus({ preventScroll: true }); }} />}
-      {!isOwnPost && <button type="button" disabled={voteBusy} ref={nextButtonRef} onClick={() => { setNoteReady(false); onNext?.(card, !hasVoted); }} data-rated={hasVoted} aria-label={nextAccessibleLabel} className="feed-next-action">{nextLabel}<ChevronRight size={17} aria-hidden="true" /></button>}
-    </div>}
+      <button type="button" disabled={voteBusy || nextStatus === 'loading'} ref={nextButtonRef} onClick={() => { setNoteReady(false); onNext?.(card, !resultVisible); }} data-rated={resultVisible} aria-label={nextAccessibleLabel} className="feed-next-action">{nextLabel}<ChevronRight size={17} aria-hidden="true" /></button>
+      {nextStatusText && <p role="status" className="feed-next-status">{nextStatusText}</p>}
+    </div>
     {card.commentsAllowed && <CommentPreview locale={locale} comments={card.comments ?? []} saved={saved} color={theme.color} notice={saveNotice} onToggleSave={toggleSaved} onShare={() => setSharePreviewOpen(true)} onExpand={() => onOpenComments({ card, media: activeMedia, timestamp })} />}
     {photoOpen && !isVideo && <Dialog open={photoOpen} onOpenChange={setPhotoOpen}><DialogContent title={photoLabel} className="feed-photo-dialog" aria-describedby={undefined} onCloseAutoFocus={event => { event.preventDefault(); photoButtonRef.current?.focus({ preventScroll: true }); }}>
       <DialogClose asChild><button type="button" className="feed-photo-dialog__close" aria-label={closePhotoLabel}><X size={22} aria-hidden="true" /></button></DialogClose>

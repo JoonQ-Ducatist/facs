@@ -2,7 +2,8 @@
 export function scrollFeedCardIntoView(card, { windowRef = window, gap = 8 } = {}) {
   if (!card) return false;
   let owner = card.parentElement;
-  while (owner && !/^(auto|scroll)$/.test(windowRef.getComputedStyle(owner).overflowY)) owner = owner.parentElement;
+  while (owner && (!/^(auto|scroll)$/.test(windowRef.getComputedStyle(owner).overflowY)
+    || owner.scrollHeight <= owner.clientHeight)) owner = owner.parentElement;
   if (!owner || owner === card.ownerDocument?.body || owner === card.ownerDocument?.documentElement) return false;
 
   const bounds = owner.getBoundingClientRect();

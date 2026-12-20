@@ -29,6 +29,17 @@ export function nextUnrated(cards, currentId, votedIds, skipped, userId, curated
   const index=cards.findIndex(c=>c.id===currentId);
   return cards.slice(index+1).find(available);
 }
+/** Navigation can still advance through the visible feed after the rating queue is exhausted. */
+export function nextVisibleCard(cards, currentId) {
+  const index = cards.findIndex(card => card.id === currentId);
+  return index < 0 ? undefined : cards[index + 1];
+}
+
+export function nextFeedCard(cards, currentId, votedIds, skipped, userId, curated = false) {
+  if (!cards.some(card => card.id === currentId)) return undefined;
+  return nextUnrated(cards, currentId, votedIds, skipped, userId, curated) ?? nextVisibleCard(cards, currentId);
+}
+
 export function nextPhotoNeedingFeedback(cards, currentId, votedIds, skipped, userId) {
   return cards.find(card => {
     const count = card.participationCount;
