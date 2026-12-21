@@ -26,3 +26,14 @@ test('first and last cards clamp to their scroll range and honor reduced motion'
  const last=fixture({cardTop:5000,reduced:true});scrollFeedCardIntoView(last.card,{windowRef:last.windowRef});
  assert.deepEqual(last.calls,[{top:1200,behavior:'auto'}]);
 });
+
+test('a non-scrolling overflow wrapper cannot intercept movement of the real feed owner', () => {
+  const f=fixture({nested:true});
+  const real=f.card.parentElement;
+  const fake={parentElement:real,scrollHeight:600,clientHeight:600,scrollTo:()=>assert.fail('empty scroll owner')};
+  f.card.parentElement=fake;
+  const previous=f.windowRef.getComputedStyle;
+  f.windowRef.getComputedStyle=node=>node===fake?{overflowY:'auto'}:previous(node);
+  assert.equal(scrollFeedCardIntoView(f.card,{windowRef:f.windowRef}),true);
+  assert.deepEqual(f.calls,[{top:582,behavior:'smooth'}]);
+});

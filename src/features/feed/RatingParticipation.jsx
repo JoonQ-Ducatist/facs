@@ -2,7 +2,7 @@ import { uiText } from '../../services/uiText.js';
 import { useEffect, useRef, useState } from 'react';
 import { trackEvent } from '../../services/analytics.js';
 import { scrollFeedCardIntoView } from './feedCardScroll.js';
-import { confirmedRating, ratingGoal, ratingGoalProgress, dayKey, demoStarter, nextPhotoNeedingFeedback, nextUnrated, readRatingState, retainedDays, weekParticipation, writeRatingState } from './ratingParticipation.js';
+import { confirmedRating, ratingGoal, ratingGoalProgress, dayKey, demoStarter, nextPhotoNeedingFeedback, nextFeedCard, nextVisibleCard, readRatingState, retainedDays, weekParticipation, writeRatingState } from './ratingParticipation.js';
 
 export function useRatingParticipation({ cards, votedIds, userId, eligible, onVote, hasMore, locale }) {
   const ownerRef=useRef(userId);ownerRef.current=userId;
@@ -34,27 +34,31 @@ export function useRatingParticipation({ cards, votedIds, userId, eligible, onVo
   },[eligible,userId,cards.length]);
   const starter=eligible&&!votedIds?.size&&!state.dismissed?demoStarter(cards,votedIds,userId):null;
   function moveTo(card) {
-    if(!card)return;
+    if(!card)return false;
     const element=document.querySelector(`article[data-post-id="${card.id}"]`);
-    scrollFeedCardIntoView(element);
+    return scrollFeedCardIntoView(element);
   }
   function feedbackTarget(card) {
     const current = stateRef.current;
     if (!eligible || !votedIds?.has(card.id)) return;
-    return nextPhotoNeedingFeedback(cards, card.id, votedIds, current.skipped, userId);
+    const index=cards.findIndex(item=>item.id===card.id);
+    return index<0?undefined:nextPhotoNeedingFeedback(cards.slice(index+1), card.id, votedIds, current.skipped, userId);
   }
   function next(card,skip=false) {
     const current=stateRef.current;
     const skipped=skip?[...new Set([...current.skipped,card.id])].slice(-100):current.skipped;
-    if(skip){save({...current,skipped});if(eligible)trackEvent('rating_skipped');}
+    if(skip && !current.skipped.includes(card.id)){save({...current,skipped});if(eligible)trackEvent('rating_skipped');}
     const firstRatingNext = !skip && eligible && current.completed.length === 1 && current.completed[0] === card.id;
     const preferred = skip ? null : feedbackTarget(card);
     if (firstRatingNext && (followup.current?.owner !== userId || (preferred && !followup.current.postId))) {
       followup.current = { owner: userId, postId: preferred?.id };
       trackEvent(preferred ? 'rating_followup_opened' : 'rating_followup_unavailable', { locale, category: preferred?.category, evaluationType: preferred?.evaluationType });
     }
-    const target = preferred ?? nextUnrated(cards,card.id,votedIds,skipped,userId,current.curated);
-    if(target){setNotice(false);moveTo(target);}else setNotice(true);
+    const target = preferred ?? nextFeedCard(cards,card.id,votedIds,skipped,userId,current.curated);
+    const following = nextVisibleCard(cards, card.id);
+    const moved = moveTo(target) || (following !== target && moveTo(following));
+    setNotice(!moved && !hasMore);
+    return moved;
   }
   async function vote(value,card) {
     const owner=userId;
