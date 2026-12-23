@@ -1,3 +1,4 @@
+import { claimViralReferral } from './features/feedback/viralReferral.js';
 import { uiText } from './services/uiText.js';
 import LanguageSelect from './components/ui/LanguageSelect.jsx';
 import {canOfferInstall} from './services/installEligibility.js';
@@ -773,6 +774,7 @@ export default function App() {
     if (signupAnalyticsTracked.current) return;
     signupAnalyticsTracked.current = true;
     trackEvent(ANALYTICS_EVENT.AUTHENTICATED_ENTRY, { locale });
+    if(!isInternalAnalyticsProfile(profile))void claimViralReferral(locale);
   }, [analyticsReady, authUser?.id, termsGate, profile?.role, profile?.handle, locale]);
 
   useEnglishUi(locale);

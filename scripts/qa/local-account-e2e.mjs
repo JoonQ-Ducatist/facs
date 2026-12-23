@@ -16,6 +16,8 @@ process.env.VITE_SUPABASE_URL = url;
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = key;
 process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
 const { POST: guestFeedback } = await import('../../api/feedback.js');
+const { POST: growthPost }=await import('../../api/growth.js');
+const service=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 
 const suffix = randomUUID().slice(0, 8);
 const password = `facs-local-e2e-${suffix}-only`;
@@ -158,24 +160,61 @@ const invitation = await uploader.client.rpc('manage_feedback_test', { target_po
 if (invitation.error) throw invitation.error;
 const requestInvite = (action, cookie, extra = {}) => guestFeedback(new Request('https://www.factsmack.com/api/feedback', {
   method: 'POST', headers: { origin: 'https://www.factsmack.com', 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
-  body: JSON.stringify({ token, action, ...extra }),
+  body: JSON.stringify({ token, action, analyticsAudience:'external', ...extra }),
 }));
 const opened = await requestInvite('open');
 assert.equal(opened.status, 200, 'Guest invite must open.');
 const cookie = opened.headers.get('set-cookie')?.split(';')[0];
 assert(cookie);
-assert.equal((await opened.json()).alreadySubmitted, false);
+const openedBody=await opened.json();
+assert.equal(openedBody.alreadySubmitted,false);
+assert.equal(openedBody.analyticsEligible,true,'Classified external invitation open must be recorded.');
 const media = await requestInvite('image', cookie);
 assert.equal(media.status, 200, 'Guest must be able to view only the invited image.');
 assert.deepEqual(Buffer.from(await media.arrayBuffer()), Buffer.from(await image.arrayBuffer()));
 const response = await requestInvite('vote', cookie, { choice: 'yes', ageConfirmed: true });
 assert.equal(response.status, 200, 'Guest choice must save.');
+const savedResponse=await response.json();
+assert.equal(savedResponse.analyticsEligible,true,'Verified guest vote must be classified.');
+assert.match(savedResponse.referralClaim,/^[a-f0-9]{64}$/);
+const referred=await createMember('referred');
+const referredSession=(await referred.client.auth.getSession()).data.session;
+const claimResponse=await growthPost(new Request('https://www.factsmack.com/api/growth',{method:'POST',headers:{origin:'https://www.factsmack.com','content-type':'application/json',authorization:`Bearer ${referredSession.access_token}`},body:JSON.stringify({action:'claim-viral-referral',claim:savedResponse.referralClaim})}));
+assert.deepEqual(await claimResponse.json(),{ok:true,claimed:true},'New recipient account must claim only its verified referral.');
+const referredVote=await referred.client.from('votes').insert({post_id:post.id,voter_id:referred.user.id,choice:'yes'});
+if(referredVote.error)throw referredVote.error;
+const beforeFive=await uploader.client.rpc('get_my_viral_result',{target_post_id:post.id});
+if(beforeFive.error)throw beforeFive.error;
+assert.equal(beforeFive.data.available,false,'A small sample must not generate a result card.');
 const repeated = await requestInvite('vote', cookie, { choice: 'no', ageConfirmed: true });
 assert.equal(repeated.status, 409, 'Duplicate guest submission must be blocked.');
 assert.equal((await repeated.json()).code, 'ALREADY_VOTED');
 const ownerResults = await uploader.client.rpc('list_my_feedback_tests', {});
 if (ownerResults.error) throw ownerResults.error;
-assert.equal(ownerResults.data?.posts?.find(item => item.id === post.id)?.inviteVotes, 1);
+assert.equal(ownerResults.data?.posts?.find(item => item.id === post.id)?.inviteVotes,1);
+for(let n=0;n<5;n++){
+ const audience=n===4?'internal':'external';
+ const open=await requestInvite('open',null,{analyticsAudience:audience});
+ assert.equal(open.status,200);
+ const nextCookie=open.headers.get('set-cookie')?.split(';')[0];
+ const answer=await requestInvite('vote',nextCookie,{choice:'yes',ageConfirmed:true,analyticsAudience:audience});
+ assert.equal(answer.status,200);
+ const payload=await answer.json();
+ assert.equal(payload.analyticsEligible,audience==='external');
+}
+const resultCard=await uploader.client.rpc('get_my_viral_result',{target_post_id:post.id});
+if(resultCard.error)throw resultCard.error;
+assert.deepEqual({available:resultCard.data.available,source:resultCard.data.source,total:resultCard.data.total,yes:resultCard.data.yes},{available:true,source:'invite',total:5,yes:5},'Result card must exclude the internal invitation answer.');
+const nonOwnerResult=await evaluator.client.rpc('get_my_viral_result',{target_post_id:post.id});
+assert.equal(nonOwnerResult.data?.available,false,'Only the photo owner can generate its export.');
+const admin=await createMember('admin');
+const promote=await service.from('profiles').update({role:'admin'}).eq('id',admin.user.id);
+if(promote.error)throw promote.error;
+const viral=await admin.client.rpc('get_viral_invite_metrics',{window_days:7});
+if(viral.error)throw viral.error;
+assert.equal(viral.data.policy,'classified-viral-v1');
+assert(viral.data.respondedSessions>=5&&viral.data.activatedAccounts>=1,'Verified recipient response and first vote must reach aggregate.');
+const forbiddenViral=await evaluator.client.rpc('get_viral_invite_metrics',{window_days:7});assert(forbiddenViral.error,'Ordinary members must not read administrative viral metrics.');
 const revoked = await uploader.client.rpc('manage_feedback_test', { target_post_id: post.id, operation: 'revoke' });
 if (revoked.error) throw revoked.error;
 assert.equal((await requestInvite('open', cookie)).status, 404, 'Revoked invite must be unavailable.');

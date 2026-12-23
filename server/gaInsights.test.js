@@ -14,6 +14,8 @@ test('GA insight requests include bounded periods, channel sessions, context, an
   assert.equal(report.funnel.funnel.isOpenFunnel, false);
   assert.equal(report.totals.dimensionFilter.andGroup.expressions[1].filter.fieldName, 'customEvent:facs_audience');
   assert.equal(report.funnelGuest.funnel.steps[0].filterExpression.funnelEventFilter.funnelParameterFilterExpression.funnelParameterFilter.stringFilter.value, 'external');
+  assert.deepEqual(report.funnelViral.funnel.steps.map(s => s.filterExpression.funnelEventFilter.eventName), ['invite_opened','invite_response_saved','invite_own_photo_clicked','invite_referral_claimed','first_vote']);
+  assert.ok(report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values.includes('result_card_created'));
   for (const [section, guide] of [['funnelInterview','interview'], ['funnelDate','date'], ['funnelComparison','comparison']]) {
     assert.equal(report[section].funnel.steps[0].filterExpression.funnelEventFilter.eventName, guide + '_guide_viewed');
   }

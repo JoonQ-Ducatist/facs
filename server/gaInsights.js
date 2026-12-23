@@ -10,6 +10,9 @@ export const GA_INSIGHT_EVENTS = [
   'rating_feed_viewed', 'rating_prompt_started', 'rating_vote_saved', 'rating_skipped',
   'rating_followup_opened', 'rating_followup_unavailable', 'rating_followup_saved',
   'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed',
+  'invite_link_created', 'invite_share_requested', 'invite_share_handoff', 'invite_opened', 'invite_response_saved',
+  'invite_own_photo_clicked', 'invite_other_ratings_clicked', 'invite_referral_claimed',
+  'result_card_created', 'result_card_save_requested', 'result_card_share_requested', 'result_card_share_handoff',
 ];
 const GUIDES = { funnel: 'profile', funnelInterview: 'interview', funnelDate: 'date', funnelComparison: 'comparison' };
 const guideSteps = guide => [`${guide}_guide_viewed`, `${guide}_guide_practice_clicked`, 'guest_demo_answered', 'first_vote'];
@@ -17,6 +20,7 @@ const JOURNEYS = {
   funnelGuest: ['guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked', 'authenticated_entry', 'first_vote'],
   funnelRating: ['first_vote', 'rating_followup_opened', 'rating_followup_saved'],
   funnelUpload: ['upload_opened', 'media_selected', 'publish_attempted', 'upload_completed'],
+  funnelViral: ['invite_opened', 'invite_response_saved', 'invite_own_photo_clicked', 'invite_referral_claimed', 'first_vote'],
 };
 const FUNNEL_STEPS = { ...Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => [section, guideSteps(guide)])), ...JOURNEYS };
 
@@ -89,7 +93,7 @@ export function summarizeGaInsights({ totals, channels, context, daily, devices,
     audiencePolicy: EXTERNAL_ANALYTICS_POLICY,
     daily: groupedEvents(daily),
     devices: groupedEvents(devices),
-    journeys: { guest: funnels.funnelGuest, rating: funnels.funnelRating, upload: funnels.funnelUpload },
+    journeys: { guest: funnels.funnelGuest, rating: funnels.funnelRating, upload: funnels.funnelUpload, viral: funnels.funnelViral },
     totals: totals ? GA_INSIGHT_EVENTS.map(name => ({ name, count: countByEvent.get(name) ?? null })) : null,
     channels: channels ? (channels.rows ?? []).flatMap(row => {
       const [source, campaign, event] = dimensions(row);

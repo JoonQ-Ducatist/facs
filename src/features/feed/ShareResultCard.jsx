@@ -1,8 +1,9 @@
+import ViralResultShare from '../feedback/ViralResultShare.jsx';
 import { Dialog, DialogContent } from '../../components/ui/Dialog.jsx';
 import { shareResultData } from './shareResultData.js';
 import { binaryLabels } from '../growth/comparison.js';
 /** Compact, share-only result preview. It stays outside the feed result layout. */
-export default function ShareResultCard({ locale = 'ko', card, category, color, canViewResults = false, onClose, onShare }) {
+export default function ShareResultCard({ locale = 'ko', card, category, color, canViewResults = false, isOwnPost = false, onClose, onShare }) {
   const korean = locale !== 'en';
   const media = card?.media?.[0] ?? (card?.imageUrl ? { url: card.imageUrl, type: card.mediaType ?? 'image' } : null);
   const isVideo = String(media?.type ?? '').startsWith('video');
@@ -16,7 +17,7 @@ export default function ShareResultCard({ locale = 'ko', card, category, color, 
     <DialogContent title={title} aria-describedby={undefined} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       onTouchStart={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} onTouchEnd={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
-    <section className="share-result-card w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/30 bg-[#061225]/95 text-white shadow-2xl">
+    <section className="share-result-card w-full max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl border border-white/30 bg-[#061225]/95 text-white shadow-2xl">
       <header className="flex items-center justify-between border-b border-white/15 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-xs font-bold" style={{ color }}>{categoryLabel}</p>
@@ -38,6 +39,7 @@ export default function ShareResultCard({ locale = 'ko', card, category, color, 
         <p className="text-[11px] leading-relaxed text-white/65">{locale === 'es' ? "Abre esta tarjeta para agregar tu perspectiva." : korean ? '이 카드를 통해 평가에 참여할 수 있어요.' : 'Open this card to add your perspective.'}</p>
         <button type="button" onClick={onShare} className="shrink-0 rounded-md px-3 py-2 text-xs font-semibold text-[#061225]" style={{ backgroundColor: color }}>{locale === 'es' ? "Compartir" : korean ? '공유하기' : 'Share'}</button>
       </div>
+      {isOwnPost && card?.visibility==='public' && <div className="px-4 pb-4"><ViralResultShare postId={card.id} locale={locale}/></div>}
     </section>
     </DialogContent>
   </Dialog>;

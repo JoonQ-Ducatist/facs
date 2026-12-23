@@ -1,3 +1,6 @@
+import { setAnalyticsAudience } from '../../services/analyticsAudience.js';
+import { trackGa4Event } from '../../services/ga4.js';
+import { rememberViralReferral } from './viralReferral.js';
 import LanguageSelect from '../../components/ui/LanguageSelect.jsx';
 import { localeHome, localeTag, localeUrl } from '../../services/locale.js';
 import { useEffect, useState } from 'react';
@@ -27,11 +30,14 @@ export default function GuestFeedback() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [analyticsEligible, setAnalyticsEligible] = useState(false);
 
   useEffect(() => {
     let alive = true;
     let objectUrl;
     setLoading(true);
+    setAnalyticsEligible(false);
+    setAnalyticsAudience({ready:false});
     setError('');
     setPhoto(null);
     setUrl('');
@@ -42,6 +48,10 @@ export default function GuestFeedback() {
     async function load() {
       try {
         const invitation = await externalRequest(token, 'open');
+        if (!alive) return;
+        setAnalyticsEligible(invitation.analyticsEligible === true);
+        setAnalyticsAudience({ready:invitation.analyticsEligible === true,profile:invitation.internalBrowser?{role:'admin'}:null});
+        if (invitation.analyticsEligible) trackGa4Event('invite_opened',{locale: invitationLocale(location.search, invitation.question)});
         if (invitation.alreadySubmitted) {
           if (alive) {
             setPhoto(invitation);
@@ -79,7 +89,10 @@ export default function GuestFeedback() {
     setBusy(true);
     setError('');
     try {
-      await externalRequest(token, 'vote', { choice, ageConfirmed: age });
+      const response = await externalRequest(token, 'vote', { choice, ageConfirmed: age });
+      setAnalyticsEligible(response.analyticsEligible === true);
+      setAnalyticsAudience({ready:response.analyticsEligible === true,profile:response.internalBrowser?{role:'admin'}:null});
+      if(response.analyticsEligible){trackGa4Event('invite_response_saved',{locale});rememberViralReferral(response.referralClaim);}
       setDone('saved');
     } catch (failure) {
       if (failure.message === 'ALREADY_VOTED') setDone('duplicate');
@@ -105,7 +118,7 @@ export default function GuestFeedback() {
   const canVote = age && !busy;
   const [yes, no] = ko ? ['예', '아니요'] : locale === 'en' ? ['Yes', 'No'] : binaryLabels(null, locale);
   const labels = { yes, no };
-  const messages = locale === 'zh' ? {
+  const messages = locale === 'es' ? {load:'La invitación ha terminado o no está disponible.',limit:'Demasiadas solicitudes. Inténtalo más tarde.',save:'No se pudo guardar tu opinión. Vuelve a elegir.',report:'No se pudo enviar el reporte.'} : locale === 'zh' ? {
     load: '邀请已结束或暂时无法打开。',
     limit: '请求过多，请稍后重试。',
     save: '未能保存反馈，请重新选择。',
@@ -164,10 +177,11 @@ export default function GuestFeedback() {
               ? ((locale === 'es' ? "Este navegador ya ha enviado una valoración." : locale === 'zh' ? "此浏览器已提交过反馈。" : ko ? '이 브라우저에서는 이미 의견을 보냈어요.' : 'This browser has already submitted feedback.'))
               : ((locale === 'es' ? "Valoración guardada, ¡gracias!" : locale === 'zh' ? "反馈已保存，谢谢！" : ko ? '의견을 저장했어요. 고마워요!' : 'Your feedback is saved. Thank you!'))}
           </h2>
-          <p>{(locale === 'es' ? "No es necesario subir tus propias fotos para dar tu valoración sobre otros atuendos." : locale === 'zh' ? "无需上传自己的照片，也能为其他穿搭提供反馈。" : ko ? '사진을 올리지 않아도 다른 코디에 의견을 남길 수 있어요.' : 'You can give feedback on other outfits without uploading a photo.')}</p>
-          <a style={{ ...button, display: 'inline-block', background: '#a91e49', color: 'white' }} href={entryUrl('rate', locale)}>
-            {(locale === 'es' ? "Iniciar sesión para valorar más fotos" : locale === 'zh' ? "登录后评价更多照片" : ko ? '로그인하고 다른 사진도 평가하기' : 'Sign in to rate more photos')}
-          </a>
+          <p>{{ko:'나도 사진 한 장으로 친구들에게 의견을 받을 수 있어요.',en:'You can get feedback on one of your own photos, too.',zh:'你也可以用一张自己的照片收集意见。',es:'Tú también puedes recibir opiniones sobre una de tus fotos.'}[locale]}</p>
+          <div style={{display:'grid',gap:8}}>
+            <a style={{...button,display:'block',textAlign:'center',background:'#a91e49',color:'white',fontWeight:700}} href={entryUrl('upload',locale)} onClick={()=>{if(analyticsEligible)trackGa4Event('invite_own_photo_clicked',{locale});}}>{{ko:'나도 사진 평가받기',en:'Get feedback on my photo',zh:'我也想收到照片评价',es:'Recibir opiniones sobre mi foto'}[locale]}</a>
+            <a style={{...button,display:'block',textAlign:'center'}} href={entryUrl('rate',locale)} onClick={()=>{if(analyticsEligible)trackGa4Event('invite_other_ratings_clicked',{locale});}}>{{ko:'다른 사진도 평가하기',en:'Rate other photos',zh:'评价其他照片',es:'Valorar otras fotos'}[locale]}</a>
+          </div>
         </>
       )}
 

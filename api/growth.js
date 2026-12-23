@@ -1,3 +1,4 @@
+import { digest, TOKEN } from '../server/feedbackRules.js';
 import { localeHome, normalizeLocale } from '../src/services/locale.js';
 import { sendOwnPushTest } from '../server/pushTest.js';
 import webpush from'web-push';
@@ -17,7 +18,7 @@ export async function GET(request){
   }
   if(action==='ga4-insights-7'||action==='ga4-insights-30')return json({ok:true,data:await gaInsights(ctx.service,Number(action.split('-').at(-1)))});
   if(action==='invites-7'||action==='invites-30'){
-   const {data,error}=await ctx.member.rpc('get_invite_activation_metrics',{window_days:Number(action.split('-').at(-1))});
+   const {data,error}=await ctx.member.rpc('get_viral_invite_metrics',{window_days:Number(action.split('-').at(-1))});
    if(error)throw Error('UNAVAILABLE');
    return json({ok:true,data});
   }
@@ -29,6 +30,12 @@ export async function POST(request){
  try{
   if(!sameOrigin(request))return json({ok:false,code:'FORBIDDEN'},403);
   const input=await body(request),ctx=await identity(request);if(!ctx.service)throw Error('UNAVAILABLE');
+  if(input.action==='claim-viral-referral'){
+   if(!TOKEN.test(input.claim||''))throw Error('INPUT');
+   const result=await ctx.service.rpc('claim_feedback_viral_referral',{input_claim_hash:digest(input.claim),verified_member_id:ctx.user.id});
+   if(result.error)throw Error('UNAVAILABLE');
+   return json({ok:true,claimed:result.data===true});
+  }
   if(input.action==='test-push')return await sendOwnPushTest({ctx,endpoint:input.endpoint,locale:input.locale});
   if(input.action==='push-subscribe'){
    if(!validPushSubscription(input.subscription))throw Error('INPUT');
