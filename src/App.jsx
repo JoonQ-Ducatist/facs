@@ -29,7 +29,7 @@ import { setPwaLocale } from './services/pwaInstall.js';
 import { applyAggregateToCard, isSupabasePost, submitCardVote } from './services/voteService.js';
 import { readCommentAppreciation, setCommentAppreciation } from './services/commentAppreciation.js';
 import { ANALYTICS_EVENT, trackEvent } from './services/analytics.js';
-import { setAnalyticsAudience } from './services/analyticsAudience.js';
+import { isInternalAnalyticsProfile, setAnalyticsAudience } from './services/analyticsAudience.js';
 import { initializeGa4 } from './services/ga4.js';
 import { clearPendingAuthLocale, localeTag, localeUrl, rememberAuthLocale, rememberLocale, resolveLocale } from './services/locale.js';
 import { localizeExampleQuestion } from './services/exampleQuestion.js';
@@ -205,13 +205,18 @@ export default function App() {
   const [uploadStarter, setUploadStarter] = useState(null);
   const [publishedConfirmation, setPublishedConfirmation] = useState(null);
 
-  useLayoutEffect(() => { const ready=authReady&&(!authUser||(!profileLoading&&profile?.id===authUser.id));setAnalyticsAudience({ready,profile});initializeGa4(); }, [authReady,authUser?.id,profileLoading,profile?.id,profile?.role,profile?.handle]);
+  const analyticsReady = authReady && !termsGate && (!authUser || (!profileLoading && profile?.id === authUser.id));
+  useLayoutEffect(() => {
+    setAnalyticsAudience({ ready: analyticsReady, profile });
+    initializeGa4();
+  }, [analyticsReady, profile?.id, profile?.role, profile?.handle]);
   const [previewState, setPreviewState] = useState(() => new URLSearchParams(window.location.search).get('state') ?? 'ready');
   const tabGestureStart = useRef(null);
   const mainRef = useRef(null);
   const categoryScrollTop = useRef(0);
   const authCallbackHandled = useRef(false);
   const signupAnalyticsTracked = useRef(false);
+  const internalAnalyticsMarked = useRef(false);
   const reportedPostReasons = useRef(new Set());
   const deletingPostIds = useRef(new Set());
   const authCallbackExchange = useRef(null);
@@ -317,6 +322,8 @@ export default function App() {
       // Native pickers trigger focus/visibility events when they close. A
       // redundant gate here unmounts UploadView and destroys selected Files.
       if (!allowPreviewTransition && acceptedTermsUserId.current === session.user.id) return;
+      setAnalyticsAudience({ ready: false });
+      initializeGa4();
       setTermsGate({ user: session.user, status: 'checking' });
       const acceptance = await readTermsStatus(session.user.id);
       if (!active) return;
@@ -340,10 +347,7 @@ export default function App() {
       // Auth providers intentionally reveal no registration state here. For
       // the product funnel, count this browser session's first completed entry
       // once, without adding an account identifier to analytics.
-      if (!signupAnalyticsTracked.current) {
-        signupAnalyticsTracked.current = true;
-        trackEvent(ANALYTICS_EVENT.AUTHENTICATED_ENTRY);
-      }
+
 
       // A direct OTP verification does not carry a callback URL. Treat the
       // explicit unlock event as a complete sign-in once. Session restoration
@@ -753,11 +757,23 @@ export default function App() {
 
   /** 정의: 동일 브라우저 세션의 첫 진입만 Visitor 이벤트로 남겨 새로고침에 따른 과대 계수를 막는다. */
   useEffect(() => {
+    if (!analyticsReady) return;
     const sessionKey = 'facs_visitor_tracked_v1';
     if (window.sessionStorage.getItem(sessionKey)) return;
     window.sessionStorage.setItem(sessionKey, '1');
     trackEvent(ANALYTICS_EVENT.VISITOR_OPENED, { locale, source: sharedPostId ? 'shared_post' : 'direct' });
-  }, [locale, sharedPostId]);
+  }, [analyticsReady, locale, sharedPostId]);
+
+  useEffect(() => {
+    if (!analyticsReady || !authUser || acceptedTermsUserId.current !== authUser.id) return;
+    if (isInternalAnalyticsProfile(profile) && !internalAnalyticsMarked.current) {
+      internalAnalyticsMarked.current = true;
+      trackEvent(ANALYTICS_EVENT.VISITOR_OPENED, { locale });
+    }
+    if (signupAnalyticsTracked.current) return;
+    signupAnalyticsTracked.current = true;
+    trackEvent(ANALYTICS_EVENT.AUTHENTICATED_ENTRY, { locale });
+  }, [analyticsReady, authUser?.id, termsGate, profile?.role, profile?.handle, locale]);
 
   useEnglishUi(locale);
   useEffect(() => { applySeoMetadata(locale); setPwaLocale(locale); }, [locale]);
@@ -1210,10 +1226,7 @@ export default function App() {
     setIsGuest(false);
     setIsSharedGuest(false);
     setActiveTab('feed');
-    if (!signupAnalyticsTracked.current) {
-      signupAnalyticsTracked.current = true;
-      trackEvent(ANALYTICS_EVENT.AUTHENTICATED_ENTRY);
-    }
+
     return { ok: true };
   }
 
@@ -1267,7 +1280,9 @@ export default function App() {
       // allowed to decide whether a valid code opens the Feed.
       const session = result.session ?? (await supabase.auth.getSession()).data.session;
       if (session) {
-        setTermsGate({ user: session.user, status: 'checking' });
+        setAnalyticsAudience({ ready: false });
+      initializeGa4();
+      setTermsGate({ user: session.user, status: 'checking' });
         const acceptance = await readTermsStatus(session.user.id);
         if (!acceptance.ok) {
           authTransitionPending.current = false;
@@ -1588,7 +1603,7 @@ export default function App() {
   if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel locale={locale} state="loading" pageName={(locale === 'es' ? "Cargando feed" : locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
   if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel locale={locale} state="error" pageName={(locale === 'es' ? "Feed" : locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
 
-  return <CanvasStage screenKey={`app:${activeTab}:${activeCategory}:${feedMode}`}><div className={`editorial-app h-full bg-background text-on-background font-body${categoryRailVisible ? '' : ' editorial-app--categories-hidden'}`}>
+  return <CanvasStage screenKey={`app:${activeTab}:${activeCategory}:${feedMode}`}><div className={`editorial-app h-full bg-background text-on-background font-body${categoryRailVisible ? '' : ' editorial-app--categories-hidden'}${activeTab === 'operations' ? ' editorial-app--operations' : ''}`}>
     <SkipLink locale={locale} />
     <PwaInstallSheet locale={locale} enabled={canOfferInstall({tab:activeTab,authenticated:Boolean(authUser),voteCount:votedIds.size,policyOpen,ready:previewState==='ready'})} />
     <header className="fixed top-0 z-50 w-full border-b border-[#e4e2dd] bg-[#fbf9f4]/95 backdrop-blur-xl">
@@ -1627,7 +1642,7 @@ export default function App() {
       </>}
     </main>
 
-    <DesktopRecommendationAside locale={locale} cards={displayCards} profile={profile} onProfile={() => setActiveTab('profile')} followingIds={followingIds} currentUserId={authUser?.id} onToggleFollow={toggleFollowing} onOpenPolicy={setPolicyOpen} />
+    {activeTab !== 'operations' && <DesktopRecommendationAside locale={locale} cards={displayCards} profile={profile} onProfile={() => setActiveTab('profile')} followingIds={followingIds} currentUserId={authUser?.id} onToggleFollow={toggleFollowing} onOpenPolicy={setPolicyOpen} />}
 
     {policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}
 

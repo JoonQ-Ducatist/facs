@@ -1,3 +1,5 @@
+import { isAnalyticsQaSession } from './analyticsAudience.js';
+
 const EVENT_NAMES = new Set(['comparison_guide_viewed','comparison_guide_practice_clicked','interview_guide_viewed','interview_guide_practice_clicked','date_guide_viewed','date_guide_practice_clicked','profile_guide_viewed','profile_guide_practice_clicked','authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested']);
 const INTERVIEW_GUIDE_PATH = /^(?:\/(?:ko|zh|es))?\/guides\/what-to-wear-to-a-job-interview(?:\.html|\/)?$/;
 const DATE_GUIDE_PATH = /^(?:\/(?:ko|zh|es))?\/guides\/what-to-wear-on-a-first-date(?:\.html|\/)?$/;
@@ -79,9 +81,34 @@ function dateCampaignFields(location) {
   return {};
 }
 
+// Explicit campaign combinations published by the team. Never forward arbitrary UTM text.
+const PHOTO_FIRST_MEDIA = new Map([...INTERVIEW_CHANNEL_MEDIA, ['tiktok', 'organic_social']]);
+const RECENT_CAMPAIGNS = new Map([
+  ['photo_first_20261221', PHOTO_FIRST_MEDIA],
+  ['profile_photo_choice_20261221', new Map([['github', 'interactive_card'], ['medium', 'interactive_card']])],
+  ['guest_outfit_20261221', new Map([['techtools_launchpad', 'directory']])],
+  ['guest_outfit_20261220', new Map([['free5', 'banner']])],
+  ['embed_readme_20261220', new Map([['github', 'banner']])],
+]);
+
+function recentCampaignFields(location) {
+  if (!INTERVIEW_DEMO_PATH.test(location?.pathname) && !INTERVIEW_GUIDE_PATH.test(location?.pathname)
+    && !DATE_GUIDE_PATH.test(location?.pathname) && !/^(?:\/(?:ko|zh|es))?\/guides\/how-to-choose-a-profile-photo(?:\.html|\/)?$/.test(location?.pathname)) return {};
+  const query = new URLSearchParams(location?.search);
+  const source = query.get('utm_source');
+  const medium = query.get('utm_medium');
+  const campaign = query.get('utm_campaign');
+  if (RECENT_CAMPAIGNS.get(campaign)?.get(source) !== medium || !medium) return {};
+  const content = query.get('utm_content');
+  return { campaign_source: source, campaign_medium: medium, campaign_name: campaign,
+    ...(['ko', 'en', 'zh', 'es', 'issue73', 'desarrolloweb'].includes(content) ? { campaign_content: content } : {}) };
+}
+
 export function campaignFields(windowRef, documentRef) {
   const path = windowRef?.location?.pathname;
   if (isAuthReferral(documentRef)) return {};
+  const recent = recentCampaignFields(windowRef?.location);
+  if (recent.campaign_source) return recent;
   const date = dateCampaignFields(windowRef?.location);
   if (date.campaign_source) return date;
   const interview = interviewCampaignFields(windowRef?.location);
@@ -130,8 +157,9 @@ export function campaignFields(windowRef, documentRef) {
 /** Loads privacy-reduced GA4 and never supplies email, handles, media URLs, or member IDs. */
 export function initializeGa4({ environment = import.meta.env ?? {}, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
   const id = measurementId(environment);
-  try { if(id&&windowRef)windowRef[`ga-disable-${id}`]=Boolean(windowRef.__facsAnalyticsBlocked); } catch { return false; }
-  if (windowRef?.__facsAnalyticsBlocked) return false;
+  const blocked = windowRef?.__facsAnalyticsBlocked !== false || isAnalyticsQaSession(windowRef);
+  try { if (id && windowRef) windowRef[`ga-disable-${id}`] = blocked; } catch { return false; }
+  if (blocked) return false;
   const origin = productionOrigin(windowRef);
   if (!id || !documentRef?.head || !origin) return false;
   try {
@@ -151,6 +179,7 @@ export function initializeGa4({ environment = import.meta.env ?? {}, documentRef
         send_page_view: true,
         page_location: `${origin}/`,
         page_title: 'FACt.Smack',
+        facs_audience: 'external',
         page_referrer: isAuthReferral(documentRef) ? '' : referralOrigin(documentRef),
         ...(isAuthReferral(documentRef) ? { ignore_referrer: true } : campaignFields(windowRef, documentRef)),
       });
@@ -163,18 +192,18 @@ export function initializeGa4({ environment = import.meta.env ?? {}, documentRef
 export function trackGa4Event(name, { environment = import.meta.env ?? {}, windowRef = globalThis.window, locale, ratingType } = {}) {
   if (!EVENT_NAMES.has(name) || !initializeGa4({ environment, windowRef, documentRef: windowRef?.document })) return false;
   try {
-    const dimensions = {};
+    const dimensions = { facs_audience: 'external' };
     if (!isAuthReferral(windowRef.document)) {
+      Object.assign(dimensions, recentCampaignFields(windowRef.location));
       if (INTERVIEW_EVENTS.has(name)) Object.assign(dimensions, interviewCampaignFields(windowRef.location));
       if (DATE_EVENTS.has(name)) Object.assign(dimensions, dateCampaignFields(windowRef.location));
     }
     if (['en', 'ko', 'zh', 'es'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
-    if (Object.keys(dimensions).length) windowRef.gtag('event', name, dimensions);
-    else windowRef.gtag('event', name);
+    windowRef.gtag('event', name, dimensions);
     // The first vote is also a completed vote. Keep the existing milestone and
     // total-vote series without adding properties or touching server analytics.
-    if (name === 'first_vote') windowRef.gtag('event', 'vote_completed');
+    if (name === 'first_vote') windowRef.gtag('event', 'vote_completed', dimensions);
     return true;
   } catch { return false; }
 }

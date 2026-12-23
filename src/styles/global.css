@@ -1170,3 +1170,8 @@ html[lang="zh-Hans"] [aria-labelledby="legal-policy-title"] :is(h1, h2, p, a) {
   .age-vote-slider { appearance: auto; }
   .feed-rating-choice, .feed-result, .feed-photo-expand { border: 1px solid ButtonText; }
 }
+
+@media (min-width: 1200px) {
+  .editorial-app.editorial-app--operations { grid-template-columns: var(--desktop-nav-width) minmax(0, 960px); }
+  .editorial-app--operations .editorial-main { max-width: none; }
+}

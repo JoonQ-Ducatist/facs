@@ -45,7 +45,7 @@ test('confirmed participation is deduplicated and days survive a missed day with
 
 test('rating telemetry sends event names only and never falls through to identity properties',()=>{
  const calls=[];const documentRef={head:{append(){}},querySelector:()=>({}),createElement:()=>({dataset:{}})};
- const windowRef={document:documentRef,location:{origin:'https://www.factsmack.com'},gtag:(...args)=>calls.push(args)};
+ const windowRef={__facsAnalyticsBlocked:false,document:documentRef,location:{origin:'https://www.factsmack.com'},gtag:(...args)=>calls.push(args)};
  for(const event of ['rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed'])assert.equal(trackGa4Event(event,{environment:{VITE_GA_MEASUREMENT_ID:'G-TEST123'},windowRef}),true);
  assert.deepEqual(calls.filter(c=>c[0]==='event').map(c=>c.length),[2,2,2,2,2,2]);
 });

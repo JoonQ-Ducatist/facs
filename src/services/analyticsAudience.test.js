@@ -4,3 +4,14 @@ test('QA session persists through sign-out and blocks GA4 while profile is unres
 test('classified aggregation excludes unknown history without deleting it or excluding ordinary votes on demo photos',async()=>{const s=await readFile(new URL('../../supabase/migrations/202611220001_internal_analytics_exclusion.sql',import.meta.url),'utf8');assert.match(s,/is_internal boolean;/);assert.doesNotMatch(s,/delete from|truncate/i);assert.match(s,/analytics_account_is_internal\(voter_id\)/);assert.doesNotMatch(s,/public.votes[^\n]*post_id/);assert.match(s,/e.is_internal = false/);assert.match(s,/is_internal is null/);assert.match(s,/admin access required/);assert.match(s,/revoke all on function public.analytics_account_is_internal\(uuid\) from public,anon,authenticated/);});
 test('mixed historical metrics fail closed and never claim clean coverage',async()=>{const s=await readFile(new URL('../features/operations/OperationsDashboard.jsx',import.meta.url),'utf8');assert.match(s,/raw\?\.exclusion_policy==='internal-excluded-v1'/);assert.match(s,/분류 불가 과거 이벤트/);const ga=await readFile(new URL('./ga4.js',import.meta.url),'utf8');assert.match(ga,/__facsAnalyticsBlocked/);});
 test('classified writer marks the whole known internal session and supports old clients',async()=>{const s=await readFile(new URL('../../supabase/migrations/202611220001_internal_analytics_exclusion.sql',import.meta.url),'utf8');assert.match(s,/auth\.uid\(\)/);assert.match(s,/set is_internal=true where session_id=input_session_id/);assert.match(s,/record_classified_analytics_event\(input_event_name,input_session_id,input_post_id,false\)/);});
+
+test('known internal browser excludes non-login visits in fresh tabs; new external browser is classified only after auth readiness',()=>{
+ const persistent=new Map();const storage=map=>({getItem:key=>map.get(key),setItem:(key,value)=>map.set(key,value)});
+ const first={location:{search:''},localStorage:storage(persistent),sessionStorage:storage(new Map())};
+ setAnalyticsAudience({ready:true,profile:{role:'admin'},windowRef:first});
+ const reopened={location:{search:''},localStorage:storage(persistent),sessionStorage:storage(new Map())};
+ setAnalyticsAudience({ready:true,windowRef:reopened});assert.equal(reopened.__facsAnalyticsBlocked,true);assert.equal(isAnalyticsQaSession(reopened),true);
+ const external={location:{search:''},localStorage:storage(new Map()),sessionStorage:storage(new Map())};
+ setAnalyticsAudience({ready:false,windowRef:external});assert.equal(external.__facsAnalyticsBlocked,true);
+ setAnalyticsAudience({ready:true,windowRef:external});assert.equal(external.__facsAnalyticsBlocked,false);
+});
