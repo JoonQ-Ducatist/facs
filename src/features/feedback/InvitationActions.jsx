@@ -1,3 +1,4 @@
+import { trackGa4Event } from '../../services/ga4.js';
 import { useRef, useState } from 'react';
 import { invitationMessage, shareInvitation } from './entryIntent.js';
 
@@ -14,6 +15,7 @@ export default function InvitationActions({ link, locale }) {
   async function run(action) {
     if (pending.current) return;
     pending.current = true;
+    trackGa4Event('invite_share_requested',{locale});
     setFeedback({ action, result: 'pending' });
     try {
       let result = 'copied';
@@ -23,6 +25,7 @@ export default function InvitationActions({ link, locale }) {
         await navigator.clipboard.writeText(action === 'message' ? message : link);
       }
       setFeedback({ action, result });
+      if(['copied','shared'].includes(result))trackGa4Event('invite_share_handoff',{locale});
     } catch {
       setFeedback({ action, result: 'failed' });
       if (action === 'message' && messageDetails.current) messageDetails.current.open = true;

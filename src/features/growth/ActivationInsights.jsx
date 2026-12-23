@@ -76,6 +76,18 @@ export default function ActivationInsights({ locale, days = 7 }) {
     publish_attempted: local('게시 시도','Publish attempted','尝试发布','Intento de publicación'),
     upload_completed: local('게시 완료','Publish completed','发布完成','Publicación completada'),
     result_viewed: local('결과 확인','Results viewed','查看结果','Resultados vistos'),
+    invite_link_created: local('초대 링크 발급','Invitation links created','生成邀请链接','Enlaces creados'),
+    invite_share_requested: local('초대 공유 시도','Invitation share requests','尝试分享邀请','Intentos de compartir invitación'),
+    invite_share_handoff: local('초대 공유 메뉴 호출·복사 성공','Invitation share handoffs','邀请分享或复制成功','Invitaciones copiadas o compartidas al sistema'),
+    invite_opened: local('초대 링크 진입','Invitation opens','打开邀请','Aperturas de invitación'),
+    invite_response_saved: local('초대 응답 저장','Invite responses saved','保存邀请反馈','Respuestas por invitación guardadas'),
+    invite_own_photo_clicked: local('나도 평가받기 클릭','Own photo CTA clicks','点击我也想收到评价','Clics para recibir opiniones'),
+    invite_other_ratings_clicked: local('다른 사진 평가 클릭','Other photo rating clicks','点击评价其他照片','Clics para valorar otras fotos'),
+    invite_referral_claimed: local('초대 경유 신규 계정 연결','New referred account claimed','关联邀请新账号','Nuevas cuentas vinculadas por invitación'),
+    result_card_created: local('실제 결과 카드 생성','Result cards generated','生成结果卡片','Tarjetas de resultados generadas'),
+    result_card_save_requested: local('결과 이미지 저장 요청','Result image save requests','保存结果图片请求','Solicitudes de guardar imagen'),
+    result_card_share_requested: local('결과 카드 공유 시도','Result card share requests','尝试分享结果卡片','Intentos de compartir resultados'),
+    result_card_share_handoff: local('결과 공유 메뉴 호출·복사 성공','Result share handoffs','结果分享或复制成功','Resultados copiados o compartidos al sistema'),
   };
   const label = name => extraLabels[name] ?? guideLabels[name]?.[locale] ?? (labels[name] ? (en ? labels[name][1] : uiText(locale, labels[name][0])) : name);
   const contextLabel = name => contextLabels[name] ? (en ? contextLabels[name][1] : uiText(locale, contextLabels[name][0])) : ({ zh: '未分类', es: 'No especificado', en: 'Unspecified' }[locale] ?? '미분류');
@@ -99,11 +111,12 @@ export default function ActivationInsights({ locale, days = 7 }) {
     } finally { setBusy(false); }
   }
   const ga = current?.ga?.audiencePolicy === 'external-classified-v2' ? current.ga : null;
-  const invites = current?.invites;
+  const invites = current?.invites?.policy === 'classified-viral-v1' ? current.invites : null;
   const guideNames = {
     guest: { ko: '체험 → 첫 평가', en: 'Practice → first rating', zh: '体验 → 首次评价', es: 'Prueba → primera valoración' },
     rating: { ko: '첫 평가 → 추가 평가', en: 'First → next rating', zh: '首次 → 后续评价', es: 'Primera → siguiente valoración' },
     upload: { ko: '사진 업로드', en: 'Photo upload', zh: '上传照片', es: 'Subida de foto' },
+    viral: { ko: '친구 초대 → 첫 평가', en: 'Invite → first rating', zh: '邀请 → 首次评价', es: 'Invitación → primera valoración' },
     interview: { ko: '면접', en: 'Interview', zh: '面试', es: 'Entrevista' },
     date: { ko: '데이트', en: 'Date', zh: '约会', es: 'Cita' },
     profile: { ko: '프로필', en: 'Profile', zh: '头像', es: 'Perfil' },
@@ -124,6 +137,32 @@ export default function ActivationInsights({ locale, days = 7 }) {
     </div>
     <p className="text-sm text-[#525650]">{local('관리자·QA 브라우저 활동과 기존 미분류 GA4 이벤트는 제외됩니다. 신규 기준으로 보고된 이벤트만 표시합니다.', 'Administrator and QA browser activity and unclassified historical GA4 events are excluded. Only events reported under the new classification appear.', '排除管理员和测试浏览器活动及未分类的历史 GA4 事件，仅显示按新标准报告的事件。', 'Se excluyen las actividades de administradores, navegadores de prueba y eventos históricos sin clasificar. Solo se muestran eventos clasificados con el nuevo criterio.')}</p>
     {!current ? <p className="text-xs text-[#525650]">{locale === 'es' ? "Selecciona un período y carga las estadísticas." : en ? 'Select a period and load insights.' : uiText(locale, "기간을 선택해 유입과 평가 지표를 조회하세요.")}</p> : <>
+      <div className={card}>
+        <h3 className="text-base font-bold">{local('바이럴 활성화 · 친구 초대','Viral activation · invitations','邀请裂变与激活','Activación viral · invitaciones')}</h3>
+        {invites ? <>
+          <Counts rows={[
+            [local('발급 계정','Issuing accounts','发起邀请账号','Cuentas emisoras'),invites.issuerAccounts],
+            [local('발급한 링크','Links issued','已生成链接','Enlaces emitidos'),invites.issued],
+            [local('열린 링크','Links opened','已打开链接','Enlaces abiertos'),invites.openedLinks],
+            [local('링크별 방문 브라우저','Link/browser visits','链接/浏览器访问','Visitas por enlace y navegador'),invites.openedSessions],
+            [local('저장된 초대 응답','Saved invite responses','已保存邀请反馈','Respuestas guardadas'),invites.respondedSessions],
+            [local('응답 받은 링크','Links with a response','收到反馈的链接','Enlaces con respuesta'),invites.respondedLinks],
+            [local('발급 24시간 경과 링크','Links at least 24h old','生成已满24小时的链接','Enlaces con al menos 24 h'),invites.matured],
+            [local('24시간 이내 응답 링크','Links answered within 24h','24小时内收到反馈','Enlaces con respuesta en 24 h'),invites.matured>0?`${value(invites.answeredIn24h)} / ${value(invites.matured)}`:noEligible],
+            [local('제때 응답 후 작성자가 결과 확인','Owner viewed timely response','及时反馈后发起人查看结果','Autor consultó respuesta oportuna'),invites.answeredIn24h>0?`${value(invites.resultsOpened)} / ${value(invites.answeredIn24h)}`:noEligible],
+            [local('초대 경유 신규 일반회원','New referred member accounts','受邀新增普通账号','Nuevas cuentas por invitación'),invites.newReferredAccounts],
+            [local('경유 신규회원 7일 내 첫 저장 평가','Referred accounts with first rating within 7 days','受邀新账号7天内首次保存评价','Cuentas invitadas con primera valoración en 7 días'),invites.activatedAccounts],
+          ]} value={outcome} />
+          <div className="rounded-lg border border-[#ded8cd] bg-[#fbf9f4] p-3">
+            <h4 className="text-sm font-bold">{local('7일 활성화 바이럴 계수 K7','7-day activation viral coefficient K7','7天激活传播系数 K7','Coeficiente viral de activación K7')}</h4>
+            <strong className="my-1 block text-xl tabular-nums">{invites.cohortAccounts>0?`${(invites.cohortActivated/invites.cohortAccounts).toFixed(2)} (${value(invites.cohortActivated)} / ${value(invites.cohortAccounts)})`:noEligible}</strong>
+            <p className="text-xs text-[#525650]">{local('첫 평가 또는 최초 게시 후 7일 내 초대를 만들고, 링크 발급 7일 내 신규회원 첫 평가로 연결된 계정 수 ÷ 해당 성숙 코호트의 전체 신규 활성 일반회원 계정 수. 공유하지 않은 신규 활성 계정도 분모에 포함합니다. 최소 14일 후 비교합니다.','New referred first-rating accounts within 7 days of an invite issued in the first 7 days after activation, divided by all ordinary newly activated accounts in that mature cohort. Includes non-sharers; wait at least 14 days.','首次评价或首次发布后7天内发出邀请，并在链接生成后7天内完成新账号首次评价的数量，除以该成熟队列全部新增活跃普通账号。包含未分享的账号，至少14天后比较。','Cuentas referidas con una primera valoración en 7 días desde una invitación creada en los primeros 7 días de activación, divididas entre todas las cuentas regulares recién activadas de la cohorte madura. Incluye las que no comparten; esperar al menos 14 días.')}</p>
+            {Date.parse(invites.cohortFrom)<Date.parse(invites.cohortTo)&&<p className="mt-1 text-xs text-[#525650]">{timestamp(invites.cohortFrom)} – {timestamp(invites.cohortTo)} KST</p>}
+          </div>
+          <p className="text-xs text-[#525650]">{local('새 집계 기준 이후 일반회원 발급 링크와 분류된 외부 수신 활동만 포함합니다. 브라우저 방문은 실제 사람 수와 다르며 공유 메뉴 호출·복사 성공은 전달을 보장하지 않습니다. 관리자·QA·미분류 이력 제외.','Includes ordinary-member links and classified external visits after the new policy began. Browser visits differ from people; share handoffs are not confirmed deliveries. Excludes known internal and unclassified history.','仅统计新规则生效后普通会员发起的链接及已分类的外部活动。浏览器访问次数不同于人数，调用分享或复制不代表已送达。排除已知内部活动和未分类历史。','Incluye enlaces de miembros regulares y visitas externas clasificadas desde el nuevo criterio. Las visitas por navegador no son personas y compartir o copiar no garantiza entrega. Excluye actividad interna e historial sin clasificar.')}</p>
+          <p className="text-xs text-[#525650]">{local('집계 시작','Measurement began','统计开始','Inicio de medición')} {timestamp(invites.policyAt)} KST · {local('조회','Checked','查询','Consulta')} {timestamp(invites.checkedAt)} KST</p>
+        </> : <p className="text-xs">{unavailable}</p>}
+      </div>
       <div className={card}>
         <h3 className="text-base font-bold">{local("순서대로 진행한 이용 경로", "Sequential user journeys", "顺序用户路径", "Recorridos secuenciales")}</h3>
         <div className="flex flex-wrap gap-1" role="group" aria-label={{ ko: '가이드 선택', en: 'Choose guide', zh: '选择指南', es: 'Elegir guía' }[locale]}>
@@ -161,15 +200,7 @@ export default function ActivationInsights({ locale, days = 7 }) {
         </details>
         {[[local('날짜별 활동','Activity by day','每日活动','Actividad por día'), ga?.daily, ga?.limited?.daily], [local('기기별 활동','Activity by device','按设备统计','Actividad por dispositivo'), ga?.devices, ga?.limited?.devices]].map(([title, rows, limited]) => <details key={title} className="text-sm"><summary>{title}</summary>{rows?.length ? <Counts rows={rows.map(row => [`${row.group} · ${label(row.event)}`, row.events])} value={gaValue}/> : <p>{rows == null ? unavailable : unreported}</p>}{limited && <p>{partial}</p>}</details>)}
       </div>
-      <div className={card}>
-        <h3 className="text-base font-bold">{locale === 'es' ? "Invitaciones de amigos" : en ? 'Friend invitations' : uiText(locale, "친구 초대")}</h3>
-        {invites ? <><Counts rows={[
-          [locale === 'es' ? "Invitaciones emitidas" : en ? 'Invites issued' : uiText(locale, "발급한 초대"), invites.issued],
-          [locale === 'es' ? "Invitaciones de al menos 24 horas" : en ? 'Invites at least 24 hours old' : uiText(locale, "발급 후 24시간이 지난 초대"), invites.matured],
-          [locale === 'es' ? "Invitaciones con respuesta en menos de 24 horas" : en ? 'Invites with a response within 24 hours' : uiText(locale, "24시간 안에 첫 응답이 온 초대"), invites.matured === 0 ? noEligible : local('수신자 분류 미확인','Recipient classification unverified','收件人分类未确认','Clasificación del destinatario sin verificar')],
-          [locale === 'es' ? "El propietario abrió los detalles tras una respuesta oportuna" : en ? 'Owner opened details after a timely response' : uiText(locale, "제때 응답받고 작성자가 결과를 열어본 초대"), invites.matured === 0 ? noEligible : local('수신자 분류 미확인','Recipient classification unverified','收件人分类未确认','Clasificación del destinatario sin verificar')],
-        ]} value={outcome} /><p className="text-[11px] text-[#525650]">{timestamp(invites.checkedAt)} KST · {locale === 'es' ? "Solo invitaciones de miembros regulares. Los destinatarios anónimos no tienen clasificación de cuenta." : en ? 'Ordinary members’ invitations only. Anonymous recipients have no account classification.' : uiText(locale, "일반회원이 발급한 초대만 집계합니다. 비로그인 수신자의 계정 유형은 확인할 수 없습니다.")}</p></> : <p className="text-xs">{unavailable}</p>}
-      </div>
+
     </>}
   </section>;
 }

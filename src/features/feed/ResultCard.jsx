@@ -20,10 +20,11 @@ export default function ResultCard({ locale = 'ko', card, category, total = 0, s
 }
 
 /** Rated actions live beneath the photo, retaining the server-provided capabilities. */
-export function ResultActions({ locale, onBoost, onStartUpload, uploadLabel }) {
+export function ResultActions({ locale, onBoost, onStartUpload, onInvite, uploadLabel }) {
   const boostLabel = { ko: '더 많은 사람에게 물어보기', en: 'Ask more people', zh: '征求更多意见', es: 'Solicitar más opiniones' }[locale];
   return <>
     {onBoost && <button type="button" onClick={onBoost} className="feed-result__boost">{boostLabel}</button>}
+    {onInvite && <button type="button" onClick={onInvite} className="feed-result__self"><span className="material-symbols-outlined text-[17px]" aria-hidden="true">link</span>{{ko:'친구에게 물어보기',en:'Ask friends',zh:'请朋友评价',es:'Pedir opinión a amigos'}[locale]}</button>}
     {onStartUpload && <button type="button" onClick={onStartUpload} className="feed-result__self"><Camera size={17} aria-hidden="true" />{uploadLabel}</button>}
   </>;
 }
