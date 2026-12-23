@@ -9,9 +9,11 @@ test('GA insight requests include bounded periods, channel sessions, context, an
   const report = gaInsightRequests(30);
   assert.throws(() => gaInsightRequests(8), /INPUT/);
   assert.deepEqual(report.channels.dateRanges, [{startDate:'30daysAgo',endDate:'yesterday'}]);
-  assert.ok(report.totals.dimensionFilter.filter.inListFilter.values.includes('rating_followup_unavailable'));
+  assert.ok(report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values.includes('rating_followup_unavailable'));
   assert.deepEqual(report.context.dimensions.map(d => d.name), ['customEvent:facs_locale','customEvent:facs_rating_type','eventName']);
   assert.equal(report.funnel.funnel.isOpenFunnel, false);
+  assert.equal(report.totals.dimensionFilter.andGroup.expressions[1].filter.fieldName, 'customEvent:facs_audience');
+  assert.equal(report.funnelGuest.funnel.steps[0].filterExpression.funnelEventFilter.funnelParameterFilterExpression.funnelParameterFilter.stringFilter.value, 'external');
   for (const [section, guide] of [['funnelInterview','interview'], ['funnelDate','date'], ['funnelComparison','comparison']]) {
     assert.equal(report[section].funnel.steps[0].filterExpression.funnelEventFilter.eventName, guide + '_guide_viewed');
   }

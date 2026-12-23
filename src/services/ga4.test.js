@@ -4,7 +4,7 @@ import { campaignFields, initializeGa4, trackGa4Event } from './ga4.js';
 
 test('GA4 rejects missing IDs and non-production origins before loading', () => {
   const documentRef = { head: { append() {} }, querySelector: () => null, createElement: () => ({ dataset: {} }) };
-  const windowRef = { document: documentRef };
+  const windowRef = { __facsAnalyticsBlocked: false, document: documentRef };
   assert.equal(initializeGa4({ environment: {}, documentRef, windowRef }), false);
   for (const origin of ['http://localhost:4173', 'https://product-test-abc-joonq-ducatist.vercel.app', 'https://factsmack.com.attacker.invalid', 'http://www.factsmack.com']) {
     windowRef.location = { origin };
@@ -16,28 +16,28 @@ test('GA4 emits only allowed event names after its configuration gate', () => {
   const scripts = [];
   const documentRef = { referrer: 'https://accounts.google.com/o/oauth?email=private@example.test#token', head: { append: (script) => scripts.push(script) }, querySelector: () => scripts[0] ?? null, createElement: () => ({ dataset: {} }) };
   const calls = [];
-  const windowRef = { document: documentRef, location: { origin: 'https://www.factsmack.com', pathname: '/auth/callback', search: '?code=secret', hash: '#access_token=secret' }, dataLayer: [], gtag: (...args) => calls.push(args) };
+  const windowRef = { __facsAnalyticsBlocked: false, document: documentRef, location: { origin: 'https://www.factsmack.com', pathname: '/auth/callback', search: '?code=secret', hash: '#access_token=secret' }, dataLayer: [], gtag: (...args) => calls.push(args) };
   assert.equal(trackGa4Event('upload_completed', { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), true);
   assert.equal(trackGa4Event('email_entered', { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), false);
   assert.equal(scripts.length, 1);
-  assert.deepEqual(calls.at(-1), ['event', 'upload_completed']);
+  assert.deepEqual(calls.at(-1), ['event', 'upload_completed', { facs_audience: 'external' }]);
   assert.equal(trackGa4Event('upload_opened', { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), true);
-  assert.deepEqual(calls.at(-1), ['event', 'upload_opened']);
+  assert.deepEqual(calls.at(-1), ['event', 'upload_opened', { facs_audience: 'external' }]);
   assert.equal(trackGa4Event('first_vote', { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), true);
-  assert.deepEqual(calls.slice(-2), [['event', 'first_vote'], ['event', 'vote_completed']]);
+  assert.deepEqual(calls.slice(-2), [['event', 'first_vote', { facs_audience: 'external' }], ['event', 'vote_completed', { facs_audience: 'external' }]]);
   for (const event of ['guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked']) {
     assert.equal(trackGa4Event(event, { environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, windowRef }), true);
-    assert.deepEqual(calls.at(-1), ['event', event]);
+    assert.deepEqual(calls.at(-1), ['event', event, { facs_audience: 'external' }]);
   }
   assert.equal(calls.filter(([name]) => name === 'config').length, 1);
-  assert.deepEqual(calls.find(([name]) => name === 'config'), ['config', 'G-TEST123', { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: true, page_location: 'https://www.factsmack.com/', page_title: 'FACt.Smack', page_referrer: '', ignore_referrer: true }]);
+  assert.deepEqual(calls.find(([name]) => name === 'config'), ['config', 'G-TEST123', { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: true, page_location: 'https://www.factsmack.com/', page_title: 'FACt.Smack', facs_audience: 'external', page_referrer: '', ignore_referrer: true }]);
   assert.doesNotMatch(JSON.stringify(calls), /private@example|access_token|code=secret/);
 });
 
 test('GA4 preserves safe external referral origins and failures never escape to app actions', () => {
   const calls = [];
   const documentRef = { referrer: 'https://www.google.com/search?q=private', head: { append() {} }, querySelector: () => null, createElement: () => ({ dataset: {} }) };
-  const windowRef = { document: documentRef, location: { origin: 'https://www.factsmack.com' }, gtag: (...args) => calls.push(args) };
+  const windowRef = { __facsAnalyticsBlocked: false, document: documentRef, location: { origin: 'https://www.factsmack.com' }, gtag: (...args) => calls.push(args) };
   const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
   assert.equal(trackGa4Event('result_viewed', { environment, windowRef }), true);
   const config = calls.find(([name]) => name === 'config')[2];
@@ -59,13 +59,13 @@ test('allowlisted YouTube acquisition preserves sanitized GA4 config and milesto
     const calls = [];
     let script;
     const documentRef = { referrer, head: { append(value) { script = value; } }, querySelector: () => script, createElement: () => ({ dataset: {} }) };
-    const windowRef = { document: documentRef, location: { origin: 'https://www.factsmack.com', pathname, search, hash: '#private' }, gtag: (...args) => calls.push(args) };
+    const windowRef = { __facsAnalyticsBlocked: false, document: documentRef, location: { origin: 'https://www.factsmack.com', pathname, search, hash: '#private' }, gtag: (...args) => calls.push(args) };
     const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
     assert.equal(trackGa4Event('guest_demo_answered', { environment, windowRef }), true);
     assert.equal(trackGa4Event('first_vote', { environment, windowRef }), true);
     assert.equal(trackGa4Event('rating_followup_saved', { environment, windowRef }), true);
     assert.doesNotMatch(JSON.stringify(calls), /private|utm_term|utm_content/);
-    assert.deepEqual(calls.at(-1), ['event', 'rating_followup_saved']);
+    assert.deepEqual(calls.at(-1), ['event', 'rating_followup_saved', { facs_audience: 'external' }]);
     return calls.find(([command]) => command === 'config')[2];
   }
   const tagged = record({ search: safeQuery + '&utm_term=private&utm_content=private' });
@@ -94,13 +94,13 @@ test('guide campaign and GA4 context allow only known marketing values', () => {
   assert.deepEqual(campaignFields({ location }), {});
   const calls = [];
   const documentRef = { head: { append() {} }, querySelector: () => ({}) };
-  const windowRef = { document: documentRef, location, gtag: (...args) => calls.push(args) };
+  const windowRef = { __facsAnalyticsBlocked: false, document: documentRef, location, gtag: (...args) => calls.push(args) };
   const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
   trackGa4Event('profile_guide_viewed', { environment, windowRef, locale: 'en', ratingType: 'profile' });
   trackGa4Event('guest_demo_answered', { environment, windowRef, locale: 'private', ratingType: 'private', inviteId:'private' });
   assert.deepEqual(calls, [
-    ['event', 'profile_guide_viewed', { facs_locale: 'en', facs_rating_type: 'profile' }],
-    ['event', 'guest_demo_answered'],
+    ['event', 'profile_guide_viewed', { facs_audience: 'external', facs_locale: 'en', facs_rating_type: 'profile' }],
+    ['event', 'guest_demo_answered', { facs_audience: 'external' }],
   ]);
 });
 
@@ -137,7 +137,7 @@ test('interview campaign stays limited to known values, routes, and events', () 
   const query = 'utm_source=threads&utm_medium=organic_social&utm_campaign=interview_outfit_20261213';
   const documentRef = { head: { append() {} }, querySelector: () => ({}) };
   const calls = [];
-  const windowRef = { document: documentRef, gtag: (...args) => calls.push(args) };
+  const windowRef = { __facsAnalyticsBlocked: false, document: documentRef, gtag: (...args) => calls.push(args) };
   const environment = { VITE_GA_MEASUREMENT_ID: 'G-TEST123' };
   for (const [url, events] of [
     [`/es/guides/what-to-wear-to-a-job-interview?${query}`, ['interview_guide_viewed', 'interview_guide_practice_clicked']],
@@ -148,12 +148,12 @@ test('interview campaign stays limited to known values, routes, and events', () 
       assert.equal(trackGa4Event(name, { environment, windowRef, locale: 'es', ratingType: 'outfit' }), true);
       assert.deepEqual(calls.at(-1), ['event', name, {
         campaign_source: 'threads', campaign_medium: 'organic_social', campaign_name: 'interview_outfit_20261213',
-        facs_locale: 'es', facs_rating_type: 'outfit',
+        facs_audience: 'external', facs_locale: 'es', facs_rating_type: 'outfit',
       }]);
     }
   }
   trackGa4Event('first_vote', { environment, windowRef });
-  assert.deepEqual(calls.at(-1), ['event', 'vote_completed']);
+  assert.deepEqual(calls.at(-1), ['event', 'vote_completed', { facs_audience: 'external' }]);
   for (const url of [
     `/es/?${query}`, `/es/?demo=profile&${query}`, `/feedback?demo=interview&${query}`,
     `/es/?demo=interview&${query.replace('threads', 'private')}`,
@@ -165,7 +165,7 @@ test('interview campaign stays limited to known values, routes, and events', () 
   documentRef.referrer = 'https://accounts.google.com/oauth';
   assert.deepEqual(campaignFields(windowRef, documentRef), {});
   trackGa4Event('guest_demo_answered', { environment, windowRef });
-  assert.deepEqual(calls.at(-1), ['event', 'guest_demo_answered']);
+  assert.deepEqual(calls.at(-1), ['event', 'guest_demo_answered', { facs_audience: 'external' }]);
   assert.doesNotMatch(JSON.stringify(calls), /private/);
 });
 
@@ -177,7 +177,7 @@ test('first-date guide campaign tracks bounded four-language guide and practice 
   const query = 'utm_source=github&utm_medium=community&utm_campaign=first_date_outfit_20261219';
   const expected = {campaign_source:'github',campaign_medium:'community',campaign_name:'first_date_outfit_20261219'};
   const calls = [];
-  const windowRef = {document:{head:{append(){}},querySelector:()=>({})},gtag:(...args)=>calls.push(args)};
+  const windowRef = {__facsAnalyticsBlocked:false,document:{head:{append(){}},querySelector:()=>({})},gtag:(...args)=>calls.push(args)};
   const environment = {VITE_GA_MEASUREMENT_ID:'G-TEST123'};
   for (const [locale,prefix] of [['en',''],['ko','/ko'],['zh','/zh'],['es','/es']]) {
     for (const [url,events] of [
@@ -189,11 +189,21 @@ test('first-date guide campaign tracks bounded four-language guide and practice 
       for (const event of events) {
         assert.ok(reportSource.includes("'" + event + "'"));
         assert.ok(trackGa4Event(event,{environment,windowRef,locale,ratingType:'outfit'}));
-        assert.deepEqual(calls.at(-1),['event',event,{...expected,facs_locale:locale,facs_rating_type:'outfit'}]);
+        assert.deepEqual(calls.at(-1),['event',event,{...expected,facs_audience:'external',facs_locale:locale,facs_rating_type:'outfit'}]);
       }
     }
   }
   assert.deepEqual(campaignFields({location:new URL('/zh/?demo=interview&'+query,origin)}),{});
   assert.deepEqual(campaignFields({location:new URL('/zh/?demo=date&'+query.replace('github','private'),origin)}),{});
   assert.doesNotMatch(JSON.stringify(calls),/private/);
+});
+
+test('published recent campaign and all milestone data are classified without retaining arbitrary parameters',()=>{
+ const calls=[];const documentRef={head:{append(){}},querySelector:()=>({})};
+ const windowRef={document:documentRef,location:new URL('https://www.factsmack.com/zh/?demo=interview&utm_source=github&utm_medium=community&utm_campaign=photo_first_20261221&utm_content=issue73&utm_term=private'),gtag:(...args)=>calls.push(args)};
+ const environment={VITE_GA_MEASUREMENT_ID:'G-TEST123'};
+ assert.equal(trackGa4Event('first_vote',{environment,windowRef}),false);
+ windowRef.__facsAnalyticsBlocked=false;
+ assert.equal(trackGa4Event('first_vote',{environment,windowRef,locale:'zh'}),true);
+ assert.equal(calls[0][2].campaign_name,'photo_first_20261221');assert.equal(calls[1][2].facs_audience,'external');assert.doesNotMatch(JSON.stringify(calls),/private/);
 });

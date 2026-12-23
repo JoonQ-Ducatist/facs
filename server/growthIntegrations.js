@@ -1,8 +1,9 @@
+import { EXTERNAL_ANALYTICS_POLICY, externalEventFilter } from './analyticsAudience.js';
 import { loadGaInsights } from './gaInsights.js';
 import {analyticsAccessToken}from'./googleAccess.js';
 import {readSurveyEvents} from './participationSurvey.js';
 export async function surveyOverview(service,env=process.env,fetcher=fetch) {
- return cached(service,'participation-survey-v1',async()=>readSurveyEvents(await analyticsAccessToken(env,fetcher),env.GA4_PROPERTY_ID||'557370310',fetcher),6*3600000);
+ return cached(service,'participation-survey-v2-external',async()=>readSurveyEvents(await analyticsAccessToken(env,fetcher),env.GA4_PROPERTY_ID||'557370310',fetcher),6*3600000);
 }
 const VIDEO_IDS=['vrn3p8Ek98Y','9zBftxM_T5c','Cd4Dm-01q7Q','a0zPqOo37PI','c9d_o9FVnwg'];
 const CHANNEL='UC0pz3RcOkIPTij-ARaDbEsw';
@@ -37,21 +38,21 @@ export async function youtubeComments(env=process.env,fetcher=fetch){
  return{checkedAt:new Date().toISOString(),comments:(data.items||[]).map(t=>{const c=t.snippet?.topLevelComment;return{id:c?.id,author:c?.snippet?.authorDisplayName,text:String(c?.snippet?.textDisplay||'').slice(0,1500),publishedAt:c?.snippet?.publishedAt,url:`https://www.youtube.com/watch?v=${t.snippet?.videoId}&lc=${c?.id}`};})};
 }
 export async function gaOverview(service,env=process.env,fetcher=fetch){
- return cached(service,'ga4-overview-v4',async()=>{
+ return cached(service,'ga4-overview-v5-external',async()=>{
   const token=await analyticsAccessToken(env,fetcher),property=String(env.GA4_PROPERTY_ID||'557370310');if(!/^\d+$/.test(property))throw Error('UNAVAILABLE');
   const body = {
    dateRanges: [{startDate:'7daysAgo',endDate:'yesterday'}],
    dimensions: [{name:'eventName'}],
    metrics: [{name:'eventCount'},{name:'keyEvents'}],
-   dimensionFilter: {filter:{fieldName:'eventName',inListFilter:{values:GA_OVERVIEW_EVENTS}}},
+   dimensionFilter: externalEventFilter(GA_OVERVIEW_EVENTS),
    limit: GA_OVERVIEW_EVENTS.length,
    returnPropertyQuota: true,
   };
   const response=await fetcher(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
-  if(!response.ok)throw Error('UNAVAILABLE');const data=await response.json();return{checkedAt:new Date().toISOString(),period:'7 complete days',events:(data.rows||[]).map(r=>({name:r.dimensionValues[0].value,count:Number(r.metricValues[0].value),keyEvents:Number(r.metricValues[1].value)}))};
+  if(!response.ok)throw Error('UNAVAILABLE');const data=await response.json();return{audiencePolicy: EXTERNAL_ANALYTICS_POLICY,checkedAt:new Date().toISOString(),period:'7 complete days',events:(data.rows||[]).map(r=>({name:r.dimensionValues[0].value,count:Number(r.metricValues[0].value),keyEvents:Number(r.metricValues[1].value)}))};
  });
 }
 
 export async function gaInsights(service, days) {
- return cached(service, `ga4-insights-v1-${days}`, () => loadGaInsights(days), 6*3600000);
+ return cached(service, `ga4-insights-v2-external-${days}`, () => loadGaInsights(days), 6*3600000);
 }

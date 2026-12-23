@@ -30,7 +30,7 @@ test('GA4 report requests rating and guest practice events without dropping the 
       return { ok: true, json: async () => ({ access_token: 'test-token' }) };
     }
     const query = JSON.parse(options.body);
-    const names = query.dimensionFilter.filter.inListFilter.values;
+    const names = query.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values;
     assert.deepEqual(query.dateRanges, [{ startDate: '7daysAgo', endDate: 'yesterday' }]);
     for (const event of [...ratingEvents, 'upload_completed', 'authenticated_entry', 'guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked']) {
       assert.ok(names.includes(event), event);
@@ -48,7 +48,7 @@ test('GA4 report requests rating and guest practice events without dropping the 
 test('GA4 report reuses the expanded report cache without contacting Google', async () => {
   const payload = { events: [{ name: 'rating_returned', count: 1, keyEvents: 0 }] };
   const service = { from: () => ({ select: () => ({ eq: (_column, key) => {
-    assert.equal(key, 'ga4-overview-v4');
+    assert.equal(key, 'ga4-overview-v5-external');
     return { maybeSingle: async () => ({ data: {
       payload, expires_at: new Date(Date.now() + 60_000).toISOString(),
     } }) };

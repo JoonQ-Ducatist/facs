@@ -1,19 +1,29 @@
 import { analyticsAccessToken } from './googleAccess.js';
+import { EXTERNAL_ANALYTICS_POLICY, externalEventFilter, externalFunnelEvent } from './analyticsAudience.js';
 
 export const GA_INSIGHT_EVENTS = [
   'comparison_guide_viewed', 'comparison_guide_practice_clicked',
   'interview_guide_viewed', 'interview_guide_practice_clicked',
   'date_guide_viewed', 'date_guide_practice_clicked',
   'profile_guide_viewed', 'profile_guide_practice_clicked', 'guest_demo_opened', 'guest_demo_answered',
-  'guest_demo_signin_clicked', 'first_vote', 'rating_followup_opened', 'rating_followup_unavailable', 'rating_followup_saved',
+  'guest_demo_signin_clicked', 'authenticated_entry', 'first_vote', 'vote_completed',
+  'rating_feed_viewed', 'rating_prompt_started', 'rating_vote_saved', 'rating_skipped',
+  'rating_followup_opened', 'rating_followup_unavailable', 'rating_followup_saved',
+  'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed',
 ];
 const GUIDES = { funnel: 'profile', funnelInterview: 'interview', funnelDate: 'date', funnelComparison: 'comparison' };
 const guideSteps = guide => [`${guide}_guide_viewed`, `${guide}_guide_practice_clicked`, 'guest_demo_answered', 'first_vote'];
+const JOURNEYS = {
+  funnelGuest: ['guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked', 'authenticated_entry', 'first_vote'],
+  funnelRating: ['first_vote', 'rating_followup_opened', 'rating_followup_saved'],
+  funnelUpload: ['upload_opened', 'media_selected', 'publish_attempted', 'upload_completed'],
+};
+const FUNNEL_STEPS = { ...Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => [section, guideSteps(guide)])), ...JOURNEYS };
 
 export function gaInsightRequests(days) {
   if (![7, 30].includes(days)) throw Error('INPUT');
   const dateRanges = [{ startDate: `${days}daysAgo`, endDate: 'yesterday' }];
-  const dimensionFilter = { filter: { fieldName: 'eventName', inListFilter: { values: GA_INSIGHT_EVENTS } } };
+  const dimensionFilter = externalEventFilter(GA_INSIGHT_EVENTS);
   const metrics = [{ name: 'eventCount' }];
   return {
     totals: { dateRanges, dimensions: [{ name: 'eventName' }], metrics, dimensionFilter },
@@ -26,14 +36,16 @@ export function gaInsightRequests(days) {
       dateRanges, dimensions: [{ name: 'customEvent:facs_locale' }, { name: 'customEvent:facs_rating_type' }, { name: 'eventName' }],
       metrics, dimensionFilter, limit: 100,
     },
-    ...Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => [section, {
+    daily: { dateRanges, dimensions: [{ name: 'date' }, { name: 'eventName' }], metrics, dimensionFilter, limit: 1000 },
+    devices: { dateRanges, dimensions: [{ name: 'deviceCategory' }, { name: 'eventName' }], metrics, dimensionFilter, limit: 100 },
+    ...Object.fromEntries(Object.entries(FUNNEL_STEPS).map(([section, steps]) => [section, {
       dateRanges,
       funnel: {
         isOpenFunnel: false,
-        steps: guideSteps(guide).map((name, index) => ({
+        steps: steps.map((name, index) => ({
           name,
           ...(index ? { withinDurationFromPriorStep: '1800s' } : {}),
-          filterExpression: { funnelEventFilter: { eventName: name } },
+          filterExpression: externalFunnelEvent(name),
         })),
       },
     }])),
@@ -53,11 +65,11 @@ function limited(report, table = report) {
     || (table?.rowCount ?? 0) > (table?.rows?.length ?? 0));
 }
 
-export function summarizeGaInsights({ totals, channels, context, ...funnelReports }) {
+export function summarizeGaInsights({ totals, channels, context, daily, devices, ...funnelReports }) {
   const dimensions = row => row.dimensionValues?.map(i => i.value) ?? [];
   const metric = (row, index = 0) => readMetric(row.metricValues?.[index]?.value);
   const countByEvent = new Map((totals?.rows ?? []).map(row => [dimensions(row)[0], metric(row)]));
-  const guideFunnels = Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => {
+  const funnels = Object.fromEntries(Object.entries(FUNNEL_STEPS).map(([section, names]) => {
     const report = funnelReports[section];
     const table = report?.funnelTable;
     const userMetric = table?.metricHeaders?.findIndex(metric => metric.name === 'activeUsers') ?? -1;
@@ -66,9 +78,18 @@ export function summarizeGaInsights({ totals, channels, context, ...funnelReport
       const [step] = dimensions(row);
       if (step) steps.set(step.replace(/^\d+\.\s*/, ''), userMetric < 0 ? null : metric(row, userMetric));
     }
-    return [guide, { steps: table && userMetric >= 0 ? guideSteps(guide).map(name => ({ name, users: steps.get(name) ?? null })) : null, limited: limited(report, table) }];
+    return [section, { steps: table && userMetric >= 0 ? names.map(name => ({ name, users: steps.get(name) ?? null })) : null, limited: limited(report, table) }];
   }));
+  const guideFunnels = Object.fromEntries(Object.entries(GUIDES).map(([section, guide]) => [guide, funnels[section]]));
+  const groupedEvents = report => report ? (report.rows ?? []).flatMap(row => {
+    const [group, event] = dimensions(row);
+    return GA_INSIGHT_EVENTS.includes(event) ? [{ group, event, events: metric(row) }] : [];
+  }) : null;
   return {
+    audiencePolicy: EXTERNAL_ANALYTICS_POLICY,
+    daily: groupedEvents(daily),
+    devices: groupedEvents(devices),
+    journeys: { guest: funnels.funnelGuest, rating: funnels.funnelRating, upload: funnels.funnelUpload },
     totals: totals ? GA_INSIGHT_EVENTS.map(name => ({ name, count: countByEvent.get(name) ?? null })) : null,
     channels: channels ? (channels.rows ?? []).flatMap(row => {
       const [source, campaign, event] = dimensions(row);
@@ -80,7 +101,7 @@ export function summarizeGaInsights({ totals, channels, context, ...funnelReport
     }) : null,
     guideFunnels,
     funnel: guideFunnels.profile.steps,
-    limited: { totals: limited(totals), channels: limited(channels), context: limited(context), funnel: guideFunnels.profile.limited },
+    limited: { totals: limited(totals), channels: limited(channels), context: limited(context), daily: limited(daily), devices: limited(devices), funnel: guideFunnels.profile.limited },
   };
 }
 
