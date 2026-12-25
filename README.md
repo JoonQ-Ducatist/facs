@@ -14,6 +14,10 @@
 | 简体中文 | [第一次面试穿搭，免登录体验真人评价的流程](https://www.factsmack.com/zh/guides/what-to-wear-to-a-job-interview?utm_source=github&utm_medium=community&utm_campaign=interview_zh_20261213) |
 | Español | [Prueba a valorar ropa de entrevista sin registrarte](https://www.factsmack.com/es/guides/what-to-wear-to-a-job-interview?utm_source=github&utm_medium=community&utm_campaign=interview_outfit_20261213) |
 
+**Profile photo preview · 내 사진 미리보기 · 头像预览 · Vista previa**
+
+[한국어](https://www.factsmack.com/ko/guides/profile-photo-circle-crop) · [English](https://www.factsmack.com/guides/profile-photo-circle-crop) · [简体中文](https://www.factsmack.com/zh/guides/profile-photo-circle-crop) · [Español](https://www.factsmack.com/es/guides/profile-photo-circle-crop)
+
 The example photos are AI-generated fictional adults. Practice answers are not saved. Real member ratings are subjective. Public invitation links remain valid for seven days, and the photo stays public.
 
 ![FACt.Smack Preview](assets/images/card1_business.jpg)

@@ -50,3 +50,28 @@ test('a failed vote lookup is an error, not a fresh rating opportunity', async (
   options.loadVotes = async () => failure;
   assert.equal(await ratingEntryPage(options), failure);
 });
+
+test('profile practice prioritises profile photos then continues with other categories', async () => {
+  const { options } = fixture([], []);
+  const calls = [];
+  options.loadPage = async ({ category, mode }) => {
+    calls.push([category, mode]);
+    return { data: [photo(category || 'other')], meta: { hasMore: false, nextCursor: null } };
+  };
+  const first = await ratingEntryPage({ ...options, preferProfile: true });
+  assert.equal(first.data[0].id, 'SocialProfile');
+  assert.equal(first.meta.hasMore, true);
+  const next = await ratingEntryPage({ ...options, preferProfile: true, cursor: first.meta.nextCursor });
+  assert.equal(next.data[0].id, 'other');
+  assert.deepEqual(calls, [['SocialProfile', 'waiting'], [undefined, 'waiting']]);
+});
+
+test('already-rated profiles fall back to another category without a loop', async () => {
+  const { options } = fixture([], [], ['profile']);
+  options.loadPage = async ({ category }) => ({
+    data: [photo(category ? 'profile' : 'other')], meta: { hasMore: false, nextCursor: null },
+  });
+  const page = await ratingEntryPage({ ...options, preferProfile: true });
+  assert.equal(page.data[0].id, 'other');
+  assert.equal(page.meta.hasMore, false);
+});

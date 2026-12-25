@@ -12,6 +12,14 @@ test('GA insight requests include bounded periods, channel sessions, context, an
   assert.ok(report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values.includes('rating_followup_unavailable'));
   assert.deepEqual(report.context.dimensions.map(d => d.name), ['customEvent:facs_locale','customEvent:facs_rating_type','eventName']);
   assert.equal(report.funnel.funnel.isOpenFunnel, false);
+  for (const [key, source] of [['funnelProfileFriend', 'friend'], ['funnelProfileDirect', 'direct']]) {
+    const steps = report[key].funnel.steps;
+    assert.deepEqual(steps.map(step => step.name), [
+      'profile_' + source + '_opened', 'profile_practice_answered', 'profile_practice_signin',
+      'profile_practice_authenticated', 'profile_practice_first_saved',
+    ]);
+    assert.ok(steps.every(step => step.filterExpression.funnelEventFilter.funnelParameterFilterExpression.funnelParameterFilter.stringFilter.value === 'external'));
+  }
   assert.equal(report.totals.dimensionFilter.andGroup.expressions[1].filter.fieldName, 'customEvent:facs_audience');
   assert.equal(report.funnelGuest.funnel.steps[0].filterExpression.funnelEventFilter.funnelParameterFilterExpression.funnelParameterFilter.stringFilter.value, 'external');
   assert.deepEqual(report.funnelViral.funnel.steps.map(s => s.filterExpression.funnelEventFilter.eventName), ['invite_opened','invite_response_saved','invite_own_photo_clicked','invite_referral_claimed','first_vote']);
