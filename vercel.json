@@ -135,6 +135,38 @@
       "destination": "/es/guides/compare-photo-feedback-services.html"
     },
     {
+      "source": "/ko/guides/profile-photo-circle-crop",
+      "destination": "/ko/guides/profile-photo-circle-crop.html"
+    },
+    {
+      "source": "/ko/guides/fix-backlit-portrait",
+      "destination": "/ko/guides/fix-backlit-portrait.html"
+    },
+    {
+      "source": "/guides/profile-photo-circle-crop",
+      "destination": "/guides/profile-photo-circle-crop.html"
+    },
+    {
+      "source": "/guides/fix-backlit-portrait",
+      "destination": "/guides/fix-backlit-portrait.html"
+    },
+    {
+      "source": "/zh/guides/profile-photo-circle-crop",
+      "destination": "/zh/guides/profile-photo-circle-crop.html"
+    },
+    {
+      "source": "/zh/guides/fix-backlit-portrait",
+      "destination": "/zh/guides/fix-backlit-portrait.html"
+    },
+    {
+      "source": "/es/guides/profile-photo-circle-crop",
+      "destination": "/es/guides/profile-photo-circle-crop.html"
+    },
+    {
+      "source": "/es/guides/fix-backlit-portrait",
+      "destination": "/es/guides/fix-backlit-portrait.html"
+    },
+    {
       "source": "/s/:postId",
       "destination": "/api/share?post=:postId"
     },

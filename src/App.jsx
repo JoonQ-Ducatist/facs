@@ -7,6 +7,8 @@ import FeedViewMenu from './features/feed/FeedViewMenu.jsx';
 import { isFeedPostAvailable } from './features/growth/availability.js';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { categories, initialCards } from './data/cards.js';
+import { clearFeedPosition, feedSessionStorage } from './features/feed/feedPosition.js';
+import { ratingEntryPage } from './features/feed/ratingEntry.js';
 import FeedView from './features/feed/FeedView.jsx';
 import MyRatingNotifications from './features/feed/MyRatingNotifications.jsx';
 import { disablePush } from './services/growthApi.js';
@@ -278,7 +280,7 @@ export default function App() {
     .sort()
     .join('|'), [cards, visibleFeedPostIds]);
 
-  const visibleCards = useMemo(() => displayCards.filter(card => isFeedPostAvailable(card) && (activeCategory === 'ALL' || card.category === activeCategory) && (feedMode !== 'waiting' || (card.visibility === 'public' && card.authorId !== authUser?.id))), [activeCategory, displayCards,feedMode,authUser?.id]);
+  const visibleCards = useMemo(() => displayCards.filter(card => isFeedPostAvailable(card) && (activeCategory === 'ALL' || card.category === activeCategory) && (feedMode === 'all' || (card.visibility === 'public' && card.authorId !== authUser?.id))), [activeCategory, displayCards,feedMode,authUser?.id]);
   function selectFeedView(mode) {
     setFeedMode(mode);
     setFeaturedPostId(null);
@@ -558,6 +560,13 @@ export default function App() {
     return () => { active = false; };
   }, [authUser?.id]);
 
+  function loadRatingEntry(category, cursor) {
+    return ratingEntryPage({
+      userId: authUser.id, cursor, loadVotes: getSupabaseMyVotedPostIds,
+      loadPage: options => listSupabasePublishedFeedCards({ category, limit: 10, ...options }),
+    });
+  }
+
   /** Hydrates the top of the feed from real published posts after authentication. */
   useEffect(() => {
     let active = true;
@@ -571,7 +580,8 @@ export default function App() {
     setFeedLoadError(false);
     async function hydrateFeed() {
       try {
-        const result = await listSupabasePublishedFeedCards({
+        const result = feedMode === 'rate' ? await loadRatingEntry(requestedCategory, null)
+          : await listSupabasePublishedFeedCards({
           category: requestedCategory, limit: 10, cursor: null, mode: feedMode,
           sharedPostId: useSharedEntry ? sharedPostTarget : null,
         });
@@ -594,7 +604,7 @@ export default function App() {
           const justPublished = pendingPublishedCard.current
             ?? existing.find((card) => card.id === featuredPostId)
             ?? null;
-          const belongsInPage = feedMode !== 'waiting' && justPublished && (!requestedCategory || justPublished.category === requestedCategory);
+          const belongsInPage = feedMode === 'all' && justPublished && (!requestedCategory || justPublished.category === requestedCategory);
           const localOnly = existing.filter((card) => !isSupabasePost(card) && card.id !== justPublished?.id);
           const serverPublished = hydratedServerCards.find((card) => card.id === justPublished?.id);
           const featured = belongsInPage
@@ -605,6 +615,8 @@ export default function App() {
             : hydratedServerCards;
           return [...(featured ? [featured] : []), ...remainingServerCards, ...localOnly];
         });
+      } catch {
+        if (active) setFeedLoadError(true);
       } finally {
         if (active) setFeedHydrated(true);
       }
@@ -618,7 +630,8 @@ export default function App() {
     if (!authUser || pageState.userId !== authUser.id || !pageState.hasMore || pageState.loading) return false;
     pageState.loading = true;
     try {
-      const result = await listSupabasePublishedFeedCards({ category: pageState.category, limit: 10, cursor: pageState.cursor, mode:pageState.mode });
+      const result = pageState.mode === 'rate' ? await loadRatingEntry(pageState.category, pageState.cursor)
+        : await listSupabasePublishedFeedCards({ category: pageState.category, limit: 10, cursor: pageState.cursor, mode:pageState.mode });
       if (feedPage.current !== pageState || result.error) return false;
       const nextCards = (result.data ?? []).map((card) => ({ ...card, isMyUpload: card.authorId === authUser.id }));
       if (nextCards.length) {
@@ -1163,7 +1176,17 @@ export default function App() {
     if(!entryIntent||!authUser||!profile||profileLoading||termsGate||isGuest||!feedHydrated)return;
     clearEntryIntent(entryStorage());setEntryIntent(null);
     const url=new URL(window.location.href);url.searchParams.delete('intent');window.history.replaceState(null,'',url);
-    if(entryIntent==='upload')openUpload();else if(entryIntent==='rate'){setFeedMode('waiting');setActiveCategory('ALL');setFeaturedPostId(null);setFeedRefreshKey(v=>v+1);setActiveTab('feed');}else{setTestsAutoOpen(true);setActiveTab('profile');}
+    if (entryIntent === 'upload') {
+      openUpload();
+    } else if (entryIntent === 'rate') {
+      clearFeedPosition(feedSessionStorage());
+      selectFeedView('rate');
+      setActiveCategory('ALL');
+      setFeedRefreshKey(value => value + 1);
+    } else {
+      setTestsAutoOpen(true);
+      setActiveTab('profile');
+    }
   },[entryIntent,authUser?.id,profile?.id,profileLoading,termsGate,isGuest,feedHydrated]);
 
   /** Ends the actual Supabase browser session and returns to the safe guest entry. */
