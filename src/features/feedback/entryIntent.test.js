@@ -16,3 +16,20 @@ test('invitation language preserves explicit locale, token fragments, and old li
 });
 test('device share cancel does not copy or claim that the invitation was shared',async()=>{let copied=false;const result=await shareInvitation('https://example.test/feedback#token','en',{share:async()=>{const e=new Error;e.name='AbortError';throw e},clipboard:{writeText:async()=>{copied=true}}});assert.equal(result,'cancelled');assert.equal(copied,false);});
 test('unsupported device share safely falls back to copying exact invite',async()=>{let copied;assert.equal(await shareInvitation('https://example.test/feedback#secret','ko',{clipboard:{writeText:async text=>{copied=text}}}),'copied');assert.equal(copied,'https://example.test/feedback#secret');});
+
+test('a new practice link replaces stale sign-in intent in the same tab', () => {
+  for (const demo of ['profile', 'interview', 'date']) {
+    const storage = store();
+    rememberEntryIntent('?intent=rate-profile', storage, 100);
+    assert.equal(rememberEntryIntent('?demo=' + demo + '&via=friend', storage, 200), null);
+    assert.equal(rememberEntryIntent('', storage, 300), null);
+  }
+});
+
+test('an explicit destination or authentication callback keeps the intended action', () => {
+  const storage = store();
+  assert.equal(rememberEntryIntent('?intent=rate-profile&demo=profile', storage, 100), 'rate-profile');
+  assert.equal(rememberEntryIntent('?code=callback&demo=profile', storage, 200), 'rate-profile');
+  assert.equal(rememberEntryIntent('?demo=unknown', storage, 300), 'rate-profile');
+  assert.equal(rememberEntryIntent('', storage, 400), 'rate-profile');
+});
