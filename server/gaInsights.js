@@ -5,6 +5,7 @@ const profilePracticeSteps = [
   'profile_practice_answered', 'profile_practice_signin', 'profile_practice_authenticated', 'profile_practice_first_saved',
 ];
 export const GA_INSIGHT_EVENTS = [
+  'external_profile_opened', 'external_profile_selected', 'external_profile_share_requested', 'external_profile_share_handoff', 'external_profile_friend_opened', 'external_profile_site_clicked',
   'profile_friend_opened', 'profile_direct_opened', ...profilePracticeSteps,
   'comparison_guide_viewed', 'comparison_guide_practice_clicked',
   'interview_guide_viewed', 'interview_guide_practice_clicked',

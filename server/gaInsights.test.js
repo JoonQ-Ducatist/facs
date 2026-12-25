@@ -10,6 +10,8 @@ test('GA insight requests include bounded periods, channel sessions, context, an
   assert.throws(() => gaInsightRequests(8), /INPUT/);
   assert.deepEqual(report.channels.dateRanges, [{startDate:'30daysAgo',endDate:'yesterday'}]);
   assert.ok(report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values.includes('rating_followup_unavailable'));
+  const external = report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values;
+  assert.equal(external.filter(name => name.startsWith('external_profile_')).length, 6);
   assert.deepEqual(report.context.dimensions.map(d => d.name), ['customEvent:facs_locale','customEvent:facs_rating_type','eventName']);
   assert.equal(report.funnel.funnel.isOpenFunnel, false);
   for (const [key, source] of [['funnelProfileFriend', 'friend'], ['funnelProfileDirect', 'direct']]) {
