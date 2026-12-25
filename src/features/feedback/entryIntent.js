@@ -1,11 +1,31 @@
 import { localeHome, normalizeLocale } from '../../services/locale.js';
 export function entryStorage(){try{return window.sessionStorage;}catch{return null;}}
-const KEY='facs_feedback_entry_v1';
-export function entryUrl(intent,locale='en'){return `${localeHome(locale)}?intent=${['tests','rate','rate-profile'].includes(intent)?intent:'upload'}`;}
-export function rememberEntryIntent(search,storage,now=Date.now()){
- const intent=new URLSearchParams(search).get('intent');
- if(['upload','tests','rate','rate-profile'].includes(intent)){try{storage?.setItem(KEY,JSON.stringify({intent,expiresAt:now+30*60*1000}));}catch{}return intent;}
- try{const value=JSON.parse(storage?.getItem(KEY)||'null');if(['upload','tests','rate','rate-profile'].includes(value?.intent)&&value.expiresAt>now)return value.intent;storage?.removeItem(KEY);}catch{}return null;
+const KEY = 'facs_feedback_entry_v1';
+const INTENTS = ['upload', 'tests', 'rate', 'rate-profile'];
+
+export function entryUrl(intent, locale = 'en') {
+  return `${localeHome(locale)}?intent=${INTENTS.includes(intent) ? intent : 'upload'}`;
+}
+
+export function rememberEntryIntent(search, storage, now = Date.now()) {
+  const params = new URLSearchParams(search);
+  const intent = params.get('intent');
+  if (INTENTS.includes(intent)) {
+    try { storage?.setItem(KEY, JSON.stringify({ intent, expiresAt: now + 30 * 60 * 1000 })); } catch {}
+    return intent;
+  }
+  // A new practice link supersedes a previous sign-in request in this tab.
+  // A callback without a new practice link still resumes its original intent.
+  if (['profile', 'interview', 'date'].includes(params.get('demo')) && !params.has('code')) {
+    clearEntryIntent(storage);
+    return null;
+  }
+  try {
+    const value = JSON.parse(storage?.getItem(KEY) || 'null');
+    if (INTENTS.includes(value?.intent) && value.expiresAt > now) return value.intent;
+    storage?.removeItem(KEY);
+  } catch {}
+  return null;
 }
 export function clearEntryIntent(storage){try{storage?.removeItem(KEY);}catch{}}
 export function invitationUrl(origin, token, locale = 'en') {
