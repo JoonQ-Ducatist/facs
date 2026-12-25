@@ -18,7 +18,7 @@ test('public discovery metadata identifies the service without presenting subjec
   assert.doesNotMatch(html, /AggregateRating|FAQPage/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/www\.factsmack\.com\/ko\/<\/loc>/);
-  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 16);
+  assert.equal((sitemap.match(/hreflang="x-default"/g) ?? []).length, 28);
   assert.doesNotMatch(sitemap, /<loc>\/<\/loc>/);
   const robots = await readFile(new URL('../../public/robots.txt', import.meta.url), 'utf8');
   assert.match(robots, /^Sitemap: https:\/\/www\.factsmack\.com\/sitemap\.xml$/m);
@@ -95,7 +95,7 @@ test('interview guides and profile photos are discoverable in all four locales',
   const profilePhoto = '/guide-images/professional-profile-portrait.jpg';
   const outfitPhoto = '/guide-images/interview-outfit-light-blazer.jpg';
   for (const prefix of ['', '/ko', '/es', '/zh']) {
-    for (const [topic, photo] of [['how-to-choose-a-profile-photo', profilePhoto], ['what-to-wear-to-a-job-interview', outfitPhoto]]) {
+    for (const [topic, photo] of [['profile-photo-circle-crop', profilePhoto], ['fix-backlit-portrait', profilePhoto], ['how-to-choose-a-profile-photo', profilePhoto], ['what-to-wear-to-a-job-interview', outfitPhoto]]) {
       const path = `${prefix}/guides/${topic}`;
       const html = await readFile(new URL(`../..${path}.html`, import.meta.url), 'utf8');
       const entry = sitemap.split('<url>').find(value => value.includes(`<loc>${origin}${path}</loc>`));
