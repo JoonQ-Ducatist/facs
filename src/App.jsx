@@ -32,6 +32,7 @@ import { setPwaLocale } from './services/pwaInstall.js';
 import { applyAggregateToCard, isSupabasePost, submitCardVote } from './services/voteService.js';
 import { readCommentAppreciation, setCommentAppreciation } from './services/commentAppreciation.js';
 import { ANALYTICS_EVENT, trackEvent } from './services/analytics.js';
+import { trackGa4Event } from './services/ga4.js';
 import { isInternalAnalyticsProfile, setAnalyticsAudience } from './services/analyticsAudience.js';
 import { initializeGa4 } from './services/ga4.js';
 import { clearPendingAuthLocale, localeTag, localeUrl, rememberAuthLocale, rememberLocale, resolveLocale } from './services/locale.js';
@@ -176,6 +177,7 @@ export default function App() {
   const [commentState, setCommentState] = useState(null);
   useEffect(() => { setCommentState(null); pendingCommentReturn.current = null; setResumeUploadAfterHandle(false); setUploadStarter(null); }, [authUser?.id]);
   const [activeTab, setActiveTab] = useState('feed');
+  const profileRatingEntry = useRef(null);
   const [entryIntent,setEntryIntent]=useState(()=>rememberEntryIntent(window.location.search,entryStorage()));
   const [testsAutoOpen,setTestsAutoOpen]=useState(false);
   const [categoryRailVisible, setCategoryRailVisible] = useState(true);
@@ -282,6 +284,7 @@ export default function App() {
 
   const visibleCards = useMemo(() => displayCards.filter(card => isFeedPostAvailable(card) && (activeCategory === 'ALL' || card.category === activeCategory) && (feedMode === 'all' || (card.visibility === 'public' && card.authorId !== authUser?.id))), [activeCategory, displayCards,feedMode,authUser?.id]);
   function selectFeedView(mode) {
+    if (mode !== 'rate') profileRatingEntry.current = null;
     setFeedMode(mode);
     setFeaturedPostId(null);
     setCurrentIndex(0);
@@ -562,7 +565,9 @@ export default function App() {
 
   function loadRatingEntry(category, cursor) {
     return ratingEntryPage({
-      userId: authUser.id, cursor, loadVotes: getSupabaseMyVotedPostIds,
+      userId: authUser.id, cursor,
+      preferProfile: !category && profileRatingEntry.current === authUser.id,
+      loadVotes: getSupabaseMyVotedPostIds,
       loadPage: options => listSupabasePublishedFeedCards({ category, limit: 10, ...options }),
     });
   }
@@ -799,6 +804,7 @@ export default function App() {
       pendingPublishedCard.current = null;
       setFeaturedPostId(null);
     }
+    profileRatingEntry.current = null;
     setActiveCategory(category);
     setCurrentIndex(0);
   }
@@ -888,6 +894,10 @@ export default function App() {
       if (authUser?.id) window.localStorage.setItem(`facs_voted_posts_${authUser.id}`, JSON.stringify([...next]));
       return next;
     });
+    if (!result.data.recovered && authUser && profileRatingEntry.current === authUser.id && feedMode === 'rate') {
+      profileRatingEntry.current = null;
+      trackGa4Event('profile_practice_first_saved', { locale });
+    }
     if(!result.data.recovered)trackEvent(votedIds.size === 0 ? ANALYTICS_EVENT.FIRST_VOTE : ANALYTICS_EVENT.VOTE_COMPLETED, { postId: targetCard.id, category: targetCard.category, evaluationType: targetCard.evaluationType, locale });
     trackEvent(ANALYTICS_EVENT.RESULT_VIEWED, { postId: targetCard.id, category: targetCard.category, evaluationType: targetCard.evaluationType, locale });
     if (result.data.aggregatePending) {
@@ -1178,7 +1188,9 @@ export default function App() {
     const url=new URL(window.location.href);url.searchParams.delete('intent');window.history.replaceState(null,'',url);
     if (entryIntent === 'upload') {
       openUpload();
-    } else if (entryIntent === 'rate') {
+    } else if (entryIntent === 'rate' || entryIntent === 'rate-profile') {
+      profileRatingEntry.current = entryIntent === 'rate-profile' ? authUser.id : null;
+      if (profileRatingEntry.current) trackGa4Event('profile_practice_authenticated', { locale });
       clearFeedPosition(feedSessionStorage());
       selectFeedView('rate');
       setActiveCategory('ALL');
@@ -1624,7 +1636,7 @@ export default function App() {
     setEntryIntent(rememberEntryIntent(`?intent=${intent}`, entryStorage()));
     window.requestAnimationFrame(() => document.getElementById('auth-sign-in-heading')?.focus());
   }
-  if (mustEnterAuth) return <CanvasStage screenKey="auth-entry"><AuthEntryView locale={locale} entryIntent={entryIntent} autoOpenDemo={!policyOpen && !sharedPostId} onLocaleChange={switchLocale} onRatingIntent={() => focusAuthFor('rate')} onInvitationIntent={() => focusAuthFor('tests')} onEmailAuth={requestEmailAuth} onEmailCode={confirmEmailCode} onGoogleAuth={startGoogleAuth} onOpenPolicy={setPolicyOpen} localQaEnabled={localQaEnabled} onQaAccountSelect={switchLocalQaAccount} allowPreviewBypass={false} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
+  if (mustEnterAuth) return <CanvasStage screenKey="auth-entry"><AuthEntryView locale={locale} entryIntent={entryIntent} autoOpenDemo={!policyOpen && !sharedPostId} onLocaleChange={switchLocale} onRatingIntent={type => focusAuthFor(type === 'profile' ? 'rate-profile' : 'rate')} onInvitationIntent={() => focusAuthFor('tests')} onEmailAuth={requestEmailAuth} onEmailCode={confirmEmailCode} onGoogleAuth={startGoogleAuth} onOpenPolicy={setPolicyOpen} localQaEnabled={localQaEnabled} onQaAccountSelect={switchLocalQaAccount} allowPreviewBypass={false} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
   if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel locale={locale} state="loading" pageName={(locale === 'es' ? "Cargando feed" : locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
   if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel locale={locale} state="error" pageName={(locale === 'es' ? "Feed" : locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
 
