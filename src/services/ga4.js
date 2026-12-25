@@ -1,6 +1,9 @@
 import { isAnalyticsQaSession } from './analyticsAudience.js';
 
-const EVENT_NAMES = new Set(['comparison_guide_viewed','comparison_guide_practice_clicked','interview_guide_viewed','interview_guide_practice_clicked','date_guide_viewed','date_guide_practice_clicked','profile_guide_viewed','profile_guide_practice_clicked','authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested', 'invite_link_created', 'invite_share_requested', 'invite_share_handoff', 'invite_opened', 'invite_response_saved', 'invite_own_photo_clicked', 'invite_other_ratings_clicked', 'invite_referral_claimed', 'result_card_created', 'result_card_save_requested', 'result_card_share_requested', 'result_card_share_handoff']);
+const EVENT_NAMES = new Set([
+  'profile_friend_opened', 'profile_direct_opened', 'profile_practice_answered',
+  'profile_practice_signin', 'profile_practice_authenticated', 'profile_practice_first_saved',
+  'comparison_guide_viewed','comparison_guide_practice_clicked','interview_guide_viewed','interview_guide_practice_clicked','date_guide_viewed','date_guide_practice_clicked','profile_guide_viewed','profile_guide_practice_clicked','authenticated_entry','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','participation_barrier_photo','participation_barrier_privacy','participation_barrier_rating','participation_barrier_access','participation_barrier_browse','rating_feed_viewed','rating_prompt_started','rating_vote_saved','rating_skipped','rating_returned','rating_session_completed','rating_followup_opened','rating_followup_unavailable','rating_followup_saved','visitor_opened', 'signup_completed', 'first_vote', 'vote_completed', 'upload_opened', 'media_selected', 'publish_attempted', 'upload_completed', 'result_viewed', 'share_requested', 'boost_requested', 'invite_link_created', 'invite_share_requested', 'invite_share_handoff', 'invite_opened', 'invite_response_saved', 'invite_own_photo_clicked', 'invite_other_ratings_clicked', 'invite_referral_claimed', 'result_card_created', 'result_card_save_requested', 'result_card_share_requested', 'result_card_share_handoff']);
 const INTERVIEW_GUIDE_PATH = /^(?:\/(?:ko|zh|es))?\/guides\/what-to-wear-to-a-job-interview(?:\.html|\/)?$/;
 const DATE_GUIDE_PATH = /^(?:\/(?:ko|zh|es))?\/guides\/what-to-wear-on-a-first-date(?:\.html|\/)?$/;
 const INTERVIEW_DEMO_PATH = /^\/(?:ko\/?|zh\/?|es\/?)?$/;
@@ -201,6 +204,16 @@ export function trackGa4Event(name, { environment = import.meta.env ?? {}, windo
     if (['en', 'ko', 'zh', 'es'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
     windowRef.gtag('event', name, dimensions);
+    if (ratingType === 'profile') {
+      const query = new URLSearchParams(windowRef.location.search);
+      const profileEvent = {
+        guest_demo_opened: query.get('via') === 'friend' && query.get('demo') === 'profile'
+          ? 'profile_friend_opened' : 'profile_direct_opened',
+        guest_demo_answered: 'profile_practice_answered',
+        guest_demo_signin_clicked: 'profile_practice_signin',
+      }[name];
+      if (profileEvent) windowRef.gtag('event', profileEvent, dimensions);
+    }
     // The first vote is also a completed vote. Keep the existing milestone and
     // total-vote series without adding properties or touching server analytics.
     if (name === 'first_vote') windowRef.gtag('event', 'vote_completed', dimensions);

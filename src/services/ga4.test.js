@@ -207,3 +207,23 @@ test('published recent campaign and all milestone data are classified without re
  assert.equal(trackGa4Event('first_vote',{environment,windowRef,locale:'zh'}),true);
  assert.equal(calls[0][2].campaign_name,'photo_first_20261221');assert.equal(calls[1][2].facs_audience,'external');assert.doesNotMatch(JSON.stringify(calls),/private/);
 });
+
+test('profile links distinguish friend and direct visits without forwarding the selected answer', () => {
+  for (const via of ['friend', 'direct']) {
+    const calls = [];
+    const windowRef = {
+      __facsAnalyticsBlocked: false,
+      document: { head: {}, querySelector: () => ({}) },
+      location: { origin: 'https://www.factsmack.com', pathname: '/ko/', search: '?demo=profile&via=' + via, hash: '#pick=B' },
+      gtag: (...args) => calls.push(args),
+    };
+    const options = { windowRef, environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, ratingType: 'profile' };
+    trackGa4Event('guest_demo_opened', options);
+    assert.equal(calls.at(-1)[1], 'profile_' + via + '_opened');
+    trackGa4Event('guest_demo_answered', options);
+    assert.equal(calls.at(-1)[1], 'profile_practice_answered');
+    assert.doesNotMatch(JSON.stringify(calls), /pick=|#|via=/);
+    windowRef.__facsAnalyticsBlocked = true;
+    assert.equal(trackGa4Event('profile_practice_first_saved', options), false);
+  }
+});

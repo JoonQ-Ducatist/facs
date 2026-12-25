@@ -1,7 +1,11 @@
 import { analyticsAccessToken } from './googleAccess.js';
 import { EXTERNAL_ANALYTICS_POLICY, externalEventFilter, externalFunnelEvent } from './analyticsAudience.js';
 
+const profilePracticeSteps = [
+  'profile_practice_answered', 'profile_practice_signin', 'profile_practice_authenticated', 'profile_practice_first_saved',
+];
 export const GA_INSIGHT_EVENTS = [
+  'profile_friend_opened', 'profile_direct_opened', ...profilePracticeSteps,
   'comparison_guide_viewed', 'comparison_guide_practice_clicked',
   'interview_guide_viewed', 'interview_guide_practice_clicked',
   'date_guide_viewed', 'date_guide_practice_clicked',
@@ -17,6 +21,8 @@ export const GA_INSIGHT_EVENTS = [
 const GUIDES = { funnel: 'profile', funnelInterview: 'interview', funnelDate: 'date', funnelComparison: 'comparison' };
 const guideSteps = guide => [`${guide}_guide_viewed`, `${guide}_guide_practice_clicked`, 'guest_demo_answered', 'first_vote'];
 const JOURNEYS = {
+  funnelProfileFriend: ['profile_friend_opened', ...profilePracticeSteps],
+  funnelProfileDirect: ['profile_direct_opened', ...profilePracticeSteps],
   funnelGuest: ['guest_demo_opened', 'guest_demo_answered', 'guest_demo_signin_clicked', 'authenticated_entry', 'first_vote'],
   funnelRating: ['first_vote', 'rating_followup_opened', 'rating_followup_saved'],
   funnelUpload: ['upload_opened', 'media_selected', 'publish_attempted', 'upload_completed'],
@@ -93,7 +99,7 @@ export function summarizeGaInsights({ totals, channels, context, daily, devices,
     audiencePolicy: EXTERNAL_ANALYTICS_POLICY,
     daily: groupedEvents(daily),
     devices: groupedEvents(devices),
-    journeys: { guest: funnels.funnelGuest, rating: funnels.funnelRating, upload: funnels.funnelUpload, viral: funnels.funnelViral },
+    journeys: { profileFriend: funnels.funnelProfileFriend, profileDirect: funnels.funnelProfileDirect, guest: funnels.funnelGuest, rating: funnels.funnelRating, upload: funnels.funnelUpload, viral: funnels.funnelViral },
     totals: totals ? GA_INSIGHT_EVENTS.map(name => ({ name, count: countByEvent.get(name) ?? null })) : null,
     channels: channels ? (channels.rows ?? []).flatMap(row => {
       const [source, campaign, event] = dimensions(row);
