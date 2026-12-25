@@ -75,6 +75,12 @@ export default function ActivationInsights({ locale, days = 7 }) {
     media_selected: local('사진·영상 선택','Media selected','选择图片或视频','Archivos elegidos'),
     publish_attempted: local('게시 시도','Publish attempted','尝试发布','Intento de publicación'),
     upload_completed: local('게시 완료','Publish completed','发布完成','Publicación completada'),
+    external_profile_opened: local('외부 체험 열기','External practice opens','打开外部体验','Aperturas de la prueba externa'),
+    external_profile_selected: local('사진 선택','Photo selections','选择照片','Selecciones de foto'),
+    external_profile_share_requested: local('공유 시도','Share attempts','尝试分享','Intentos de compartir'),
+    external_profile_share_handoff: local('공유 메뉴 완료·복사','Share handoffs or copies','分享操作完成或复制','Compartir o copiar'),
+    external_profile_friend_opened: local('친구 링크 열기','Friend link opens','打开好友链接','Aperturas de enlace de amistad'),
+    external_profile_site_clicked: local('서비스 이동 클릭','Service link clicks','点击进入服务','Clics al servicio'),
     profile_friend_opened: local('친구 링크로 체험 열기','Practice from a friend link','通过好友链接打开体验','Prueba desde enlace de amistad'),
     profile_direct_opened: local('일반 프로필 체험 열기','Other profile practice opens','普通头像体验','Otras visitas a la prueba de perfil'),
     profile_practice_answered: local('프로필 체험 답변','Profile practice answer','头像体验作答','Respuesta de prueba'),
@@ -189,7 +195,12 @@ export default function ActivationInsights({ locale, days = 7 }) {
       <div className={card}>
         <h3 className="text-base font-bold">{locale === 'es' ? "Práctica y calificaciones" : en ? 'Practice & ratings' : uiText(locale, "체험과 평가")}</h3>
         {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {locale === 'es' ? "Días completados en la zona horaria de la propiedad de GA4. Los recuentos son eventos. “No reportado” significa que GA4 no devolvió ningún recuento para el período seleccionado." : en ? 'Completed days in the GA4 property time zone. Counts are events. “Not reported” means GA4 returned no count for the selected period.' : uiText(locale, "GA4 속성 시간대 기준 완료된 날짜의 이벤트 건수입니다. ‘미보고’는 선택한 기간에 GA4가 건수를 반환하지 않은 항목입니다.")}</p> : null}
-        {ga?.totals ? <Counts rows={ga.totals.map(item => [label(item.name), item.count])} value={gaValue} /> : <p className="text-xs">{unavailable}</p>}
+        {ga?.totals && <details open>
+          <summary>{local('외부 프로필 비교 · 이벤트 건수','External profile comparison · events','外部头像对比 · 事件次数','Comparación de perfiles · eventos')}</summary>
+          <Counts rows={ga.totals.filter(item => item.name.startsWith('external_profile_')).map(item => [label(item.name), item.count])} value={gaValue} />
+          <p className="text-xs">{local('브라우저에서 계정 상태를 확인할 수 있는 경우만 집계합니다. 공유나 복사는 전달 완료를 뜻하지 않습니다.', 'Only browsers with accessible account status are counted. Sharing or copying does not confirm delivery.', '仅统计可核实账号状态的浏览器。分享或复制不代表送达。', 'Solo se cuentan navegadores con estado de cuenta verificable. Compartir o copiar no confirma la entrega.')}</p>
+        </details>}
+        {ga?.totals ? <Counts rows={ga.totals.filter(item => !item.name.startsWith('external_profile_')).map(item => [label(item.name), item.count])} value={gaValue} /> : <p className="text-xs">{unavailable}</p>}
         {ga?.limited?.totals && <p role="status" className="text-[11px]">{partial}</p>}
         <details className="text-sm">
           <summary>{locale === 'es' ? "Fuente, medio y campaña" : en ? 'Source, medium & campaign' : uiText(locale, "유입 출처·매체·캠페인")}</summary>

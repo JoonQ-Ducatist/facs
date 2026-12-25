@@ -75,6 +75,7 @@ export default defineConfig(({ mode }) => {
     // 로컬 개발은 루트 경로를, GitHub Pages는 현재 저장소 이름의 하위 경로를 사용한다.
     build: { rollupOptions: { input: [
       'index.html',
+      'profile-metrics.html',
       'ko/guides/profile-photo-circle-crop.html',
       'ko/guides/fix-backlit-portrait.html',
       'guides/profile-photo-circle-crop.html',

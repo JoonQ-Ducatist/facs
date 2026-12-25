@@ -227,3 +227,22 @@ test('profile links distinguish friend and direct visits without forwarding the 
     assert.equal(trackGa4Event('profile_practice_first_saved', options), false);
   }
 });
+
+test('external profile steps accept only approved campaign attributes and exclude QA', () => {
+  const calls = [];
+  const windowRef = {
+    __facsAnalyticsBlocked: false,
+    document: { head: {}, querySelector: () => ({}) },
+    location: { origin: 'https://www.factsmack.com', pathname: '/profile-metrics.html', search: '' },
+    gtag: (...args) => calls.push(args),
+  };
+  const options = { windowRef, environment: { VITE_GA_MEASUREMENT_ID: 'G-TEST123' }, locale: 'ko', ratingType: 'profile' };
+  for (const step of ['opened', 'selected', 'share_requested', 'share_handoff', 'friend_opened', 'site_clicked']) {
+    assert.equal(trackGa4Event('external_profile_' + step, { ...options, channel: 'threads', choice: 'A' }), true);
+    assert.equal(calls.at(-1)[2].campaign_source, 'threads');
+  }
+  assert.equal(trackGa4Event('external_profile_selected', { ...options, channel: 'private' }), true);
+  assert.doesNotMatch(JSON.stringify(calls), /choice|private|pick=/);
+  windowRef.location.search = '?qa=1';
+  assert.equal(trackGa4Event('external_profile_opened', options), false);
+});
