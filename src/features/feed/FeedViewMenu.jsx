@@ -17,6 +17,10 @@ export default function FeedViewMenu({ locale = 'en', mode = 'all', wide = false
   }
   const options = [
     { id: 'all', label: (locale === 'es' ? "Todas las fotos" : locale === 'zh' ? "所有照片" : en ? 'All photos' : '전체 피드') },
+    ...(mode === 'rate' ? [{ id: 'rate',
+      label: { ko: '미평가 사진', en: 'Unrated photos', zh: '未评价的照片', es: 'Fotos sin valorar' }[locale],
+      description: { ko: '아직 평가하지 않은 공개 사진', en: 'Public photos you haven’t rated', zh: '你尚未评价的公开照片', es: 'Fotos públicas que aún no has valorado' }[locale],
+    }] : []),
     { id: 'waiting', label: (locale === 'es' ? "Pendiente de valoración" : locale === 'zh' ? "待评价" : en ? 'Needs feedback' : '평가가 적은 사진'), description: (locale === 'es' ? "Fotos públicas con un máximo de 10 valoraciones que aún no has valorado." : locale === 'zh' ? "公开且评价不超过 10 次、你尚未评价的照片。" : en ? 'Public photos with 10 or fewer ratings that you have not rated.' : '평가 10개 이하인 공개 사진 중 아직 평가하지 않은 사진') },
   ];
   return <Dialog.Root open={open} onOpenChange={changeOpen}>
