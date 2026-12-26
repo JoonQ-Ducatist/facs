@@ -8,6 +8,14 @@ const row = (names, numbers) => ({ dimensionValues: names.map(value => ({ value 
 test('GA insight requests include bounded periods, channel sessions, context, and an ordered closed funnel', () => {
   const report = gaInsightRequests(30);
   assert.throws(() => gaInsightRequests(8), /INPUT/);
+  assert.deepEqual(report.social.dimensions, report.channels.dimensions);
+  const [audience, campaign] = report.social.dimensionFilter.andGroup.expressions;
+  assert.equal(campaign.filter.fieldName, 'sessionCampaignName');
+  assert.equal(audience.andGroup.expressions[1].filter.stringFilter.value, 'external');
+  const events = audience.andGroup.expressions[0].filter.inListFilter.values;
+  for (const name of ['social_landing','guest_demo_opened','guest_demo_answered','first_vote']) {
+    assert.ok(events.includes(name));
+  }
   assert.deepEqual(report.channels.dateRanges, [{startDate:'30daysAgo',endDate:'yesterday'}]);
   assert.ok(report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values.includes('rating_followup_unavailable'));
   const external = report.totals.dimensionFilter.andGroup.expressions[0].filter.inListFilter.values;

@@ -54,5 +54,5 @@ export async function gaOverview(service,env=process.env,fetcher=fetch){
 }
 
 export async function gaInsights(service, days) {
- return cached(service, `ga4-insights-v6-social-${days}`, () => loadGaInsights(days), 6*3600000);
+ return cached(service, `ga4-insights-v7-social-${days}`, () => loadGaInsights(days), 6*3600000);
 }
