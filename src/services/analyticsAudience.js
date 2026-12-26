@@ -3,6 +3,7 @@ const INTERNAL_KEY = 'facs_analytics_internal_v1';
 
 export function isInternalAnalyticsProfile(profile) {
   const handle = String(profile?.handle ?? '').toLowerCase();
+  if (/^qa[.-]|@[^@]+[.]test$/i.test(profile?.email ?? '')) return true;
   return ['admin', 'moderator'].includes(profile?.role) || INTERNAL_HANDLES.has(handle) || handle.startsWith('qa_');
 }
 
