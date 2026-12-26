@@ -13,10 +13,17 @@ async function query(property, token, method, body) {
     method:'POST', headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     body:JSON.stringify(body), signal:AbortSignal.timeout(7000),
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    console.warn('GA4 report unavailable', method, response.status);
+    return null;
+  }
   const result = await response.json();
   if (result.metadata?.subjectToThresholding || result.metadata?.samplingMetadatas?.length || result.rowCount > 500) return null;
-  if (!result.rows && result.rowCount !== 0 && !result.metricHeaders?.length) return null;
+  // GA4 can omit empty rows and zero-valued fields from a successful report.
+  if (!result.rows && result.rowCount !== 0 && !result.metricHeaders?.length && result.kind !== 'analyticsData#'+method) {
+    console.warn('GA4 missing report fields', method, Object.keys(result));
+    return null;
+  }
   const rows = (result.rows ?? []).map(r=>({name:r.dimensionValues?.[0]?.value,count:Number(r.metricValues[0].value)}));
   return rows.every(r=>Number.isSafeInteger(r.count) && r.count >= 0) ? rows : null;
 }
@@ -54,9 +61,11 @@ async function realtimeReport() {
   const token = await analyticsAccessToken();
   // The realtime API accepts event names, but not event-scoped custom dimensions.
   const rows = await query(property,token,'runRealtimeReport',{
-    metrics:activeUsers, dimensionFilter:{filter:{fieldName:'eventName',stringFilter:{matchType:'EXACT',value:'external_active'}}},
+    dimensions:[{name:'eventName'}], metrics:activeUsers,
+    dimensionFilter:{filter:{fieldName:'eventName',stringFilter:{matchType:'EXACT',value:'external_active'}}},
   });
-  return rows ? {count:rows[0]?.count ?? 0, checkedAt:new Date().toISOString()} : null;
+  if (!rows || rows.length > 1 || (rows.length && rows[0].name !== 'external_active')) return null;
+  return {count:rows[0]?.count ?? 0, checkedAt:new Date().toISOString()};
 }
 
 export async function GET(request) {
@@ -64,7 +73,12 @@ export async function GET(request) {
     const {member} = await identity(request,{admin:true});
     const params = new URL(request.url).searchParams;
     if (params.get('source') === 'realtime' && params.size === 1) {
-      return json({ok:true,data:await realtimeReport().catch(()=>null)});
+      try {
+        return json({ok:true,data:await realtimeReport()});
+      } catch {
+        console.warn('GA4 realtime request failed');
+        return json({ok:true,data:null,code:'GA4_UNAVAILABLE'});
+      }
     }
     if (params.get('source') === 'ga4') {
       const days = Number(params.get('days'));
