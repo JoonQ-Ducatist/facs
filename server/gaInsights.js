@@ -39,12 +39,13 @@ export function gaInsightRequests(days) {
   const metrics = [{ name: 'eventCount' }];
   return {
     totals: { dateRanges, dimensions: [{ name: 'eventName' }], metrics, dimensionFilter },
+    // GA4 campaignName is scoped to key events. Practice steps need the session campaign.
     social: {
-      dateRanges, dimensions: [{ name: 'sourceMedium' }, { name: 'campaignName' }, { name: 'eventName' }],
+      dateRanges, dimensions: [{ name: 'sessionSourceMedium' }, { name: 'sessionCampaignName' }, { name: 'eventName' }],
       metrics: [...metrics, { name: 'sessions' }],
       dimensionFilter: { andGroup: { expressions: [
         externalEventFilter(['social_landing','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','authenticated_entry','first_vote']),
-        { filter: { fieldName: 'campaignName', inListFilter: { values: [
+        { filter: { fieldName: 'sessionCampaignName', inListFilter: { values: [
           'lighting_1226','age_guess_1226','dating_3sec_1226','gym_mirror_1226','friends_lie_1226','rd_reply_1226',
         ] } } },
       ] } },
