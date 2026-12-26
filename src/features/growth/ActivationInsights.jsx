@@ -65,6 +65,7 @@ export default function ActivationInsights({ locale, days = 7 }) {
   const current = results[days];
   const local = (ko, en, zh, es) => ({ ko, en, zh, es }[locale] ?? en);
   const extraLabels = {
+    social_landing: local('소셜 링크 방문','Social link visits','社交链接访问','Visitas desde redes'),
     authenticated_entry: local('인증 완료 진입','Authenticated entry','登录完成','Acceso autenticado'),
     vote_completed: local('평가 저장','Saved ratings','保存评价','Valoraciones guardadas'),
     rating_feed_viewed: local('평가 피드 보기','Rating feed views','查看评价动态','Visitas al feed'),
@@ -195,6 +196,13 @@ export default function ActivationInsights({ locale, days = 7 }) {
       <div className={card}>
         <h3 className="text-base font-bold">{locale === 'es' ? "Práctica y calificaciones" : en ? 'Practice & ratings' : uiText(locale, "체험과 평가")}</h3>
         {ga ? <p className="text-[11px] text-[#525650]">{timestamp(ga.checkedAt)} KST · {locale === 'es' ? "Días completados en la zona horaria de la propiedad de GA4. Los recuentos son eventos. “No reportado” significa que GA4 no devolvió ningún recuento para el período seleccionado." : en ? 'Completed days in the GA4 property time zone. Counts are events. “Not reported” means GA4 returned no count for the selected period.' : uiText(locale, "GA4 속성 시간대 기준 완료된 날짜의 이벤트 건수입니다. ‘미보고’는 선택한 기간에 GA4가 건수를 반환하지 않은 항목입니다.")}</p> : null}
+        {ga && <details>
+          <summary>{local('소셜 캠페인별 이벤트','Social campaign events','社交活动事件','Eventos por campaña social')}</summary>
+          {ga.social?.length ? detailRows(ga.social).map(group => <div key={group.campaign} className="py-2">
+            <strong>{group.campaign}</strong>
+            <Counts rows={group.rows.map(row=>[label(row.event),value(row.events)])}/>
+          </div>) : <p>{ga.social ? unreported : unavailable}</p>}
+        </details>}
         {ga?.totals && <details open>
           <summary>{local('외부 프로필 비교 · 이벤트 건수','External profile comparison · events','外部头像对比 · 事件次数','Comparación de perfiles · eventos')}</summary>
           <Counts rows={ga.totals.filter(item => item.name.startsWith('external_profile_')).map(item => [label(item.name), item.count])} value={gaValue} />

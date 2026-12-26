@@ -5,6 +5,7 @@ const profilePracticeSteps = [
   'profile_practice_answered', 'profile_practice_signin', 'profile_practice_authenticated', 'profile_practice_first_saved',
 ];
 export const GA_INSIGHT_EVENTS = [
+  'social_landing',
   'external_profile_opened', 'external_profile_selected', 'external_profile_share_requested', 'external_profile_share_handoff', 'external_profile_friend_opened', 'external_profile_site_clicked',
   'profile_friend_opened', 'profile_direct_opened', ...profilePracticeSteps,
   'comparison_guide_viewed', 'comparison_guide_practice_clicked',
@@ -38,6 +39,17 @@ export function gaInsightRequests(days) {
   const metrics = [{ name: 'eventCount' }];
   return {
     totals: { dateRanges, dimensions: [{ name: 'eventName' }], metrics, dimensionFilter },
+    social: {
+      dateRanges, dimensions: [{ name: 'sourceMedium' }, { name: 'campaignName' }, { name: 'eventName' }],
+      metrics: [...metrics, { name: 'sessions' }],
+      dimensionFilter: { andGroup: { expressions: [
+        externalEventFilter(['social_landing','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','authenticated_entry','first_vote']),
+        { filter: { fieldName: 'campaignName', inListFilter: { values: [
+          'lighting_1226','age_guess_1226','dating_3sec_1226','gym_mirror_1226','friends_lie_1226','rd_reply_1226',
+        ] } } },
+      ] } },
+      limit: 50,
+    },
     channels: {
       dateRanges, dimensions: [{ name: 'sessionSourceMedium' }, { name: 'sessionCampaignName' }, { name: 'eventName' }],
       metrics: [...metrics, { name: 'sessions' }], dimensionFilter, limit: 250,
@@ -76,7 +88,7 @@ function limited(report, table = report) {
     || (table?.rowCount ?? 0) > (table?.rows?.length ?? 0));
 }
 
-export function summarizeGaInsights({ totals, channels, context, daily, devices, ...funnelReports }) {
+export function summarizeGaInsights({ totals, social, channels, context, daily, devices, ...funnelReports }) {
   const dimensions = row => row.dimensionValues?.map(i => i.value) ?? [];
   const metric = (row, index = 0) => readMetric(row.metricValues?.[index]?.value);
   const countByEvent = new Map((totals?.rows ?? []).map(row => [dimensions(row)[0], metric(row)]));
@@ -102,6 +114,10 @@ export function summarizeGaInsights({ totals, channels, context, daily, devices,
     devices: groupedEvents(devices),
     journeys: { profileFriend: funnels.funnelProfileFriend, profileDirect: funnels.funnelProfileDirect, guest: funnels.funnelGuest, rating: funnels.funnelRating, upload: funnels.funnelUpload, viral: funnels.funnelViral },
     totals: totals ? GA_INSIGHT_EVENTS.map(name => ({ name, count: countByEvent.get(name) ?? null })) : null,
+    social: social ? (social.rows ?? []).flatMap(row => {
+      const [source, campaign, event] = dimensions(row);
+      return GA_INSIGHT_EVENTS.includes(event) ? [{ source, campaign, event, events: metric(row), sessions: metric(row, 1) }] : [];
+    }) : null,
     channels: channels ? (channels.rows ?? []).flatMap(row => {
       const [source, campaign, event] = dimensions(row);
       return GA_INSIGHT_EVENTS.includes(event) ? [{ source, campaign, event, events: metric(row), sessions: metric(row, 1) }] : [];

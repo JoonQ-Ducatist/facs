@@ -221,6 +221,7 @@ export default function App() {
   const categoryScrollTop = useRef(0);
   const authCallbackHandled = useRef(false);
   const signupAnalyticsTracked = useRef(false);
+  const socialLandingTracked = useRef(false);
   const internalAnalyticsMarked = useRef(false);
   const reportedPostReasons = useRef(new Set());
   const deletingPostIds = useRef(new Set());
@@ -777,6 +778,9 @@ export default function App() {
   /** 정의: 동일 브라우저 세션의 첫 진입만 Visitor 이벤트로 남겨 새로고침에 따른 과대 계수를 막는다. */
   useEffect(() => {
     if (!analyticsReady) return;
+    if (!socialLandingTracked.current && new URLSearchParams(window.location.search).has('utm_campaign')) {
+      socialLandingTracked.current = trackGa4Event('social_landing', { locale });
+    }
     const sessionKey = 'facs_visitor_tracked_v1';
     if (window.sessionStorage.getItem(sessionKey)) return;
     window.sessionStorage.setItem(sessionKey, '1');

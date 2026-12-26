@@ -246,3 +246,39 @@ test('external profile steps accept only approved campaign attributes and exclud
   windowRef.location.search = '?qa=1';
   assert.equal(trackGa4Event('external_profile_opened', options), false);
 });
+
+test('social attribution binds approved links to a single tab and survives the login redirect', () => {
+  const environment = { VITE_GA_MEASUREMENT_ID:'G-TEST123' };
+  const calls = [];
+  const saved = new Map();
+  const sessionStorage = { getItem:k=>saved.get(k), setItem:(k,v)=>saved.set(k,v), removeItem:k=>saved.delete(k) };
+  const document = {head:{append(){}},querySelector:()=>true,referrer:''};
+  const windowRef = {document,sessionStorage,__facsAnalyticsBlocked:false,gtag:(...args)=>calls.push(args)};
+  const track = name=>trackGa4Event(name,{environment,windowRef,locale:'en'});
+  const origin = 'https://www.factsmack.com';
+  for (const [source,medium,campaign] of [
+    ['threads','social','lighting_1226'], ['threads','social','age_guess_1226'],
+    ['threads','social','dating_3sec_1226'], ['x','social','gym_mirror_1226'],
+    ['x','social','friends_lie_1226'], ['reddit','comment','rd_reply_1226'],
+  ]) {
+    windowRef.location = new URL('/?locale=en&utm_source='+source+'&utm_medium='+medium+'&utm_campaign='+campaign,origin);
+    document.referrer = '';
+    for (const name of ['social_landing','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked']) {
+      assert.equal(track(name),true);
+      assert.equal(calls.at(-1)[2].campaign_name,campaign);
+    }
+    windowRef.location = new URL('/auth/callback?code=private',origin);
+    document.referrer = 'https://accounts.google.com/';
+    assert.equal(track('authenticated_entry'),true);
+    assert.equal(calls.at(-1)[2].campaign_name,campaign);
+    windowRef.location = new URL(origin);
+    assert.equal(track('first_vote'),true);
+    assert.equal(calls.at(-1)[2].campaign_name,campaign);
+    assert.equal(saved.size,0);
+  }
+  assert.doesNotMatch(JSON.stringify(calls),/private/);
+  windowRef.location = new URL('/?locale=en&utm_source=x&utm_medium=social&utm_campaign=lighting_1226',origin);
+  assert.equal(track('social_landing'),false);
+  windowRef.__facsAnalyticsBlocked = true;
+  assert.equal(track('guest_demo_answered'),false);
+});
