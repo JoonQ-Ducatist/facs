@@ -6,6 +6,7 @@ const profilePracticeSteps = [
 ];
 export const GA_INSIGHT_EVENTS = [
   'social_landing',
+  'otp_failed','email_request_failed','oauth_start_failed','publish_failed','safety_report_submit',
   'external_profile_opened', 'external_profile_selected', 'external_profile_share_requested', 'external_profile_share_handoff', 'external_profile_friend_opened', 'external_profile_site_clicked',
   'profile_friend_opened', 'profile_direct_opened', ...profilePracticeSteps,
   'comparison_guide_viewed', 'comparison_guide_practice_clicked',

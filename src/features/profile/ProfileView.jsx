@@ -6,7 +6,7 @@ import { canSubmitHandle, getProfileAvatarUrl, getPublicHandle, normalizeHandle,
 import { sortPostsNewestFirst } from './profileOrdering.js';
 
 /** 정의: 개인 업로드 요약, 투표 지표, 내 게시물 관리 행동을 제공하는 프로필 화면이다. */
-export default function ProfileView({ initialTestsOpen=false,initialTestsPostId=null,onTestsOpened,locale = 'ko', cards, profileCards, scrapCards, categories, savedPostIds, profile, profileLoading, profileNotice, resumeUploadAfterHandle, isAuthenticated, canModerate = false, canViewOperations = false, blockedMembers = [], onCheckHandle, onLoadHandleSuggestions, onSaveHandle, onSavePresentation, onDelete, onRemoveScrap, onOpenScrap, onUpload, onOpenModeration, onOpenOperations, onOpenPolicy, onUnblock, onSignOut }) {
+export default function ProfileView({ initialTestsOpen=false,initialTestsPostId=null,onTestsOpened,locale = 'ko', cards, profileCards, scrapCards, categories, savedPostIds, profile, profileLoading, profileNotice, resumeUploadAfterHandle, isAuthenticated, canModerate = false, canViewOperations = false, blockedMembers = [], onCheckHandle, onLoadHandleSuggestions, onSaveHandle, onSavePresentation, onDelete, onRemoveScrap, onOpenScrap, onUpload, onOpenModeration, onOpenPolicy, onUnblock, onSignOut }) {
   const [editingHandle, setEditingHandle] = useState(false);
   const [testsOpen, setTestsOpen] = useState(initialTestsOpen);
   const [testsPostId, setTestsPostId] = useState(initialTestsPostId);
@@ -57,10 +57,9 @@ export default function ProfileView({ initialTestsOpen=false,initialTestsPostId=
     return result;
   }
   return <section className="editorial-profile w-full pb-3 pt-1">
-    {(canViewOperations || canModerate) && <div className="mb-3 flex flex-wrap gap-2" data-no-translate>
-      {canViewOperations && <button type="button" onClick={onOpenOperations} className="ui-primary-action min-h-11 rounded-lg bg-[#735c00] px-4 text-sm font-bold text-white">{{ko:'사용자 분석',en:'Analytics',zh:'数据分析',es:'Análisis de datos'}[locale]}</button>}
-      {canModerate && <button type="button" onClick={onOpenModeration} className="min-h-11 rounded-lg border border-[#a91e49] px-4 text-sm font-bold text-[#a91e49]">{{ko:'신고 검토',en:'Review reports',zh:'查看举报',es:'Ver reportes'}[locale]}</button>}
-    </div>}
+    {canModerate && !canViewOperations && <button className="min-h-11 px-3 text-sm" onClick={onOpenModeration}>
+      {{ko:'신고 검토',en:'Review reports',zh:'审核举报',es:'Revisar denuncias'}[locale]}
+    </button>}
     {isAuthenticated && <><button data-no-translate type="button" className="mb-3 min-h-10 rounded-lg border border-[#c5a059] px-3 text-[#735c00]" onClick={toggleTests}>{(locale === 'es' ? "Valoración de foto · Enlace de invitación" : locale === 'zh' ? "照片评价 · 邀请链接" : locale==='ko'?'내 사진 평가 관리 · 초대 링크':'Photo tests · invitation links')}</button>{testsOpen&&<FeedbackConsole locale={locale} canModerate={canModerate} targetPostId={testsPostId}/>}</>}
     {profileNotice && <div role="status" className="mb-3 flex items-start gap-2 rounded-lg border border-[#c52a52]/45 bg-[#c52a52]/10 p-3 text-[11px] leading-relaxed text-slate-200"><span className="material-symbols-outlined mt-0.5 text-base text-[#e06b89]" aria-hidden="true">info</span><p>{profileNotice}</p></div>}
     {isAuthenticated && !profileLoading && (!handleReady || editingHandle) && <HandleSetup locale={locale} profileId={profile?.id} initialHandle={displayHandle ?? ''} isEditing={handleReady} continuingUpload={continuingUpload} onCheck={onCheckHandle} onLoadSuggestions={onLoadHandleSuggestions} onSave={saveHandle} onCancel={() => setEditingHandle(false)} />}
