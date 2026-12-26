@@ -208,14 +208,6 @@ export function campaignFields(windowRef, documentRef) {
   return {};
 }
 
-const lastActivity = new WeakMap();
-function markExternalActivity(windowRef) {
-  const now = Date.now();
-  if (now - (lastActivity.get(windowRef) ?? 0) < 600000) return;
-  windowRef.gtag('event', 'external_active', { facs_audience: 'external' });
-  lastActivity.set(windowRef, now);
-}
-
 /** Loads privacy-reduced GA4 and never supplies email, handles, media URLs, or member IDs. */
 export function initializeGa4({ environment = import.meta.env ?? {}, documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
   const id = measurementId(environment);
@@ -245,7 +237,6 @@ export function initializeGa4({ environment = import.meta.env ?? {}, documentRef
         page_referrer: isAuthReferral(documentRef) ? '' : referralOrigin(documentRef),
         ...(isAuthReferral(documentRef) ? { ignore_referrer: true } : campaignFields(windowRef, documentRef)),
       });
-      markExternalActivity(windowRef);
     }
     return true;
   } catch { return false; }
@@ -271,8 +262,6 @@ export function trackGa4Event(name, { environment = import.meta.env ?? {}, windo
     }
     if (['en', 'ko', 'zh', 'es'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
-    // Renew the external signal on real interactions without polling idle tabs.
-    markExternalActivity(windowRef);
     windowRef.gtag('event', name, dimensions);
     if (name === 'first_vote' && social.campaign_name) {
       try { windowRef.sessionStorage?.removeItem(SOCIAL_KEY); } catch { /* No persistence. */ }
