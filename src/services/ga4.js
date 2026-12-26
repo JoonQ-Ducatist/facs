@@ -4,6 +4,7 @@ const EXTERNAL_PROFILE_EVENTS = new Set([
   'external_profile_opened', 'external_profile_selected', 'external_profile_share_requested', 'external_profile_share_handoff', 'external_profile_friend_opened', 'external_profile_site_clicked',
 ]);
 const EVENT_NAMES = new Set([
+  'social_landing',
   ...EXTERNAL_PROFILE_EVENTS,
   'profile_friend_opened', 'profile_direct_opened', 'profile_practice_answered',
   'profile_practice_signin', 'profile_practice_authenticated', 'profile_practice_first_saved',
@@ -99,6 +100,48 @@ const RECENT_CAMPAIGNS = new Map([
   ['embed_readme_20261220', new Map([['github', 'banner']])],
 ]);
 
+// Only the approved links can attach attribution. Keep it across the sign-in
+// redirect for this tab, never forward the raw URL or authentication data.
+const SOCIAL = new Map([
+  ['lighting_1226','threads'], ['age_guess_1226','threads'], ['dating_3sec_1226','threads'],
+  ['gym_mirror_1226','x'], ['friends_lie_1226','x'], ['rd_reply_1226','reddit'],
+]);
+const SOCIAL_KEY = 'facs_social_campaign_v1';
+const SOCIAL_WINDOW = 30 * 60 * 1000;
+
+function socialCampaign(windowRef) {
+  const location = windowRef?.location;
+  const params = new URLSearchParams(location?.search);
+  const campaign = params.get('utm_campaign');
+  const source = SOCIAL.get(campaign);
+  const medium = source === 'reddit' ? 'comment' : 'social';
+  const storage = windowRef?.sessionStorage;
+  if (location?.pathname === '/' && source && params.get('utm_source') === source
+    && params.get('utm_medium') === medium && params.get('locale') === 'en') {
+    try {
+      const stored = JSON.parse(storage?.getItem(SOCIAL_KEY) || 'null');
+      if (stored?.campaign !== campaign || stored.until <= Date.now()) {
+        storage?.setItem(SOCIAL_KEY, JSON.stringify({campaign, until:Date.now()+SOCIAL_WINDOW}));
+      }
+    } catch { /* The current link still works when storage is disabled. */ }
+    return { campaign_source:source, campaign_medium:medium, campaign_name:campaign };
+  }
+  if (params.has('utm_campaign') || params.has('utm_source') || params.has('utm_medium')) {
+    try { storage?.removeItem(SOCIAL_KEY); } catch { /* No persistence. */ }
+    return {};
+  }
+  if (!['/', '/auth/callback'].includes(location?.pathname)) return {};
+  try {
+    const stored = JSON.parse(storage?.getItem(SOCIAL_KEY) || 'null');
+    const savedSource = SOCIAL.get(stored?.campaign);
+    if (savedSource && stored.until > Date.now() && stored.until <= Date.now()+SOCIAL_WINDOW) {
+      return { campaign_source:savedSource, campaign_medium:savedSource==='reddit'?'comment':'social', campaign_name:stored.campaign };
+    }
+    storage?.removeItem(SOCIAL_KEY);
+  } catch { /* No persistence. */ }
+  return {};
+}
+
 function recentCampaignFields(location) {
   if (!INTERVIEW_DEMO_PATH.test(location?.pathname) && !INTERVIEW_GUIDE_PATH.test(location?.pathname)
     && !DATE_GUIDE_PATH.test(location?.pathname) && !/^(?:\/(?:ko|zh|es))?\/guides\/how-to-choose-a-profile-photo(?:\.html|\/)?$/.test(location?.pathname)) return {};
@@ -115,6 +158,8 @@ function recentCampaignFields(location) {
 export function campaignFields(windowRef, documentRef) {
   const path = windowRef?.location?.pathname;
   if (isAuthReferral(documentRef)) return {};
+  const social = socialCampaign(windowRef);
+  if (social.campaign_source) return social;
   const recent = recentCampaignFields(windowRef?.location);
   if (recent.campaign_source) return recent;
   const date = dateCampaignFields(windowRef?.location);
@@ -201,11 +246,14 @@ export function trackGa4Event(name, { environment = import.meta.env ?? {}, windo
   if (!EVENT_NAMES.has(name) || !initializeGa4({ environment, windowRef, documentRef: windowRef?.document })) return false;
   try {
     const dimensions = { facs_audience: 'external' };
+    const social = socialCampaign(windowRef);
+    if (name === 'social_landing' && !social.campaign_name) return false;
     if (!isAuthReferral(windowRef.document)) {
       Object.assign(dimensions, recentCampaignFields(windowRef.location));
       if (INTERVIEW_EVENTS.has(name)) Object.assign(dimensions, interviewCampaignFields(windowRef.location));
       if (DATE_EVENTS.has(name)) Object.assign(dimensions, dateCampaignFields(windowRef.location));
     }
+    Object.assign(dimensions, social);
     if (EXTERNAL_PROFILE_EVENTS.has(name) && ['threads', 'tumblr', 'pinterest', 'github', 'bluesky', 'medium', 'reddit'].includes(channel)) {
       dimensions.campaign_source = channel;
       dimensions.campaign_medium = 'interactive_card';
@@ -214,6 +262,9 @@ export function trackGa4Event(name, { environment = import.meta.env ?? {}, windo
     if (['en', 'ko', 'zh', 'es'].includes(locale)) dimensions.facs_locale = locale;
     if (['outfit', 'age', 'profile', 'other'].includes(ratingType)) dimensions.facs_rating_type = ratingType;
     windowRef.gtag('event', name, dimensions);
+    if (name === 'first_vote' && social.campaign_name) {
+      try { windowRef.sessionStorage?.removeItem(SOCIAL_KEY); } catch { /* No persistence. */ }
+    }
     if (ratingType === 'profile') {
       const query = new URLSearchParams(windowRef.location.search);
       const profileEvent = {
