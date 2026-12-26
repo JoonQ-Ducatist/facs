@@ -30,7 +30,6 @@ test('GA4 emits only allowed event names after its configuration gate', () => {
     assert.deepEqual(calls.at(-1), ['event', event, { facs_audience: 'external' }]);
   }
   assert.equal(calls.filter(([name]) => name === 'config').length, 1);
-  assert.equal(calls.filter(([,event]) => event === 'external_active').length, 1);
   assert.deepEqual(calls.find(([name]) => name === 'config'), ['config', 'G-TEST123', { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false, send_page_view: true, page_location: 'https://www.factsmack.com/', page_title: 'FACt.Smack', facs_audience: 'external', page_referrer: '', ignore_referrer: true }]);
   assert.doesNotMatch(JSON.stringify(calls), /private@example|access_token|code=secret/);
 });

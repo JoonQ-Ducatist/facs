@@ -59,12 +59,10 @@ async function realtimeReport() {
   const property = process.env.GA4_PROPERTY_ID || '557370310';
   if (!/^\d+$/.test(property)) throw Error('UNAVAILABLE');
   const token = await analyticsAccessToken();
-  // The realtime API accepts event names, but not event-scoped custom dimensions.
-  const rows = await query(property,token,'runRealtimeReport',{
-    dimensions:[{name:'eventName'}], metrics:activeUsers,
-    dimensionFilter:{filter:{fieldName:'eventName',stringFilter:{matchType:'EXACT',value:'external_active'}}},
-  });
-  if (!rows || rows.length > 1 || (rows.length && rows[0].name !== 'external_active')) return null;
+  // GA4 does not support activeUsers by eventName. Internal accounts are blocked
+  // before the tag is initialized, so the property total remains deduplicated.
+  const rows = await query(property,token,'runRealtimeReport',{metrics:activeUsers});
+  if (!rows || rows.length > 1) return null;
   return {count:rows[0]?.count ?? 0, checkedAt:new Date().toISOString()};
 }
 

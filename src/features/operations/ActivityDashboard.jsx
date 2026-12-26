@@ -259,7 +259,7 @@ export default function ActivityDashboard({locale,sessionKey,onBack,onModerate,f
         <p>{t('최근 30분 활성 사용자','Active users in last 30 min','最近30分钟活跃用户','Usuarios activos en 30 min')} · <b>{live===undefined?'…':live?.count ?? missing}</b>
           {live && <span> · {new Date(live.checkedAt).toLocaleTimeString(locale,{timeZone:'Asia/Seoul'})} KST</span>}</p>
         <p>{t('최근 30일 활성 사용자 (어제까지)','Active users, 30 days through yesterday','近30天活跃用户（截至昨天）','Usuarios activos en 30 días hasta ayer')} · <b>{gaData===undefined?'…':gaData?.mau ?? missing}</b></p>
-        <p>{t('비회원 포함 · 외부 활동으로 확인된 기록만 집계합니다. 실시간은 새 신호 도입 이후부터 표시합니다.','Includes guests. Only verified external activity counts. Live data starts with the new signal.','含访客，仅统计已识别的外部活动。实时数据从新信号启用后开始。','Incluye invitados y solo actividad externa identificada. Los datos en vivo comienzan con la nueva señal.')}</p>
+        <p>{t('비회원 포함 · 실시간은 GA4 속성 전체, 30일은 외부로 분류된 활동만 집계합니다. 관리자·QA 계정은 수집 단계에서 제외합니다.','Includes guests. Live counts cover the GA4 property. The 30-day count uses classified external activity only. Admin and QA accounts are blocked at collection.','含访客。实时统计整个GA4媒体资源，30天仅统计标记为外部的活动。管理员和测试账号在采集时排除。','Incluye invitados. El dato en vivo abarca la propiedad GA4 y el de 30 días solo actividad externa clasificada. Se excluyen cuentas de administración y pruebas al recopilar datos.')}</p>
       </div>
       {['countries','browsers'].map((key,i)=><details key={key} className="rounded-lg bg-white p-3">
         <summary>{i?t('브라우저','Browser','浏览器','Navegador'):t('국가','Country','国家','País')} · {t('활성 사용자','Active users','活跃用户','Usuarios activos')}</summary>
