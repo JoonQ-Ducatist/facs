@@ -5,7 +5,7 @@ import {canOfferInstall} from './services/installEligibility.js';
 import {rememberEntryIntent,clearEntryIntent,entryStorage} from './features/feedback/entryIntent.js';
 import FeedViewMenu from './features/feed/FeedViewMenu.jsx';
 import { isFeedPostAvailable } from './features/growth/availability.js';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { categories, initialCards } from './data/cards.js';
 import { clearFeedPosition, feedSessionStorage } from './features/feed/feedPosition.js';
 import { ratingEntryPage } from './features/feed/ratingEntry.js';
@@ -16,9 +16,9 @@ import { useWideNavigation } from './services/navigationLayout.js';
 import { isRatingMember } from './features/feed/ratingParticipation.js';
 import UploadView from './features/upload/UploadView.jsx';
 import RankingView from './features/ranking/RankingView.jsx';
+import AdminProfileMenu from './features/profile/AdminProfileMenu.jsx';
 import ProfileView from './features/profile/ProfileView.jsx';
 import ModerationView, { canAccessModeration } from './features/moderation/ModerationView.jsx';
-import OperationsDashboard from './features/operations/OperationsDashboard.jsx';
 import BrandSplashView from './features/auth/BrandSplashView.jsx';
 import AuthEntryView from './features/auth/AuthEntryView.jsx';
 import MothMark from './components/brand/MothMark.jsx';
@@ -56,6 +56,8 @@ import { acceptCurrentTerms, CURRENT_TERMS_VERSION, getMyTermsAcceptanceStatus }
 import { selectUniqueAccountRecommendations } from './services/recommendationService.js';
 
 /** 정의: 앱 전역 하단 탐색 메뉴의 식별자·아이콘·표시명·선택 색상 목록이다. */
+const ActivityDashboard = lazy(() => import('./features/operations/ActivityDashboard.jsx'));
+const OperationsDashboard = lazy(() => import('./features/operations/OperationsDashboard.jsx'));
 const tabs = [
   ['feed', 'dynamic_feed', { ko: '피드', en: 'Feed', zh: '动态', es: 'Inicio' }, '#2BA8E8'],
   ['upload', 'add_circle', { ko: '업로드', en: 'Upload', zh: '上传', es: 'Subir' }, '#E65B7A'],
@@ -212,9 +214,9 @@ export default function App() {
 
   const analyticsReady = authReady && !termsGate && (!authUser || (!profileLoading && profile?.id === authUser.id));
   useLayoutEffect(() => {
-    setAnalyticsAudience({ ready: analyticsReady, profile });
+    setAnalyticsAudience({ ready: analyticsReady, profile: { ...profile, email: authUser?.email } });
     initializeGa4();
-  }, [analyticsReady, profile?.id, profile?.role, profile?.handle]);
+  }, [analyticsReady, profile?.id, profile?.role, profile?.handle, authUser?.email]);
   const [previewState, setPreviewState] = useState(() => new URLSearchParams(window.location.search).get('state') ?? 'ready');
   const tabGestureStart = useRef(null);
   const mainRef = useRef(null);
@@ -274,7 +276,23 @@ export default function App() {
   const displayProfileCards = useMemo(() => profileCards?.map((card) => localizeCard(card, locale)) ?? null, [profileCards, locale]);
   const displayScrapCards = useMemo(() => scrapCards?.map((card) => localizeCard(card, locale)) ?? null, [scrapCards, locale]);
   const canModerate = canAccessModeration(profile?.role);
-  const canViewOperations = profile?.role === 'admin';
+  const canViewOperations = Boolean(authUser && profile?.id === authUser.id && profile.role === 'admin');
+  const [adminRoute, setAdminRoute] = useState(() => /^\/admin\/?$/.test(window.location.pathname));
+  useEffect(() => {
+    const restore = () => setAdminRoute(/^\/admin\/?$/.test(window.location.pathname));
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+  function openAdmin(event) {
+    event.preventDefault();
+    window.history.pushState(null, '', '/admin');
+    setAdminRoute(true);
+  }
+  function leaveAdmin(tab) {
+    window.history.replaceState(null, '', localeUrl(locale));
+    setAdminRoute(false);
+    setActiveTab(tab);
+  }
   const supabaseCardIds = useMemo(() => cards.filter(isSupabasePost).map((card) => card.id).sort(), [cards]);
   const supabaseCardIdsKey = supabaseCardIds.join('|');
   const visibleLiveReactionPostIdsKey = useMemo(() => cards
@@ -1032,6 +1050,7 @@ export default function App() {
       allowSharePreview: card.visibility === 'public' && card.allowSharePreview === true,
     });
     if (result.error) {
+      trackEvent('publish_failed',{ locale });
       const message = (locale === 'es' ? "No se pudo subir la foto. Vuelve a intentarlo." : locale === 'zh' ? "未能上传照片，请重试。" : locale === 'en' ? 'Your photo could not be uploaded. Please try again.' : '사진을 업로드하지 못했어요. 다시 시도해 주세요.');
       setToast(message);
       window.requestAnimationFrame(() => {
@@ -1296,6 +1315,7 @@ export default function App() {
   async function requestEmailAuth(email, remember) {
     rememberAuthLocale(locale);
     const result = await requestEmailMagicLink(email, authConfig, remember);
+    if (!result.ok) trackEvent('email_request_failed',{ locale });
     if (result.ok) rememberSharedPostForAuth(sharedPostTarget, locale);
     const message = result.ok
       ? ((locale === 'es' ? "Introduce aquí el código de verificación del correo electrónico." : locale === 'zh' ? "请在此输入邮件中的验证码。" : locale === 'en' ? 'Enter the verification code from your email here.' : '이메일로 받은 인증 코드를 이 화면에 입력해 주세요.'))
@@ -1315,6 +1335,7 @@ export default function App() {
     authTransitionPending.current = true;
     authTransitionConsumed.current = false;
     const result = await verifyEmailCode(email, code, authConfig, remember);
+    if (!result.ok) trackEvent('otp_failed',{ locale });
     if (result.ok) {
       // Use the session returned by verification itself. Mobile browsers can
       // delay both their storage update and the SIGNED_IN event, so neither is
@@ -1363,6 +1384,7 @@ export default function App() {
     authTransitionPending.current = true;
     authTransitionConsumed.current = false;
     const result = await beginOAuthSignIn('google', authConfig, remember);
+    if (!result.ok) trackEvent('oauth_start_failed',{ locale });
     if (!result.ok) {
       authTransitionPending.current = false;
       return {
@@ -1577,6 +1599,7 @@ export default function App() {
       return { ok: false };
     }
     if (result.error) { setToast((locale === 'es' ? "No se pudo enviar la denuncia. Vuelve a intentarlo." : locale === 'zh' ? "未能提交举报，请重试。" : locale === 'en' ? 'Your report could not be sent. Please try again.' : '신고를 접수하지 못했어요. 다시 시도해 주세요.')); return { ok: false }; }
+    trackEvent('safety_report_submit',{ locale });
     reportedPostReasons.current.add(reportKey);
     setToast((locale === 'es' ? "Denuncia recibida, gracias." : locale === 'zh' ? "已收到举报，谢谢。" : locale === 'en' ? 'Your report was received. Thank you.' : '신고가 접수되었어요. 알려주셔서 감사합니다.'));
     return { ok: true };
@@ -1635,6 +1658,21 @@ export default function App() {
   if (!brandSplashComplete) return <CanvasStage screenKey="splash"><BrandSplashView locale={locale} staticPreview={splashPreview} onComplete={() => setBrandSplashComplete(true)} /></CanvasStage>;
   if (!authReady) return <CanvasStage screenKey="auth-loading"><StatePanel locale={locale} state="loading" pageName="FACt.Smack" /></CanvasStage>;
   if (termsGate) return <CanvasStage screenKey="terms-acceptance"><TermsAcceptanceGate locale={locale} status={termsGate.status} errorCode={termsGate.error?.code ?? termsGate.httpStatus} onAccept={acceptTermsAndContinue} onRetry={retryTermsStatus} onSignOut={signOut} onOpenPolicy={setPolicyOpen} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
+  if (adminRoute) {
+    if (authUser && (profileLoading || (!profile && !profileNotice))) {
+      return <StatePanel locale={locale} state="loading" pageName="FACt.Smack" />;
+    }
+    if (!canViewOperations) {
+      return <main className="p-6"><a href={localeUrl(locale)}>{authUser ? '403' : '401'} · FACt.Smack</a></main>;
+    }
+    return <main className="h-[100dvh] overflow-y-auto bg-[#f8f6f1]">
+      <Suspense fallback={<StatePanel locale={locale} state="loading" pageName="FACt.Smack" />}>
+      <ActivityDashboard key={authUser.id} locale={locale} sessionKey={authUser.id}
+        onBack={()=>leaveAdmin('profile')} onModerate={()=>leaveAdmin('moderation')}
+        fallback={<OperationsDashboard locale={locale} sessionKey={authUser.id} onBack={()=>leaveAdmin('profile')} />} />
+      </Suspense>
+    </main>;
+  }
   const mustEnterAuth = isGuest || (!authUser && (!sharedPostId || Boolean(supabase)));
   function focusAuthFor(intent) {
     setEntryIntent(rememberEntryIntent(`?intent=${intent}`, entryStorage()));
@@ -1661,7 +1699,9 @@ export default function App() {
           <LocalQaAccountSwitcher locale={locale} enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
           <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
           {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} />}
-          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
+          {canViewOperations ? <AdminProfileMenu locale={locale} profile={profile} onAdmin={openAdmin}
+            onProfile={()=>setActiveTab('profile')} onModeration={()=>setActiveTab('moderation')} /> :
+            <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>}
         </div>
       </div>
     </header>
@@ -1677,13 +1717,12 @@ export default function App() {
           <UploadView isActive={activeTab === 'upload'} categories={displayCategories} locale={locale} publicHandle={profile?.handle ?? ''} isFirstUpload={Array.isArray(displayProfileCards) && displayProfileCards.length === 0} starter={uploadStarter} onDraftStateChange={setHasUploadDraft} onSubmit={addCard} onMessage={setToast} onOpenProfile={() => setActiveTab('profile')} onOpenInvitations={() => {setTestsAutoOpen(true);setActiveTab('profile');}} />
         </div>
         {activeTab === 'ranking' && <RankingView locale={locale} cards={displayCards.filter(card=>!card.comparisonMode)} categories={displayCategories} onOpen={openRankingCard} onRateWaiting={() => { setActiveCategory('ALL'); selectFeedView('waiting'); }} />}
-        {activeTab === 'profile' && <ProfileView initialTestsOpen={Boolean(testsAutoOpen)} initialTestsPostId={typeof testsAutoOpen === 'string' ? testsAutoOpen : null} onTestsOpened={()=>setTestsAutoOpen(false)} locale={locale} cards={displayCards} profileCards={displayProfileCards} scrapCards={displayScrapCards} categories={displayCategories} savedPostIds={savedPostIds} profile={profile} profileLoading={profileLoading} profileNotice={profileNotice} resumeUploadAfterHandle={resumeUploadAfterHandle} isAuthenticated={Boolean(authUser)} canModerate={canModerate} canViewOperations={canViewOperations} blockedMembers={blockedMembers} onCheckHandle={checkHandle} onLoadHandleSuggestions={loadHandleSuggestions} onSaveHandle={saveHandle} onSavePresentation={saveProfilePresentation} onDelete={deleteCard} onRemoveScrap={toggleSavedPost} onOpenScrap={openScrapCard} onUpload={openUpload} onOpenModeration={() => setActiveTab('moderation')} onOpenOperations={() => setActiveTab('operations')} onOpenPolicy={setPolicyOpen} onUnblock={unblockAuthor} onSignOut={signOut} />}
+        {activeTab === 'profile' && <ProfileView initialTestsOpen={Boolean(testsAutoOpen)} initialTestsPostId={typeof testsAutoOpen === 'string' ? testsAutoOpen : null} onTestsOpened={()=>setTestsAutoOpen(false)} locale={locale} cards={displayCards} profileCards={displayProfileCards} scrapCards={displayScrapCards} categories={displayCategories} savedPostIds={savedPostIds} profile={profile} profileLoading={profileLoading} profileNotice={profileNotice} resumeUploadAfterHandle={resumeUploadAfterHandle} isAuthenticated={Boolean(authUser)} canModerate={canModerate} canViewOperations={canViewOperations} blockedMembers={blockedMembers} onCheckHandle={checkHandle} onLoadHandleSuggestions={loadHandleSuggestions} onSaveHandle={saveHandle} onSavePresentation={saveProfilePresentation} onDelete={deleteCard} onRemoveScrap={toggleSavedPost} onOpenScrap={openScrapCard} onUpload={openUpload} onOpenModeration={() => setActiveTab('moderation')} onOpenPolicy={setPolicyOpen} onUnblock={unblockAuthor} onSignOut={signOut} />}
         {activeTab === 'moderation' && canModerate && <ModerationView locale={locale} sessionKey={authUser?.id ?? ''} onBack={() => setActiveTab('profile')} />}
-        {activeTab === 'operations' && canViewOperations && <OperationsDashboard locale={locale} sessionKey={authUser?.id ?? ''} onBack={() => setActiveTab('profile')} />}
       </>}
     </main>
 
-    {activeTab !== 'operations' && <DesktopRecommendationAside locale={locale} cards={displayCards} profile={profile} onProfile={() => setActiveTab('profile')} followingIds={followingIds} currentUserId={authUser?.id} onToggleFollow={toggleFollowing} onOpenPolicy={setPolicyOpen} />}
+    <DesktopRecommendationAside locale={locale} cards={displayCards} profile={profile} onProfile={() => setActiveTab('profile')} followingIds={followingIds} currentUserId={authUser?.id} onToggleFollow={toggleFollowing} onOpenPolicy={setPolicyOpen} />
 
     {policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}
 

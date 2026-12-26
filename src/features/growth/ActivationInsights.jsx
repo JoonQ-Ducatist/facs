@@ -66,6 +66,11 @@ export default function ActivationInsights({ locale, days = 7 }) {
   const local = (ko, en, zh, es) => ({ ko, en, zh, es }[locale] ?? en);
   const extraLabels = {
     social_landing: local('소셜 링크 방문','Social link visits','社交链接访问','Visitas desde redes'),
+    otp_failed: local('인증 실패','OTP failure','验证码失败','Error de código'),
+    email_request_failed: local('이메일 요청 실패','Email request failure','邮件请求失败','Error de correo'),
+    oauth_start_failed: local('Google 로그인 시작 실패','Google login failure','Google 登录失败','Error de Google'),
+    publish_failed: local('게시 실패','Publish failure','发布失败','Error de publicación'),
+    safety_report_submit: local('신고 접수','Report submitted','已提交举报','Denuncia enviada'),
     authenticated_entry: local('인증 완료 진입','Authenticated entry','登录完成','Acceso autenticado'),
     vote_completed: local('평가 저장','Saved ratings','保存评价','Valoraciones guardadas'),
     rating_feed_viewed: local('평가 피드 보기','Rating feed views','查看评价动态','Visitas al feed'),
