@@ -14,7 +14,7 @@ import { getSampleStatus } from '../../services/mockApi.js';
 import { enterNativeVideoFullscreen } from './videoFullscreen.js';
 import { captureVideoPoster } from './videoPoster.js';
 import { bindCommentViewport } from './commentViewport.js';
-import MothMark from '../../components/brand/MothMark.jsx';
+import BrandMark from '../../components/brand/BrandMark.jsx';
 import { formatPublishedTime } from '../../services/publishedTime.js';
 import ResultCard, { ResultActions } from './ResultCard.jsx';
 import { Dialog, DialogContent, DialogClose } from '../../components/ui/Dialog.jsx';
@@ -492,7 +492,7 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
 function EmptyFeed({ locale, onStartUpload }) {
   const korean = locale !== 'en';
   return <section className="editorial-feed feed-empty" aria-labelledby="empty-feed-title">
-    <MothMark width="92" height="64" className="feed-empty__mark" alt="" />
+    <BrandMark variant="accent" width="92" height="92" className="feed-empty__mark" alt="" />
     <p className="feed-empty__eyebrow">FACt.Smack</p>
     <h1 id="empty-feed-title">{(locale === 'es' ? "Comparte tu primer atuendo" : locale === 'zh' ? "分享第一套穿搭吧" : korean ? '첫 피드의 주인공이 되어 보세요.' : 'Be the first to share a look.')}</h1>
     <p>{(locale === 'es' ? "Comparte una foto para saber qué opinan los demás." : locale === 'zh' ? "分享一张照片，听听大家怎么想。" : korean ? '첫 번째 룩을 공유하고, 다양한 시선으로 평가를 받아보세요.' : 'Share your first look and receive thoughtful ratings from different perspectives.')}</p>

@@ -95,6 +95,15 @@ test('PWA keeps localized stable identity and serves fresh navigation without ca
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
   const [english, korean] = await Promise.all(['../../public/manifest.webmanifest', '../../public/manifest-ko.webmanifest'].map(async (path) => JSON.parse(await read(path))));
   assert.equal(english.id, korean.id);
+  for (const manifest of [english, korean]) {
+    for (const icon of manifest.icons) {
+      assert.ok(icon.purpose.split(' ').includes('maskable'));
+      const image = await readFile(new URL('../../public' + icon.src, import.meta.url));
+      const size = Number(icon.sizes.split('x')[0]);
+      assert.equal(image.readUInt32BE(16), size);
+      assert.equal(image.readUInt32BE(20), size);
+    }
+  }
   assert.equal(english.scope, '/'); assert.equal(korean.start_url, '/ko/?source=pwa');
   assert.equal(english.display, 'standalone'); assert.equal(korean.orientation, 'any');
   let handler;
