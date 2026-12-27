@@ -1,3 +1,5 @@
+import { socialCampaigns } from './socialCampaigns.js';
+import { localeHome } from './locale.js';
 import { isAnalyticsQaSession } from './analyticsAudience.js';
 
 const EXTERNAL_PROFILE_EVENTS = new Set([
@@ -105,10 +107,6 @@ const RECENT_CAMPAIGNS = new Map([
 
 // Only the approved links can attach attribution. Keep it across the sign-in
 // redirect for this tab, never forward the raw URL or authentication data.
-const SOCIAL = new Map([
-  ['lighting_1226','threads'], ['age_guess_1226','threads'], ['dating_3sec_1226','threads'],
-  ['gym_mirror_1226','x'], ['friends_lie_1226','x'], ['rd_reply_1226','reddit'],
-]);
 const SOCIAL_KEY = 'facs_social_campaign_v1';
 const SOCIAL_WINDOW = 30 * 60 * 1000;
 
@@ -116,11 +114,15 @@ function socialCampaign(windowRef) {
   const location = windowRef?.location;
   const params = new URLSearchParams(location?.search);
   const campaign = params.get('utm_campaign');
-  const source = SOCIAL.get(campaign);
+  const entry = socialCampaigns.get(campaign);
+  const source = entry?.source;
+  const locale = entry?.locale ?? 'en';
   const medium = source === 'reddit' ? 'comment' : 'social';
   const storage = windowRef?.sessionStorage;
-  if (location?.pathname === '/' && source && params.get('utm_source') === source
-    && params.get('utm_medium') === medium && params.get('locale') === 'en') {
+  if (source && location?.pathname === localeHome(locale) && params.get('utm_source') === source
+    && params.get('utm_medium') === medium
+    && (params.get('locale') ?? (locale === 'en' ? null : locale)) === locale
+    && (!entry.demo || params.get('demo') === entry.demo)) {
     try {
       const stored = JSON.parse(storage?.getItem(SOCIAL_KEY) || 'null');
       if (stored?.campaign !== campaign || stored.until <= Date.now()) {
@@ -133,10 +135,10 @@ function socialCampaign(windowRef) {
     try { storage?.removeItem(SOCIAL_KEY); } catch { /* No persistence. */ }
     return {};
   }
-  if (!['/', '/auth/callback'].includes(location?.pathname)) return {};
+  if (!['/', '/ko/', '/es/', '/zh/', '/auth/callback'].includes(location?.pathname)) return {};
   try {
     const stored = JSON.parse(storage?.getItem(SOCIAL_KEY) || 'null');
-    const savedSource = SOCIAL.get(stored?.campaign);
+    const savedSource = socialCampaigns.get(stored?.campaign)?.source;
     if (savedSource && stored.until > Date.now() && stored.until <= Date.now()+SOCIAL_WINDOW) {
       return { campaign_source:savedSource, campaign_medium:savedSource==='reddit'?'comment':'social', campaign_name:stored.campaign };
     }
