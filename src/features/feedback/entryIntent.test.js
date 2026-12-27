@@ -18,7 +18,7 @@ test('device share cancel does not copy or claim that the invitation was shared'
 test('unsupported device share safely falls back to copying exact invite',async()=>{let copied;assert.equal(await shareInvitation('https://example.test/feedback#secret','ko',{clipboard:{writeText:async text=>{copied=text}}}),'copied');assert.equal(copied,'https://example.test/feedback#secret');});
 
 test('a new practice link replaces stale sign-in intent in the same tab', () => {
-  for (const demo of ['profile', 'interview', 'date']) {
+  for (const demo of ['profile', 'interview', 'date', 'age', 'outfit']) {
     const storage = store();
     rememberEntryIntent('?intent=rate-profile', storage, 100);
     assert.equal(rememberEntryIntent('?demo=' + demo + '&via=friend', storage, 200), null);

@@ -1,3 +1,4 @@
+import { practiceTopic } from '../../services/practice.js';
 import { localeHome, normalizeLocale } from '../../services/locale.js';
 export function entryStorage(){try{return window.sessionStorage;}catch{return null;}}
 const KEY = 'facs_feedback_entry_v1';
@@ -16,7 +17,7 @@ export function rememberEntryIntent(search, storage, now = Date.now()) {
   }
   // A new practice link supersedes a previous sign-in request in this tab.
   // A callback without a new practice link still resumes its original intent.
-  if (['profile', 'interview', 'date'].includes(params.get('demo')) && !params.has('code')) {
+  if (practiceTopic(search) && !params.has('code')) {
     clearEntryIntent(storage);
     return null;
   }
