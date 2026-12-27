@@ -47,8 +47,10 @@ test('profile handle typography and uploaded-photo actions stay consistent acros
   assert.match(source, /aria-expanded=\{testsOpen\}[^>]*onClick=\{toggleTests\}/);
   assert.ok(source.indexOf('className="profile-summary mb-4') < source.indexOf('onClick={toggleTests}'));
   assert.doesNotMatch(source, /AdminDashboardLink|onOpenAdmin/);
-  assert.match(appSource, /const adminMenu = id === 'profile' && canViewOperations/);
-  assert.match(appSource, /<nav [\s\S]*<AdminProfileMenu[\s\S]*onAdmin=\{openAdmin\}/);
+  assert.match(appSource, /const profileMenu = id === 'profile' && wideNavigation/);
+  assert.match(appSource, /<header [\s\S]*<AdminProfileMenu locale=\{locale\} wide=\{false\}/);
+  assert.match(appSource, /onAdmin=\{canViewOperations \? openAdmin : undefined\}/);
+  assert.match(appSource, /<nav [\s\S]*<AdminProfileMenu[\s\S]*onAdmin=\{canViewOperations \? openAdmin : undefined\}/);
   assert.match(styles, /\.profile-summary__handle\s*\{[^}]*font-family: 'Pretendard Variable', Pretendard, sans-serif !important;[^}]*font-size: 14px !important;/);
   assert.match(source, /function focusHandleInput\(\) \{[\s\S]*?inputRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
   assert.match(source, /className="profile-handle-input min-w-0 flex-1/);

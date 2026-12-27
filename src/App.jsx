@@ -1306,6 +1306,11 @@ export default function App() {
     } else setTermsGate({ user, status: 'required' });
   }
 
+  function openFeedback() {
+    setTestsAutoOpen(true);
+    openTab('profile');
+  }
+
   function openTab(id) {
     if (id === 'upload') { openUpload(); return; }
     if (id !== 'profile') { setResumeUploadAfterHandle(false); pendingCommentReturn.current = null; }
@@ -1700,7 +1705,13 @@ export default function App() {
           <LocalQaAccountSwitcher locale={locale} enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
           <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
           {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} />}
-          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
+          <AdminProfileMenu locale={locale} wide={false}
+            onProfile={() => openTab('profile')}
+            onFeedback={openFeedback}
+            onAdmin={canViewOperations ? openAdmin : undefined}
+            onModeration={canModerate ? () => openTab('moderation') : undefined}>
+            <button type="button" className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}<span aria-hidden="true" className="absolute -bottom-1 -right-1 rounded-full bg-white px-1 text-xs text-[#735c00]">⌄</span></button>
+          </AdminProfileMenu>
         </div>
       </div>
     </header>
@@ -1733,11 +1744,11 @@ export default function App() {
       <LanguageSelect locale={locale} onChange={switchLocale} className="desktop-nav-language" />
       <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">
         {tabs.map(([id, icon, labels, color]) => {
-          const adminMenu = id === 'profile' && canViewOperations;
+          const profileMenu = id === 'profile' && wideNavigation;
           const button = <button key={id} type="button"
-            onClick={adminMenu ? undefined : () => openTab(id)}
+            onClick={profileMenu ? undefined : () => openTab(id)}
             onPointerUp={event => {
-              if (!adminMenu && event.pointerType === 'touch') {
+              if (!profileMenu && event.pointerType === 'touch') {
                 event.preventDefault();
                 openTab(id);
               }
@@ -1747,14 +1758,17 @@ export default function App() {
             className={`relative flex h-[38px] w-16 flex-col items-center justify-center transition-all ${activeTab === id ? 'scale-[1.03]' : 'text-slate-400 hover:text-[#1b1c19]'}`}>
             <span className="material-symbols-outlined text-[20px]">{icon}</span>
             {id === 'upload' && hasUploadDraft && <span className="absolute right-4 top-1 h-2 w-2 rounded-full bg-[#E65B7A] ring-2 ring-white" aria-hidden="true" />}
-            <span className="mobile-nav-label">{labels[locale]}{adminMenu && <span aria-hidden="true"> ⌄</span>}</span>
+            <span className="mobile-nav-label">{labels[locale]}{profileMenu && <span aria-hidden="true"> ⌄</span>}</span>
           </button>;
-          if (adminMenu) {
-            return <AdminProfileMenu key={id} locale={locale} wide={wideNavigation}
-            onProfile={() => openTab('profile')} onAdmin={openAdmin} onModeration={() => openTab('moderation')}>
-            {button}
-          </AdminProfileMenu>;
-        }
+          if (profileMenu) {
+            return <AdminProfileMenu key={id} locale={locale} wide
+              onProfile={() => openTab('profile')}
+              onFeedback={openFeedback}
+              onAdmin={canViewOperations ? openAdmin : undefined}
+              onModeration={canModerate ? () => openTab('moderation') : undefined}>
+              {button}
+            </AdminProfileMenu>;
+          }
           return id === 'feed' ? <div key={id} className="feed-nav-entry">
             {button}<FeedViewMenu locale={locale} mode={feedMode} wide={wideNavigation} onSelect={selectFeedView} />
           </div> : button;
