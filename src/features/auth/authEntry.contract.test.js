@@ -41,6 +41,7 @@ test('brand surfaces use the static grin asset without color inversion', async (
   assert.match(markSource, /grin-surface\.png/);
   assert.doesNotMatch(styles, /\.brand-splash__mark[^}]*filter:/);
   assert.doesNotMatch(styles, /\.brand-mark[^}]*filter:/);
+  assert.match(styles, /\.app-header__brand > img \{ width: (\d+)px; height: \1px;/);
 });
 
 test('the post-splash application shell has no removed landscape-navigation state reference', async () => {
