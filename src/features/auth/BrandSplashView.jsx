@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import mothLogoUrl from '../../assets/facs-moth-logo-transparent.png';
+import brandLogoUrl from '../../assets/grin-surface.png';
 import { BRAND_SPLASH_DURATION_MS, selectBrandTagline } from './brandSplash.js';
 
 /** The brand-only entry screen: it never contains login controls or content navigation. */
@@ -35,7 +35,7 @@ export default function BrandSplashView({ locale = 'ko', onComplete, staticPrevi
   return (
     <main className="brand-splash" aria-label={(locale === 'es' ? "Cargando FACt.Smack" : locale === 'zh' ? "正在加载 FACt.Smack" : locale === 'en' ? 'FACt.Smack is loading' : 'FACt.Smack을 불러오는 중입니다')}>
       <div className="brand-splash__identity">
-        <img className="brand-splash__moth" src={mothLogoUrl} alt="" />
+        <img className="brand-splash__mark" src={brandLogoUrl} alt="" />
         <p lang="en" className="brand-splash__wordmark"><span>FAC</span>t.<span>S</span>mack</p>
         <p className="brand-splash__tagline" aria-live="polite">{copy}</p>
       </div>

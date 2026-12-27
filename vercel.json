@@ -20,6 +20,10 @@
       ]
     },
     {
+      "source": "/(icon-192|icon-512|apple-touch-icon|favicon-16|favicon-32).png",
+      "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {

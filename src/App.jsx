@@ -21,7 +21,7 @@ import ProfileView from './features/profile/ProfileView.jsx';
 import ModerationView, { canAccessModeration } from './features/moderation/ModerationView.jsx';
 import BrandSplashView from './features/auth/BrandSplashView.jsx';
 import AuthEntryView from './features/auth/AuthEntryView.jsx';
-import MothMark from './components/brand/MothMark.jsx';
+import BrandMark from './components/brand/BrandMark.jsx';
 import StatePanel from './components/ui/StatePanel.jsx';
 import SkipLink from './components/ui/SkipLink.jsx';
 import LocalQaAccountSwitcher from './components/ui/LocalQaAccountSwitcher.jsx';
@@ -1695,7 +1695,7 @@ export default function App() {
     <header className="fixed top-0 z-50 w-full border-b border-[#e4e2dd] bg-[#fbf9f4]/95 backdrop-blur-xl">
       <div className="app-header__inner mx-auto flex h-[44px] max-w-none items-center justify-between gap-2 px-4">
         <button type="button" onClick={() => setActiveTab('feed')} className="app-header__brand flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}>
-          <MothMark width="38" height="28" className="h-7 w-9 shrink-0 object-contain brightness-[.45] contrast-200" alt={locale === 'es' ? "Logotipo de FACt.Smack" : locale === 'zh' ? "FACt.Smack 标志" : uiText(locale, "FACt.Smack 로고")} />
+          <BrandMark width="32" height="32" className="h-8 w-8 shrink-0 object-contain" alt={locale === 'es' ? "Logotipo de FACt.Smack" : locale === 'zh' ? "FACt.Smack 标志" : uiText(locale, "FACt.Smack 로고")} />
           <span className="app-header__wordmark flex min-w-0 items-center gap-1.5">
             <BrandWordmark compact />
             <span aria-label="AI" className="brand-ai-mark hidden shrink-0 md:inline-flex">AI</span>
@@ -1740,7 +1740,7 @@ export default function App() {
     {toast && <div role="status" className="app-toast fixed left-1/2 z-[100] w-full max-w-xs -translate-x-1/2 px-4"><div className="flex items-start gap-2 rounded-lg border border-[#e4e2dd] bg-white/95 px-3.5 py-2.5 text-xs leading-relaxed text-[#1b1c19] shadow-lg backdrop-blur"><span className="material-symbols-outlined mt-px shrink-0 text-base text-cyan-glow">check_circle</span><span className="min-w-0">{toast}</span></div></div>}
 
     <nav className="fixed bottom-0 z-50 w-full border-t border-[#e4e2dd] bg-[#fbf9f4]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)] backdrop-blur-xl" aria-label={(locale === 'es' ? "Navegación principal" : locale === 'zh' ? "主导航" : locale === 'en' ? 'Primary navigation' : '주요 메뉴')}>
-      <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}><MothMark width="30" height="24" className="h-6 w-[30px] object-contain brightness-[.45] contrast-200" alt="" /><BrandWordmark /></button>
+      <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}><BrandMark width="28" height="28" className="h-7 w-7 object-contain" alt="" /><BrandWordmark /></button>
       {wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} showLabel />}
       <LanguageSelect locale={locale} onChange={switchLocale} className="desktop-nav-language" />
       <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">

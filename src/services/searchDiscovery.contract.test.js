@@ -29,6 +29,7 @@ test('public discovery metadata identifies the service without presenting subjec
     assert.ok(generated.includes(`<h1>${copy.heading}</h1>`));
     assert.ok(generated.includes(copy.intro));
     assert.ok(generated.includes(copy.faq[0][0]));
+    assert.ok(generated.includes(`href="${locale === "en" ? "/" : "/" + locale + "/"}?demo=age`));
     const language = locale === 'zh' ? 'zh-Hans' : locale;
     const url = `https://www.factsmack.com/${locale === 'en' ? '' : `${locale}/`}`;
     assert.ok(generated.includes(`<link rel="canonical" href="${url}"`));

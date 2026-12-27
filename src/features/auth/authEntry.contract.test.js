@@ -33,14 +33,14 @@ test('brand splash always precedes the resolved authentication or Feed destinati
   assert.match(source, /localQaEnabled=\{localQaEnabled\}[\s\S]*?allowPreviewBypass=\{false\}/);
 });
 
-test('brand surfaces use the static transparent moth asset without color inversion', async () => {
+test('brand surfaces use the static grin asset without color inversion', async () => {
   const splashSource = await readFile(resolve(featureRoot, 'BrandSplashView.jsx'), 'utf8');
-  const markSource = await readFile(resolve(featureRoot, '../../components/brand/MothMark.jsx'), 'utf8');
+  const markSource = await readFile(resolve(featureRoot, '../../components/brand/BrandMark.jsx'), 'utf8');
   const styles = await readFile(resolve(featureRoot, '../../styles/global.css'), 'utf8');
-  assert.match(splashSource, /facs-moth-logo-transparent\.png/);
-  assert.match(markSource, /facs-moth-logo-transparent\.png/);
-  assert.doesNotMatch(styles, /\.brand-splash__moth[^}]*filter:/);
-  assert.doesNotMatch(styles, /\.moth-mark[^}]*filter:/);
+  assert.match(splashSource, /grin-surface\.png/);
+  assert.match(markSource, /grin-surface\.png/);
+  assert.doesNotMatch(styles, /\.brand-splash__mark[^}]*filter:/);
+  assert.doesNotMatch(styles, /\.brand-mark[^}]*filter:/);
 });
 
 test('the post-splash application shell has no removed landscape-navigation state reference', async () => {
@@ -50,11 +50,11 @@ test('the post-splash application shell has no removed landscape-navigation stat
 
 test('brand entry never performs synchronous pixel conversion before its timed transition', async () => {
   const splashSource = await readFile(resolve(featureRoot, 'BrandSplashView.jsx'), 'utf8');
-  const markSource = await readFile(resolve(featureRoot, '../../components/brand/MothMark.jsx'), 'utf8');
+  const markSource = await readFile(resolve(featureRoot, '../../components/brand/BrandMark.jsx'), 'utf8');
   assert.doesNotMatch(splashSource, /getImageData|toDataURL|new Image\(/);
   assert.doesNotMatch(markSource, /getImageData|toDataURL|new Image\(/);
   assert.match(splashSource, /window\.setTimeout\(complete, BRAND_SPLASH_DURATION_MS\)/);
-  assert.match(markSource, /src=\{mothLogoUrl\}/);
+  assert.match(markSource, /src=\{marks\[variant\]\}/);
 });
 
 test('authentication restores the photo-backed login and opens rating practice in a bounded dialog', async () => {
