@@ -1,0 +1,26 @@
+.guide-practice {
+  max-width: 36rem;
+  margin: 1rem auto 1.5rem;
+  padding: 1rem;
+  border: 1px solid #d8d5cb;
+  border-radius: 14px;
+  background: #fbf9f4;
+  color: #20211e;
+}
+.guide-practice h2 { margin: 0 0 .65rem; font-size: 1.1rem; line-height: 1.4; }
+.guide-practice [role="group"] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
+.guide-practice button {
+  min-height: 44px;
+  background: white;
+  border: 1px solid #85837c;
+  border-radius: 9px;
+  padding: .5rem;
+  color: #242420;
+  font: inherit;
+  font-size: .92rem;
+  cursor: pointer;
+}
+.guide-practice button[aria-pressed="true"] { background: #242420; color: white; }
+.guide-practice p { font-size: .85rem; margin: .6rem 0; }
+.guide-practice a[hidden] { display: none; }
+.guide-practice button:focus-visible, .guide-practice a:focus-visible { outline: 3px solid #a91e49; outline-offset: 3px; }

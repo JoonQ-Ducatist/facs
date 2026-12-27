@@ -65,6 +65,14 @@ export default function ActivationInsights({ locale, days = 7 }) {
   const current = results[days];
   const local = (ko, en, zh, es) => ({ ko, en, zh, es }[locale] ?? en);
   const extraLabels = {
+    practice_share_requested: local('체험 공유 시도','Practice share requests','体验分享请求','Intentos de compartir'),
+    practice_share_handoff: local('공유 메뉴 완료·복사','Share handoffs or copies','完成分享操作或复制','Compartir o copiar'),
+    practice_friend_opened: local('친구 체험 링크 열기','Friend practice opens','好友体验链接打开','Aperturas del enlace de prueba'),
+    practice_friend_answered: local('친구 체험 답변','Friend practice answers','好友体验回答','Respuestas de amigos'),
+    guide_practice_answered: local('가이드에서 바로 답변','Answers in guides','指南内回答','Respuestas en guías'),
+    guide_practice_signin: local('가이드 답변 후 로그인 클릭','Sign-in clicks from guides','指南回答后点击登录','Accesos desde guías'),
+    first_rating_next_clicked: local('첫 평가 후 다음 사진 클릭','Next after first rating','首次评价后查看下一张','Siguiente tras primera valoración'),
+    first_rating_upload_clicked: local('첫 평가 후 내 사진 등록 클릭','Upload after first rating','首次评价后点击上传','Subida tras primera valoración'),
     social_landing: local('소셜 링크 방문','Social link visits','社交链接访问','Visitas desde redes'),
     otp_failed: local('인증 실패','OTP failure','验证码失败','Error de código'),
     email_request_failed: local('이메일 요청 실패','Email request failure','邮件请求失败','Error de correo'),

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CHINESE_RATING_CHOICES, SPANISH_RATING_CHOICES } from '../growth/comparison.js';
+import PracticeShare from './PracticeShare.jsx';
 import AgeVotePanel from '../feed/AgeVotePanel.jsx';
 import agePreview from '../../assets/rating-demo-age-preview.jpg?inline';
 import outfitPreview from '../../assets/rating-demo-work-preview.jpg?inline';
@@ -28,8 +29,8 @@ const dateAlt = {
 };
 const ageExample = { ageMin: 20, ageMax: 65 };
 
-export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, onPracticeOpened, onPracticeCompleted, onContinueRating, onAskFriends }) {
-  const [mode, setMode] = useState('outfit');
+export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, initialAge = false, onPracticeOpened, onPracticeCompleted, onContinueRating, onAskFriends }) {
+  const [mode, setMode] = useState(initialAge ? 'age' : 'outfit');
   const [answer, setAnswer] = useState(null);
   const en = locale === 'en';
   const chineseLabels = CHINESE_RATING_CHOICES[profilePractice ? 'profile' : 'outfit'];
@@ -112,6 +113,8 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
           {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
             {(locale === 'es' ? "Valorar otra foto · Iniciar sesión" : locale === 'zh' ? "登录后继续评价照片" : en ? 'Sign in to rate another photo' : '로그인하고 다음 사진 평가하기')}
           </button>}
+          {hasAnswer && <PracticeShare locale={locale} question={question} ratingType={ratingType}
+            topic={isAge ? 'age' : isProfile ? 'profile' : datePractice ? 'date' : interviewPractice ? 'interview' : 'outfit'} />}
           {hasAnswer && <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2">
           {ratingType === 'outfit' && onAskFriends && <button type="button" onClick={onAskFriends} className="min-h-11 px-2 text-xs font-semibold text-[#735c00] underline underline-offset-2">
             {{ ko: '내 코디에 대한 의견도 물어보기', en: 'Ask friends about my outfit', zh: '请朋友评价我的穿搭', es: 'Pedir opinión sobre mi atuendo' }[locale]}

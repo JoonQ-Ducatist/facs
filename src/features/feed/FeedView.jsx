@@ -1,4 +1,5 @@
 import QuickInviteDialog from '../feedback/QuickInviteDialog.jsx';
+import { trackGa4Event } from '../../services/ga4.js';
 import { uiText } from '../../services/uiText.js';
 import AgeVotePanel from './AgeVotePanel.jsx';
 import {feedPositionScope,readFeedPosition,saveFeedPosition,clearFeedPosition,feedSessionStorage} from './feedPosition.js';
@@ -278,6 +279,7 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
   const voteGate=useRef(createVoteRequest());
   const [voteBusy,setVoteBusy]=useState(false),[voteFailed,setVoteFailed]=useState(false);
   const [noteReady, setNoteReady] = useState(false);
+  const [firstSaved, setFirstSaved] = useState(false);
   const nextButtonRef = useRef(null);
   async function castVote(value) {
     if (voteGate.current.pending || hasVoted) return;
@@ -286,7 +288,10 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
     try {
       const result = await voteGate.current.run(() => onVote(value, card));
       if (!result?.ok) setVoteFailed(true);
-      else if (result.server) setNoteReady(true);
+      else if (result.server) {
+        setNoteReady(true);
+        setFirstSaved(result.firstSaved === true);
+      }
     } catch {
       setVoteFailed(true);
     } finally {
@@ -409,7 +414,10 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
   const photoLabel = { ko: '사진 크게 보기', en: 'View full photo', zh: '查看完整照片', es: 'Ver foto completa' }[locale];
   const closePhotoLabel = { ko: '사진 닫기', en: 'Close photo', zh: '关闭照片', es: 'Cerrar foto' }[locale];
   const resultVisible = hasVoted || isOwnPost;
-  const nextLabel = resultVisible ? { ko: '다음 사진', en: 'Next photo', zh: '下一张', es: 'Siguiente' }[locale] : { ko: '사진 건너뛰기', en: 'Skip photo', zh: '跳过照片', es: 'Omitir foto' }[locale];
+  const firstActions = firstSaved && hasVoted && !isOwnPost;
+  const nextLabel = firstActions
+    ? { ko: '다음 사진 평가', en: 'Rate next photo', zh: '评价下一张', es: 'Valorar otra' }[locale]
+    : resultVisible ? { ko: '다음 사진', en: 'Next photo', zh: '下一张', es: 'Siguiente' }[locale] : { ko: '사진 건너뛰기', en: 'Skip photo', zh: '跳过照片', es: 'Omitir foto' }[locale];
   const nextStatusText = nextStatus ? ({
     ko: { loading: '다음 사진을 불러오는 중…', retry: '다음 사진을 불러오지 못했어요. 다시 눌러 주세요.', end: '이 목록의 마지막 사진이에요. 다른 카테고리도 살펴보세요.' },
     en: { loading: 'Loading more photos…', retry: 'Could not load the next photo. Tap again to retry.', end: 'You reached the end of this list. Try another category.' },
@@ -417,7 +425,9 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
     es: { loading: 'Cargando más fotos…', retry: 'No se pudo cargar la siguiente foto. Toca de nuevo.', end: 'Llegaste al final de esta lista. Explora otra categoría.' },
   }[locale] ?? {})[nextStatus] : null;
   const nextAccessibleLabel = hasVoted && hasFeedbackNext ? { ko: '평가를 기다리는 사진 보기', en: 'Rate a photo that needs feedback', zh: '评价一张征求意见的照片', es: 'Valorar una foto que solicita opinión' }[locale] : nextLabel;
-  const uploadLabel = isOwnPost ? { ko: '다른 모습 평가받기', en: 'Rate another look', zh: '评价另一套穿搭', es: 'Evaluar otro look' }[locale] : { ko: '나도 평가받기', en: 'Get feedback too', zh: '我也想征求意见', es: 'Pedir opinión' }[locale];
+  const uploadLabel = firstActions
+    ? { ko: '내 사진도 의견 받기', en: 'Get feedback on mine', zh: '也请大家评价我的照片', es: 'Opinar sobre mi foto' }[locale]
+    : isOwnPost ? { ko: '다른 모습 평가받기', en: 'Rate another look', zh: '评价另一套穿搭', es: 'Evaluar otro look' }[locale] : { ko: '나도 평가받기', en: 'Get feedback too', zh: '我也想征求意见', es: 'Pedir opinión' }[locale];
   const boostAction = isOwnPost && boostEligible && !boostRequested && onBoost ? () => onBoost(card) : undefined;
   const aiLabel = { ko: 'AI 생성 이미지', en: 'AI-generated image', zh: 'AI 生成图像', es: 'Imagen generada con IA' }[locale] ?? 'AI-generated image';
   return <article ref={articleRef} data-post-id={card.id} data-media-index={mediaIndex} onTouchStart={startMediaSwipe} onTouchMove={moveMediaSwipe} onTouchEnd={finishMediaSwipe} onTouchCancel={() => { mediaSwipeStart.current = null; mediaTrackRef.current?.classList.remove('media-track--dragging'); mediaTrackRef.current?.style.removeProperty('--media-drag-offset'); }} className="media-card feed-post-card relative z-10 w-full overflow-hidden rounded-xl border border-surface-container-high/60 bg-[#fbfaf7] shadow-2xl">
@@ -456,9 +466,16 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
     {isVideo && nearViewport && <div className="video-card-controls absolute inset-0 z-30 pointer-events-none"><button type="button" data-video-play-button aria-pressed={isVideoPlaying} aria-label={locale === 'en' ? (isVideoPlaying ? 'Pause video' : 'Play video') : (isVideoPlaying ? uiText(locale, "동영상 일시정지") : uiText(locale, "동영상 재생"))} title={locale === 'en' ? (isVideoPlaying ? 'Pause video' : 'Play video') : (isVideoPlaying ? uiText(locale, "동영상 일시정지") : uiText(locale, "동영상 재생"))} className="video-card-play-button" onPointerDown={stopVideoControlGesture} onPointerMove={stopVideoControlGesture} onPointerUp={toggleInlinePlayback} onClick={toggleInlinePlaybackFromClick}><span className="material-symbols-outlined" aria-hidden="true">{isVideoPlaying ? 'pause' : 'play_arrow'}</span></button><button type="button" data-video-fullscreen-button aria-label={(locale === 'es' ? "Reproducir video en pantalla completa" : locale === 'zh' ? "全屏播放视频" : locale === 'en' ? 'View video fullscreen' : '동영상 전체 화면')} title={(locale === 'es' ? "Pantalla completa" : locale === 'zh' ? "全屏" : locale === 'en' ? 'Fullscreen' : '전체 화면')} className="video-fullscreen-button" onPointerDown={stopVideoControlGesture} onPointerMove={stopVideoControlGesture} onPointerUp={stopVideoControlGesture} onClick={enterFullscreen}><span className="material-symbols-outlined" aria-hidden="true">fullscreen</span></button></div>}
     </div>
     <div data-no-translate className="feed-post-actions">
-      {(hasVoted || isOwnPost) && <ResultActions locale={locale} onBoost={boostAction} onInvite={isOwnPost ? onInvite : undefined} onStartUpload={onInvite && isOwnPost ? undefined : onStartUpload} uploadLabel={uploadLabel} />}
+      {(hasVoted || isOwnPost) && <ResultActions locale={locale} onBoost={boostAction} onInvite={isOwnPost ? onInvite : undefined} onStartUpload={onInvite && isOwnPost ? undefined : firstActions && onStartUpload ? () => {
+        trackGa4Event('first_rating_upload_clicked', { locale });
+        onStartUpload();
+      } : onStartUpload} uploadLabel={uploadLabel} />}
       {hasVoted && noteReady && !isOwnPost && <QuickNote postId={card.id} locale={locale} onDismiss={() => { setNoteReady(false); nextButtonRef.current?.focus({ preventScroll: true }); }} />}
-      <button type="button" disabled={voteBusy || nextStatus === 'loading'} ref={nextButtonRef} onClick={() => { setNoteReady(false); onNext?.(card, !resultVisible); }} data-rated={resultVisible} aria-label={nextAccessibleLabel} className="feed-next-action">{nextLabel}<ChevronRight size={17} aria-hidden="true" /></button>
+      <button type="button" disabled={voteBusy || nextStatus === 'loading'} ref={nextButtonRef} onClick={() => {
+        setNoteReady(false);
+        if (firstActions) trackGa4Event('first_rating_next_clicked', { locale });
+        onNext?.(card, !resultVisible);
+      }} data-rated={resultVisible} aria-label={nextAccessibleLabel} className="feed-next-action">{nextLabel}<ChevronRight size={17} aria-hidden="true" /></button>
       {nextStatusText && <p role="status" className="feed-next-status">{nextStatusText}</p>}
     </div>
     {card.commentsAllowed && <CommentPreview locale={locale} comments={card.comments ?? []} saved={saved} color={theme.color} notice={saveNotice} onToggleSave={toggleSaved} onShare={() => setSharePreviewOpen(true)} onExpand={() => onOpenComments({ card, media: activeMedia, timestamp })} />}
