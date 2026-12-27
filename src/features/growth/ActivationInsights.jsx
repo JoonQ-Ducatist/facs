@@ -151,7 +151,7 @@ export default function ActivationInsights({ locale, days = 7 }) {
     <h2 className="text-lg font-bold">{locale === 'es' ? "Adquisición y actividad de calificación" : en ? 'Acquisition & rating activity' : uiText(locale, "유입과 평가 참여")}</h2>
     <div className="flex flex-wrap gap-2" role="group" aria-label={locale === 'es' ? "Período de análisis" : en ? 'Analysis period' : uiText(locale, "분석 기간")}>
       <span className="rounded-lg border border-[#d7d1c5] bg-white px-3 py-2 text-sm font-semibold">{local(`완료된 최근 ${days}일`, `Last ${days} complete days`, `过去${days}个完整日期`, `Últimos ${days} días completos`)}</span>
-      <button type="button" disabled={busy} onClick={load} className="ui-primary-action min-h-11 rounded-lg bg-[#735c00] px-4 text-sm font-bold text-white disabled:opacity-60">
+      <button type="button" disabled={busy} onClick={load} className="admin-control admin-control--action" data-tone="blue">
         {busy ? (locale === 'es' ? "Cargando…" : en ? 'Loading…' : uiText(locale, "조회 중…")) : (locale === 'es' ? "Cargar estadísticas" : en ? 'Load insights' : uiText(locale, "분석 조회"))}
       </button>
     </div>
@@ -186,7 +186,7 @@ export default function ActivationInsights({ locale, days = 7 }) {
       <div className={card}>
         <h3 className="text-base font-bold">{local("순서대로 진행한 이용 경로", "Sequential user journeys", "顺序用户路径", "Recorridos secuenciales")}</h3>
         <div className="flex flex-wrap gap-1" role="group" aria-label={{ ko: '가이드 선택', en: 'Choose guide', zh: '选择指南', es: 'Elegir guía' }[locale]}>
-          {Object.keys(guideNames).map(name => <button key={name} type="button" aria-pressed={activeGuide === name} onClick={() => setGuide(name)} className="min-h-10 rounded-md border border-[#d7d1c5] px-2 text-sm aria-pressed:bg-[#eee5d2] aria-pressed:border-[#735c00]">{guideNames[name][locale]}</button>)}
+          {Object.keys(guideNames).map(name => <button key={name} type="button" aria-pressed={activeGuide === name} onClick={() => setGuide(name)} className="admin-control admin-control--source" data-tone="blue">{guideNames[name][locale]}</button>)}
         </div>
         {funnel.steps ? <><div className="space-y-3">{funnel.steps.map(step => {
           const percentage = step.users != null && funnelDenominator > 0 ? Math.min(100, 100 * step.users / funnelDenominator) : null;
