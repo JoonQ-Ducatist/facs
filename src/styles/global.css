@@ -160,22 +160,16 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 .auth-demo-dialog .rating-demo__photo { width: 100%; max-height: 38vh; max-height: 38dvh; }
 .auth-demo-dialog .rating-demo__photo img { object-position: center 25%; }
 .rating-demo__expand { display: none; }
-@media (max-height: 680px) and (orientation: portrait) {
-  .auth-demo-dialog {
-    width: min(23.5rem, calc(100% - 1.25rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
-    max-height: 90vh;
-    max-height: min(90dvh, calc(100dvh - 1.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-  }
+@media (orientation: portrait) and (max-width: 480px), (orientation: portrait) and (max-height: 680px) {
+  .auth-demo-dialog { max-height: 90vh; max-height: min(90dvh, calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
   .auth-demo-dialog__header { padding-block: .25rem; }
   .auth-demo-dialog__body { padding: .5rem; }
-  .auth-demo-dialog .rating-demo__photo { max-height: 23vh; max-height: 23dvh; }
   .auth-demo-dialog .rating-demo__prompt { padding: .625rem; }
-  .auth-demo-dialog .rating-demo__prompt h2 { font-size: clamp(1rem, 4.6vw, 1.2rem); line-height: 1.2; text-wrap: balance; }
-  .auth-demo-dialog .rating-demo__intro { margin-top: .375rem; padding: .375rem .5rem; gap: .25rem; }
-  .auth-demo-dialog .rating-demo__choice, .auth-demo-dialog .rating-demo__mode { min-height: 44px; }
+  .auth-demo-dialog .rating-demo__prompt h2 { font-size: 1.125rem; line-height: 1.25; text-wrap: balance; }
   .auth-demo-dialog .rating-demo__answers { margin-top: .5rem; }
-  .auth-demo-dialog .rating-demo__photo[data-expanded="true"] { max-height: 59vh; max-height: 59dvh; }
+  .auth-demo-dialog .rating-demo__photo { max-height: 31vh; max-height: 31dvh; }
   .auth-demo-dialog .rating-demo__photo img { object-fit: contain; object-position: center; }
+  .auth-demo-dialog .rating-demo__photo[data-expanded="true"] { max-height: 59vh; max-height: 59dvh; }
   .rating-demo__expand {
     position: absolute;
     top: .25rem;
@@ -190,6 +184,16 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
     font-size: .75rem;
     font-weight: 600;
   }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .auth-demo-dialog {
+    width: min(23.5rem, calc(100% - 1.25rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height: 90vh;
+    max-height: min(90dvh, calc(100dvh - 1.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  .auth-demo-dialog .rating-demo__photo { max-height: 23vh; max-height: 23dvh; }
+  .auth-demo-dialog .rating-demo__prompt h2 { font-size: clamp(1rem, 4.6vw, 1.2rem); line-height: 1.2; text-wrap: balance; }
+  .auth-demo-dialog .rating-demo__choice, .auth-demo-dialog .rating-demo__mode { min-height: 44px; }
 }
 .rating-demo__mode, .rating-demo__choice, .feed-rating-choice {
   min-height: var(--xc-touch-target);
@@ -254,8 +258,6 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
   outline: 2px solid #0e1c2d;
   outline-offset: 2px;
 }
-.rating-demo__intro { background: #fff0f4; color: #781b39; }
-.rating-demo[data-mode="age"] .rating-demo__intro { background: #e8f6f1; color: #155b58; }
 .rating-demo__continue { background: #a91e49; }
 .rating-demo[data-mode="age"] .rating-demo__continue { background: #155b58; }
 .rating-demo__photo { aspect-ratio: 3 / 4; background: #eae8e3; }
@@ -711,8 +713,7 @@ html, body, #root { width: 100%; height: 100%; min-height: 0; overflow: hidden; 
   .auth-demo-dialog .rating-demo__photo { max-height: none; aspect-ratio: auto; min-height: 180px; }
 }
 
-/* 정의: 로그인/인증과 분리된 3초 브랜드 스플래시다. 원본 나방 자산의 검은 바탕을
-   그대로 사용해 불필요한 마스킹이나 색상 변형 없이 브랜드 형태를 보존한다. */
+/* 로그인 전 브랜드 스플래시 */
 .brand-splash { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: var(--xc-surface); color: #172235; padding: max(24px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom)); }
 .brand-splash__identity { display: flex; width: min(100%, 340px); flex: 0 0 auto; flex-direction: column; align-items: center; text-align: center; transform: translateY(-4vh); }
 .brand-splash__mark { display: block; border-radius: 50%; width: min(100%, 148px); height: auto; object-fit: contain; }

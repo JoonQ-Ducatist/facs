@@ -256,12 +256,17 @@ test('social attribution binds approved links to a single tab and survives the l
   const windowRef = {document,sessionStorage,__facsAnalyticsBlocked:false,gtag:(...args)=>calls.push(args)};
   const track = name=>trackGa4Event(name,{environment,windowRef,locale:'en'});
   const origin = 'https://www.factsmack.com';
-  for (const [source,medium,campaign] of [
+  for (const [source,medium,campaign,path = '/?locale=en'] of [
     ['threads','social','lighting_1226'], ['threads','social','age_guess_1226'],
     ['threads','social','dating_3sec_1226'], ['x','social','gym_mirror_1226'],
     ['x','social','friends_lie_1226'], ['reddit','comment','rd_reply_1226'],
+    ['instagram','social','ig_cafe_20261227','/ko/?demo=date'],
+    ['pinterest','social','pin_entrevista_20261227','/es/?demo=interview'],
+    ['tumblr','social','tm_headshot_20261227','/?locale=en&demo=profile'],
+    ['tiktok','social','tt_headshot_20261227','/?locale=en&demo=profile'],
+    ['youtube','social','yt_work_20261227','/zh/?demo=outfit'],
   ]) {
-    windowRef.location = new URL('/?locale=en&utm_source='+source+'&utm_medium='+medium+'&utm_campaign='+campaign,origin);
+    windowRef.location = new URL(path+'&utm_source='+source+'&utm_medium='+medium+'&utm_campaign='+campaign,origin);
     document.referrer = '';
     for (const name of ['social_landing','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked']) {
       assert.equal(track(name),true);

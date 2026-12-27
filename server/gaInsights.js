@@ -1,3 +1,4 @@
+import { socialCampaigns } from '../src/services/socialCampaigns.js';
 import { analyticsAccessToken } from './googleAccess.js';
 import { EXTERNAL_ANALYTICS_POLICY, externalEventFilter, externalFunnelEvent } from './analyticsAudience.js';
 
@@ -48,11 +49,9 @@ export function gaInsightRequests(days) {
       metrics: [...metrics, { name: 'sessions' }],
       dimensionFilter: { andGroup: { expressions: [
         externalEventFilter(['social_landing','guest_demo_opened','guest_demo_answered','guest_demo_signin_clicked','authenticated_entry','first_vote']),
-        { filter: { fieldName: 'sessionCampaignName', inListFilter: { values: [
-          'lighting_1226','age_guess_1226','dating_3sec_1226','gym_mirror_1226','friends_lie_1226','rd_reply_1226',
-        ] } } },
+        { filter: { fieldName: 'sessionCampaignName', inListFilter: { values: [...socialCampaigns.keys()] } } },
       ] } },
-      limit: 50,
+      limit: socialCampaigns.size * 6,
     },
     channels: {
       dateRanges, dimensions: [{ name: 'sessionSourceMedium' }, { name: 'sessionCampaignName' }, { name: 'eventName' }],

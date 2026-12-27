@@ -49,10 +49,10 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
   const question = isAge
     ? ((locale === 'es' ? "¿Qué edad aparenta esta persona?" : locale === 'zh' ? "这位看起来几岁？" : en ? 'How old does this person look?' : '몇 살로 보이나요?'))
     : isProfile
-      ? ((locale === 'es' ? "¿Es esta foto adecuada para un perfil de trabajo?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
+      ? ((locale === 'es' ? "¿Usarías esta foto para tu perfil profesional?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
       : datePractice ? dateQuestion[locale] ?? dateQuestion.en
       : interviewPractice ? interviewQuestion[locale] ?? interviewQuestion.en
-      : ((locale === 'es' ? "¿Es este atuendo adecuado para ir a trabajar de forma casual?" : locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
+      : ((locale === 'es' ? "¿Te pondrías este look para ir a la oficina?" : locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
 
   function switchMode(nextMode) {
     if (nextMode === mode) return;
@@ -92,10 +92,6 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
         />
         <div className="rating-demo__prompt p-3.5">
           <h2 id="rating-demo-question" className="font-headline text-xl font-extrabold leading-tight">{question}</h2>
-          <p className="rating-demo__intro mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-2 text-xs font-semibold leading-snug">
-            <strong>{(locale === 'es' ? "Sin iniciar sesión" : locale === 'zh' ? "无需登录" : en ? 'No sign-in needed' : '로그인 없이 체험')}</strong>
-            <span>{(locale === 'es' ? "Elige según tu primera impresión." : locale === 'zh' ? "没有标准答案，凭第一印象选。" : en ? 'Go with your first impression.' : '정답은 없어요. 첫인상대로 골라 보세요.')}</span>
-          </p>
           {answer === null ? (isAge ? (
             <div className="rating-demo__answers mt-3"><AgeVotePanel locale={locale} card={ageExample} color="#8be2d0" onVote={submitPracticeAnswer} showQuestion={false} /></div>
           ) : (
@@ -109,7 +105,11 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
               {answerMessage()}
             </p>
           )}
-          <p className="mt-2 text-xs text-[#525650]">{(locale === 'es' ? "Las respuestas de la prueba no se guardarán." : locale === 'zh' ? "体验答案不会保存。" : en ? 'Practice answers aren’t saved.' : '체험 답변은 저장되지 않아요.')}</p>
+          <p className="mt-2 text-xs text-[#525650]">
+            {hasAnswer
+              ? { es: 'Tu respuesta de prueba no se guarda.', zh: '体验答案不会保存。', en: 'Practice answers aren’t saved.', ko: '체험 답변은 저장되지 않아요.' }[locale]
+              : { es: 'Sin iniciar sesión · No se guarda tu respuesta', zh: '无需登录 · 体验答案不会保存', en: 'No sign-in needed · Answers aren’t saved', ko: '로그인 없이 체험 · 답변은 저장되지 않아요' }[locale]}
+          </p>
           {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
             {(locale === 'es' ? "Valorar otra foto · Iniciar sesión" : locale === 'zh' ? "登录后继续评价照片" : en ? 'Sign in to rate another photo' : '로그인하고 다음 사진 평가하기')}
           </button>}
