@@ -3,6 +3,7 @@ import LanguageSelect from '../../components/ui/LanguageSelect.jsx';
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import MothMark from '../../components/brand/MothMark.jsx';
+import { practiceTopic } from '../../services/practice.js';
 import RatingDemoCard from './RatingDemoCard.jsx';
 import { trackGa4Event } from '../../services/ga4.js';
 import ParticipationFeedback from '../feed/ParticipationFeedback.jsx';
@@ -15,21 +16,27 @@ import { clearPendingEmailAuth, readPendingEmailAuth, savePendingEmailAuth } fro
 export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo = true, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
   const [pendingEmailAuth] = useState(readPendingEmailAuth);
   const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
-  const [profilePractice] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'profile');
-  const [interviewPractice] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'interview');
-  const [datePractice] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'date');
+  const [topic] = useState(() => practiceTopic(window.location.search));
+  const profilePractice = topic === 'profile';
+  const interviewPractice = topic === 'interview';
+  const datePractice = topic === 'date';
+  const friendPractice = new URLSearchParams(window.location.search).get('via') === 'practice' && Boolean(topic);
   const demoExitAction = useRef(null);
   const demoMilestones = useRef(new Set());
 
   function trackDemoMilestone(name, ratingType) {
     const key = `${name}:${ratingType}`;
     if (demoMilestones.current.has(key)) return;
-    if (trackGa4Event(name, { locale, ratingType })) demoMilestones.current.add(key);
+    if (trackGa4Event(name, { locale, ratingType })) {
+      demoMilestones.current.add(key);
+      if (friendPractice && name === 'guest_demo_opened') trackGa4Event('practice_friend_opened', { locale, ratingType });
+      if (friendPractice && name === 'guest_demo_answered') trackGa4Event('practice_friend_answered', { locale, ratingType });
+    }
   }
 
   useEffect(() => {
-    if (demoOpen) trackDemoMilestone('guest_demo_opened', profilePractice ? 'profile' : 'outfit');
-  }, [demoOpen, profilePractice, locale]);
+    if (demoOpen) trackDemoMilestone('guest_demo_opened', topic === 'age' ? 'age' : profilePractice ? 'profile' : 'outfit');
+  }, [demoOpen, topic, profilePractice, locale]);
   const [emailOpen, setEmailOpen] = useState(Boolean(pendingEmailAuth));
   const [email, setEmail] = useState(pendingEmailAuth?.email ?? '');
   const [selectedProvider, setSelectedProvider] = useState('email');
@@ -206,7 +213,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                   </Dialog.Close>
                 </div>
                 <div className="auth-demo-dialog__body">
-                  <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} datePractice={datePractice} onPracticeOpened={(ratingType) => trackDemoMilestone('guest_demo_opened', ratingType)} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
+                  <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} datePractice={datePractice} initialAge={topic === 'age'} onPracticeOpened={(ratingType) => trackDemoMilestone('guest_demo_opened', ratingType)} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
                     trackDemoMilestone('guest_demo_signin_clicked', ratingType);
                     demoExitAction.current = () => onRatingIntent(ratingType);
                     setDemoOpen(false);

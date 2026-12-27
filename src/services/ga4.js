@@ -5,6 +5,8 @@ const EXTERNAL_PROFILE_EVENTS = new Set([
 ]);
 const EVENT_NAMES = new Set([
   'social_landing',
+  'practice_share_requested', 'practice_share_handoff', 'practice_friend_opened', 'practice_friend_answered',
+  'guide_practice_answered', 'guide_practice_signin', 'first_rating_next_clicked', 'first_rating_upload_clicked',
   'otp_failed','email_request_failed','oauth_start_failed','publish_failed','safety_report_submit',
   ...EXTERNAL_PROFILE_EVENTS,
   'profile_friend_opened', 'profile_direct_opened', 'profile_practice_answered',

@@ -1,3 +1,5 @@
+import { showGuidePractice } from './guidePractice.js';
+import './guidePractice.css';
 import { campaignFields, trackGa4Event } from './ga4.js';
 import { setAnalyticsAudience } from './analyticsAudience.js';
 import { normalizeLocale } from './locale.js';
@@ -32,4 +34,7 @@ async function classify() {
 
 const dimensions = { locale: normalizeLocale(document.documentElement.lang) ?? 'en', ratingType: comparisonLink || interviewLink || dateLink ? 'outfit' : 'profile' };
 link?.addEventListener('click', () => trackGa4Event(`${guideEventPrefix}_practice_clicked`, dimensions));
-void classify().then(() => trackGa4Event(`${guideEventPrefix}_viewed`, dimensions)).catch(() => {});
+const ready = classify();
+const figure = document.querySelector('figure[data-profile-practice]');
+if (figure && link) showGuidePractice(figure, dimensions.locale, link, ready);
+void ready.then(() => trackGa4Event(`${guideEventPrefix}_viewed`, dimensions)).catch(() => {});

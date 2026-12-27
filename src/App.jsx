@@ -921,6 +921,7 @@ export default function App() {
       profileRatingEntry.current = null;
       trackGa4Event('profile_practice_first_saved', { locale });
     }
+    const firstSaved = votedIds.size === 0 && isSupabasePost(targetCard) && !result.data.recovered;
     if(!result.data.recovered)trackEvent(votedIds.size === 0 ? ANALYTICS_EVENT.FIRST_VOTE : ANALYTICS_EVENT.VOTE_COMPLETED, { postId: targetCard.id, category: targetCard.category, evaluationType: targetCard.evaluationType, locale });
     trackEvent(ANALYTICS_EVENT.RESULT_VIEWED, { postId: targetCard.id, category: targetCard.category, evaluationType: targetCard.evaluationType, locale });
     if (result.data.aggregatePending) {
@@ -928,13 +929,13 @@ export default function App() {
       if(voteOwnerRef.current!==voteOwner)return;
       if (aggregate.data) setCards((items) => items.map((card) => card.id === targetCard.id ? applyAggregateToCard(card, aggregate.data) : card));
       setToast((locale === 'es' ? "Valoración guardada, actualizando resultados." : locale === 'zh' ? "评价已保存，正在刷新结果。" : locale === 'en' ? 'Your evaluation was saved. Results are refreshing.' : '평가를 저장했어요. 결과를 새로 불러오는 중이에요.'));
-      return { ok: true, server: isSupabasePost(targetCard) && !result.data.recovered };
+      return { ok: true, server: isSupabasePost(targetCard) && !result.data.recovered, firstSaved };
     }
     if(result.data.recovered){setToast((locale === 'es' ? "La valoración guardada anteriormente se ha incluido en los resultados." : locale === 'zh' ? "之前保存的评价已计入结果。" : locale==='en'?'Your previously saved evaluation is reflected in this result.':'이미 저장된 평가를 확인했어요. 현재 결과에 반영되어 있습니다.'));return {ok:true,server:false};}
     setToast(locale === 'en'
       ? (targetCard.evaluationType === 'NUMERIC_AGE' ? `You chose age ${value}.` : value ? 'Your YES vote was recorded.' : 'Your NO vote was recorded.')
       : (targetCard.evaluationType === 'NUMERIC_AGE' ? uiText(locale, "{count}세로 평가를 남겼습니다.", { count: value }) : value ? uiText(locale, "YES 의견을 남겼습니다.") : uiText(locale, "NO 의견을 남겼습니다.")));
-    return { ok: true, server: isSupabasePost(targetCard) };
+    return { ok: true, server: isSupabasePost(targetCard), firstSaved };
   }
 
   /** Writes real-post comments through Supabase and keeps mock-only cards local. */
