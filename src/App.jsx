@@ -1700,9 +1700,7 @@ export default function App() {
           <LocalQaAccountSwitcher locale={locale} enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
           <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
           {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} />}
-          {canViewOperations ? <AdminProfileMenu locale={locale} profile={profile} onAdmin={openAdmin}
-            onProfile={()=>setActiveTab('profile')} onModeration={()=>setActiveTab('moderation')} /> :
-            <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>}
+          <button type="button" onClick={() => setActiveTab('profile')} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#c5a059]/60 p-0.5" aria-label={locale === 'es' ? "Página de perfil" : locale === 'zh' ? "个人主页" : uiText(locale, "프로필")}>{profile?.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt={locale === 'es' ? "Mi perfil" : locale === 'zh' ? "我的主页" : uiText(locale, "내 프로필")} /> : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}</button>
         </div>
       </div>
     </header>
@@ -1718,7 +1716,7 @@ export default function App() {
           <UploadView isActive={activeTab === 'upload'} categories={displayCategories} locale={locale} publicHandle={profile?.handle ?? ''} isFirstUpload={Array.isArray(displayProfileCards) && displayProfileCards.length === 0} starter={uploadStarter} onDraftStateChange={setHasUploadDraft} onSubmit={addCard} onMessage={setToast} onOpenProfile={() => setActiveTab('profile')} onOpenInvitations={() => {setTestsAutoOpen(true);setActiveTab('profile');}} />
         </div>
         {activeTab === 'ranking' && <RankingView locale={locale} cards={displayCards.filter(card=>!card.comparisonMode)} categories={displayCategories} onOpen={openRankingCard} onRateWaiting={() => { setActiveCategory('ALL'); selectFeedView('waiting'); }} />}
-        {activeTab === 'profile' && <ProfileView initialTestsOpen={Boolean(testsAutoOpen)} initialTestsPostId={typeof testsAutoOpen === 'string' ? testsAutoOpen : null} onTestsOpened={()=>setTestsAutoOpen(false)} locale={locale} cards={displayCards} profileCards={displayProfileCards} scrapCards={displayScrapCards} categories={displayCategories} savedPostIds={savedPostIds} profile={profile} profileLoading={profileLoading} profileNotice={profileNotice} resumeUploadAfterHandle={resumeUploadAfterHandle} isAuthenticated={Boolean(authUser)} canModerate={canModerate} canViewOperations={canViewOperations} onOpenAdmin={openAdmin} blockedMembers={blockedMembers} onCheckHandle={checkHandle} onLoadHandleSuggestions={loadHandleSuggestions} onSaveHandle={saveHandle} onSavePresentation={saveProfilePresentation} onDelete={deleteCard} onRemoveScrap={toggleSavedPost} onOpenScrap={openScrapCard} onUpload={openUpload} onOpenModeration={() => setActiveTab('moderation')} onOpenPolicy={setPolicyOpen} onUnblock={unblockAuthor} onSignOut={signOut} />}
+        {activeTab === 'profile' && <ProfileView initialTestsOpen={Boolean(testsAutoOpen)} initialTestsPostId={typeof testsAutoOpen === 'string' ? testsAutoOpen : null} onTestsOpened={()=>setTestsAutoOpen(false)} locale={locale} cards={displayCards} profileCards={displayProfileCards} scrapCards={displayScrapCards} categories={displayCategories} savedPostIds={savedPostIds} profile={profile} profileLoading={profileLoading} profileNotice={profileNotice} resumeUploadAfterHandle={resumeUploadAfterHandle} isAuthenticated={Boolean(authUser)} canModerate={canModerate} canViewOperations={canViewOperations} blockedMembers={blockedMembers} onCheckHandle={checkHandle} onLoadHandleSuggestions={loadHandleSuggestions} onSaveHandle={saveHandle} onSavePresentation={saveProfilePresentation} onDelete={deleteCard} onRemoveScrap={toggleSavedPost} onOpenScrap={openScrapCard} onUpload={openUpload} onOpenModeration={() => setActiveTab('moderation')} onOpenPolicy={setPolicyOpen} onUnblock={unblockAuthor} onSignOut={signOut} />}
         {activeTab === 'moderation' && canModerate && <ModerationView locale={locale} sessionKey={authUser?.id ?? ''} onBack={() => setActiveTab('profile')} />}
       </>}
     </main>
@@ -1733,7 +1731,35 @@ export default function App() {
       <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}><MothMark width="30" height="24" className="h-6 w-[30px] object-contain brightness-[.45] contrast-200" alt="" /><BrandWordmark /></button>
       {wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} showLabel />}
       <LanguageSelect locale={locale} onChange={switchLocale} className="desktop-nav-language" />
-      <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">{tabs.map(([id, icon, labels, color]) => { const button = <button key={id} type="button" onClick={() => openTab(id)} onPointerUp={(event) => { if (event.pointerType === 'touch') { event.preventDefault(); openTab(id); } }} aria-label={labels[locale]} aria-current={activeTab === id ? 'page' : undefined} style={activeTab === id ? { color } : undefined} className={`relative flex h-[38px] w-16 flex-col items-center justify-center transition-all ${activeTab === id ? 'scale-[1.03]' : 'text-slate-400 hover:text-[#1b1c19]'}`}><span className="material-symbols-outlined text-[20px]">{icon}</span>{id === 'upload' && hasUploadDraft && <span className="absolute right-4 top-1 h-2 w-2 rounded-full bg-[#E65B7A] ring-2 ring-white" aria-hidden="true" />}<span className="mobile-nav-label">{labels[locale]}</span></button>; return id === 'feed' ? <div key={id} className="feed-nav-entry">{button}<FeedViewMenu locale={locale} mode={feedMode} wide={wideNavigation} onSelect={selectFeedView} /></div> : button; })}</div>
+      <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">
+        {tabs.map(([id, icon, labels, color]) => {
+          const adminMenu = id === 'profile' && canViewOperations;
+          const button = <button key={id} type="button"
+            onClick={adminMenu ? undefined : () => openTab(id)}
+            onPointerUp={event => {
+              if (!adminMenu && event.pointerType === 'touch') {
+                event.preventDefault();
+                openTab(id);
+              }
+            }}
+            aria-label={labels[locale]} aria-current={activeTab === id ? 'page' : undefined}
+            style={activeTab === id ? { color } : undefined}
+            className={`relative flex h-[38px] w-16 flex-col items-center justify-center transition-all ${activeTab === id ? 'scale-[1.03]' : 'text-slate-400 hover:text-[#1b1c19]'}`}>
+            <span className="material-symbols-outlined text-[20px]">{icon}</span>
+            {id === 'upload' && hasUploadDraft && <span className="absolute right-4 top-1 h-2 w-2 rounded-full bg-[#E65B7A] ring-2 ring-white" aria-hidden="true" />}
+            <span className="mobile-nav-label">{labels[locale]}{adminMenu && <span aria-hidden="true"> ⌄</span>}</span>
+          </button>;
+          if (adminMenu) {
+            return <AdminProfileMenu key={id} locale={locale} wide={wideNavigation}
+            onProfile={() => openTab('profile')} onAdmin={openAdmin} onModeration={() => openTab('moderation')}>
+            {button}
+          </AdminProfileMenu>;
+        }
+          return id === 'feed' ? <div key={id} className="feed-nav-entry">
+            {button}<FeedViewMenu locale={locale} mode={feedMode} wide={wideNavigation} onSelect={selectFeedView} />
+          </div> : button;
+        })}
+      </div>
       <div className="desktop-policy-links" aria-label={(locale === 'es' ? "Información de políticas" : locale === 'zh' ? "政策信息" : locale === 'ko' ? '정책 안내' : 'Policy information')}>
         <button type="button" onClick={() => setPolicyOpen('safety')}>{(locale === 'es' ? "Seguridad" : locale === 'zh' ? "安全" : locale === 'ko' ? '안전·신고' : 'Safety')}</button>
         <button type="button" onClick={() => setPolicyOpen('privacy')}>{(locale === 'es' ? "Política de privacidad" : locale === 'zh' ? "隐私政策" : locale === 'ko' ? '개인정보' : 'Privacy')}</button>

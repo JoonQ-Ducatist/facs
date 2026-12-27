@@ -1,48 +1,43 @@
-import { useEffect, useRef } from 'react';
-import { getProfileAvatarUrl } from '../../services/profileService.js';
+import { useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 
 const names = {
-  ko: ['프로필','관리자 대시보드','신고 검토'],
-  en: ['Profile','Admin dashboard','Review reports'],
-  zh: ['个人主页','管理仪表板','审核举报'],
-  es: ['Perfil','Panel de administración','Revisar denuncias'],
+  ko: ['마이페이지', '내 프로필', '관리자 대시보드', '신고 검토', '닫기'],
+  en: ['My page', 'My profile', 'Admin dashboard', 'Review reports', 'Close'],
+  zh: ['我的', '个人主页', '管理仪表板', '审核举报', '关闭'],
+  es: ['Mi cuenta', 'Mi perfil', 'Panel de administración', 'Revisar denuncias', 'Cerrar'],
 };
 
-export function AdminDashboardLink({locale,onAdmin}) {
-  const label = (names[locale] ?? names.en)[1];
-  return <a href="/admin" data-no-translate onClick={onAdmin}
-    className="mb-3 inline-flex min-h-11 items-center rounded-lg border border-[#c5a059] bg-white px-3 text-sm font-semibold text-[#735c00]">{label}</a>;
-}
+export default function AdminProfileMenu({ locale, wide, children, onProfile, onAdmin, onModeration }) {
+  const [title, profile, dashboard, reports, close] = names[locale] ?? names.en;
+  const trigger = useRef(null);
+  const [anchor, setAnchor] = useState(null);
 
-export default function AdminProfileMenu({locale,profile,onProfile,onAdmin,onModeration}) {
-  const menu = useRef(null);
-  const [profileName,adminName,reportsName] = names[locale] ?? names.en;
-  function close() { menu.current.open = false; }
+  function positionMenu(open) {
+    if (!open || !wide) return;
+    const rect = trigger.current.getBoundingClientRect();
+    setAnchor({
+      left: Math.max(8, Math.min(window.innerWidth - 308, rect.right + 12)),
+      top: Math.max(8, Math.min(window.innerHeight - 260, rect.top)),
+    });
+  }
 
-  // A tap can blur the summary with no relatedTarget before the link receives
-  // its click. Only dismiss for an actual interaction outside the menu.
-  useEffect(() => {
-    const element = menu.current;
-    function dismissOutside(event) {
-      if (element.open && !element.contains(event.target)) element.open = false;
-    }
-    document.addEventListener('pointerdown', dismissOutside, true);
-    document.addEventListener('focusin', dismissOutside, true);
-    return () => {
-      document.removeEventListener('pointerdown', dismissOutside, true);
-      document.removeEventListener('focusin', dismissOutside, true);
-    };
-  }, []);
-  return <details ref={menu} data-no-translate className="relative"
-    onKeyDown={event=>{if(event.key==='Escape'){close();menu.current.querySelector('summary').focus()}}}>
-    <summary aria-label={profileName} className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-[#c5a059]/60 p-0.5">
-      {profile.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt=""/>
-        : <span className="material-symbols-outlined text-[22px] text-[#8d8d87]" aria-hidden="true">account_circle</span>}
-    </summary>
-    <div className="absolute right-0 z-50 mt-2 grid w-56 rounded-xl border bg-white p-1 text-sm font-semibold text-[#222] shadow-lg">
-      <button type="button" className="p-3 text-left" onClick={()=>{close();onProfile()}}>{profileName}</button>
-      <a href="/admin" className="p-3" onClick={onAdmin}>{adminName}</a>
-      <button type="button" className="p-3 text-left" onClick={()=>{close();onModeration()}}>{reportsName}</button>
-    </div>
-  </details>;
+  return <Dialog.Root onOpenChange={positionMenu}>
+    <Dialog.Trigger asChild ref={trigger}>{children}</Dialog.Trigger>
+    <Dialog.Portal>
+      <Dialog.Overlay className={wide ? 'feed-view-overlay feed-view-overlay--wide' : 'feed-view-overlay'} />
+      <Dialog.Content data-no-translate aria-describedby={undefined}
+        className={wide ? 'feed-view-picker feed-view-picker--wide' : 'feed-view-picker'} style={wide ? anchor : undefined}>
+        <div className="feed-view-picker__heading">
+          <Dialog.Title>{title}</Dialog.Title>
+          <Dialog.Close asChild><button type="button" aria-label={close}>×</button></Dialog.Close>
+        </div>
+        <div role="group" aria-label={title}>
+          <Dialog.Close asChild><button type="button" onClick={onProfile}>{profile}</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" onClick={onAdmin}>{dashboard}</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" onClick={onModeration}>{reports}</button></Dialog.Close>
+        </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
 }

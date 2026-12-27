@@ -20,7 +20,7 @@ test('moderation entry stays gated by the persisted staff role', async () => {
   const profileSource = await readFile(resolve(featureRoot, '../profile/ProfileView.jsx'), 'utf8');
   assert.match(appSource, /const canModerate = canAccessModeration\(profile\?\.role\)/);
   assert.match(appSource, /activeTab === 'moderation' && canModerate && <ModerationView locale=\{locale\} sessionKey=\{authUser\?\.id \?\? ''\}/);
-  assert.match(profileSource, /canModerate && <button type="button" onClick=\{onOpenModeration\}/);
+  assert.match(profileSource, /canModerate && !canViewOperations && <button [^>]*onClick=\{onOpenModeration\}/);
 });
 
 test('moderation queue reloads when the signed-in QA session changes', async () => {
