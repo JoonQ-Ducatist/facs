@@ -18,7 +18,10 @@ export default function AdminProfileMenu({ locale, wide, children, onProfile, on
     const rect = trigger.current.getBoundingClientRect();
     if (!wide) {
       const top = rect.bottom + 8;
-      setAnchor({ top, right: Math.max(8, window.innerWidth - rect.right), maxHeight: window.innerHeight - top - 8 });
+      setAnchor({
+        top, left: 'auto', right: Math.max(8, window.innerWidth - rect.right),
+        maxHeight: window.innerHeight - top - 8,
+      });
       return;
     }
     setAnchor({
