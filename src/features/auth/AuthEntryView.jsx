@@ -2,7 +2,7 @@ import { localeHome } from '../../services/locale.js';
 import LanguageSelect from '../../components/ui/LanguageSelect.jsx';
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import MothMark from '../../components/brand/MothMark.jsx';
+import BrandMark from '../../components/brand/BrandMark.jsx';
 import { practiceTopic } from '../../services/practice.js';
 import RatingDemoCard from './RatingDemoCard.jsx';
 import { trackGa4Event } from '../../services/ga4.js';
@@ -127,10 +127,10 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
         <LanguageSelect locale={locale} onChange={onLocaleChange} className="splash-language-toggle" />
         <header className="auth-entry-brand flex items-center justify-start text-left">
           {allowPreviewBypass ? <button type="button" onClick={onPreview} className="group flex items-center gap-2 rounded-lg px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[#ecd8a8]" aria-label={(locale === 'es' ? "Vista previa de novedades sin iniciar sesión" : locale === 'zh' ? "免登录预览动态" : locale === 'en' ? 'Open feed preview without signing in' : '로그인 없이 피드 미리보기 열기')} title={(locale === 'es' ? "Vista previa de novedades" : locale === 'zh' ? "预览动态" : locale === 'en' ? 'Open feed preview' : '피드 미리보기 열기')}>
-            <MothMark alt="" width="40" height="28" className="h-7 w-10 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:scale-105" />
+            <BrandMark variant="light" alt="" width="32" height="32" className="h-8 w-8 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:scale-105" />
             <p lang="en" className="font-latin text-[18px] font-extrabold leading-none tracking-tight"><span className="brand-wordmark__facs">FAC</span>t.<span className="brand-wordmark__facs">S</span>mack</p>
           </button> : <div className="flex items-center gap-2 px-1 py-1">
-            <MothMark alt="" width="40" height="28" className="h-7 w-10 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" />
+            <BrandMark variant="light" alt="" width="32" height="32" className="h-8 w-8 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" />
             <p lang="en" className="font-latin text-[18px] font-extrabold leading-none tracking-tight"><span className="brand-wordmark__facs">FAC</span>t.<span className="brand-wordmark__facs">S</span>mack</p>
           </div>}
         </header>
@@ -237,6 +237,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
             </div>
             <div className="flex min-h-6 w-full items-center justify-center gap-x-3">
               <a href={`${localeHome(locale)}?policy=about`} onClick={(event) => { event.preventDefault(); onOpenPolicy?.('about'); }} className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap underline decoration-white/55 underline-offset-2 hover:text-white">{(locale === 'es' ? "Acerca de nosotros" : locale === 'zh' ? "关于我们" : locale === 'en' ? 'About Us' : '서비스 안내')}</a>
+              <a href={`${localeHome(locale)}guides/how-to-choose-a-profile-photo`} className="inline-flex min-h-6 items-center whitespace-nowrap underline underline-offset-2">{locale === 'es' ? 'Fotos de perfil' : locale === 'zh' ? '头像指南' : locale === 'en' ? 'Photo tips' : '프사 가이드'}</a>
               <ParticipationFeedback locale={locale} className="min-w-0 min-h-6 whitespace-nowrap text-center text-[10px] leading-relaxed text-white/70 underline underline-offset-2" />
             </div>
           </div>
