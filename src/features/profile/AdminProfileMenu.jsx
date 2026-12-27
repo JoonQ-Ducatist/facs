@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { getProfileAvatarUrl } from '../../services/profileService.js';
 
 const names = {
@@ -8,12 +8,32 @@ const names = {
   es: ['Perfil','Panel de administración','Revisar denuncias'],
 };
 
+export function AdminDashboardLink({locale,onAdmin}) {
+  const label = (names[locale] ?? names.en)[1];
+  return <a href="/admin" data-no-translate onClick={onAdmin}
+    className="mb-3 inline-flex min-h-11 items-center rounded-lg border border-[#c5a059] bg-white px-3 text-sm font-semibold text-[#735c00]">{label}</a>;
+}
+
 export default function AdminProfileMenu({locale,profile,onProfile,onAdmin,onModeration}) {
   const menu = useRef(null);
   const [profileName,adminName,reportsName] = names[locale] ?? names.en;
   function close() { menu.current.open = false; }
+
+  // A tap can blur the summary with no relatedTarget before the link receives
+  // its click. Only dismiss for an actual interaction outside the menu.
+  useEffect(() => {
+    const element = menu.current;
+    function dismissOutside(event) {
+      if (element.open && !element.contains(event.target)) element.open = false;
+    }
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('focusin', dismissOutside, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('focusin', dismissOutside, true);
+    };
+  }, []);
   return <details ref={menu} data-no-translate className="relative"
-    onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) close()}}
     onKeyDown={event=>{if(event.key==='Escape'){close();menu.current.querySelector('summary').focus()}}}>
     <summary aria-label={profileName} className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-[#c5a059]/60 p-0.5">
       {profile.avatar_path ? <img className="h-full w-full rounded-full object-cover" src={getProfileAvatarUrl(profile.avatar_path)} alt=""/>

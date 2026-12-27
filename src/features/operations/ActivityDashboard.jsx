@@ -259,6 +259,7 @@ export default function ActivityDashboard({locale,sessionKey,onBack,onModerate,f
         <p>{t('최근 30분 활성 사용자','Active users in last 30 min','最近30分钟活跃用户','Usuarios activos en 30 min')} · <b>{live===undefined?'…':live?.count ?? missing}</b>
           {live && <span> · {new Date(live.checkedAt).toLocaleTimeString(locale,{timeZone:'Asia/Seoul'})} KST</span>}</p>
         <p>{t('최근 30일 활성 사용자 (어제까지)','Active users, 30 days through yesterday','近30天活跃用户（截至昨天）','Usuarios activos en 30 días hasta ayer')} · <b>{gaData===undefined?'…':gaData?.mau ?? missing}</b></p>
+        <p>{t('외부 분류 시작일은 2026년 12월 23일입니다. 그 이전 활동은 30일 집계에서 제외됩니다.','External classification began on Dec 23, 2026. Earlier activity is excluded from the 30-day count.','外部活动分类始于2026年12月23日，之前的活动不计入30天统计。','La clasificación externa empezó el 23 de diciembre de 2026. El recuento de 30 días excluye la actividad anterior.')}</p>
         <p>{t('비회원 포함 · 실시간은 GA4 속성 전체, 30일은 외부로 분류된 활동만 집계합니다. 관리자·QA 계정은 수집 단계에서 제외합니다.','Includes guests. Live counts cover the GA4 property. The 30-day count uses classified external activity only. Admin and QA accounts are blocked at collection.','含访客。实时统计整个GA4媒体资源，30天仅统计标记为外部的活动。管理员和测试账号在采集时排除。','Incluye invitados. El dato en vivo abarca la propiedad GA4 y el de 30 días solo actividad externa clasificada. Se excluyen cuentas de administración y pruebas al recopilar datos.')}</p>
       </div>
       {['countries','browsers'].map((key,i)=><details key={key} className="rounded-lg bg-white p-3">
