@@ -41,8 +41,14 @@ test('profile handle typography and uploaded-photo actions stay consistent acros
   const source = await readFile(resolve(featureRoot, 'ProfileView.jsx'), 'utf8');
   const styles = await readFile(resolve(featureRoot, '../../styles/global.css'), 'utf8');
   const appSource = await readFile(resolve(featureRoot, '../../App.jsx'), 'utf8');
-  assert.match(source, /data-no-translate className="font-headline text-sm font-bold text-white">\{locale === 'en' \? 'My uploaded photo insights' : '내가 업로드한 사진 분석'\}/);
-  assert.match(source, /<button data-no-translate type="button" onClick=\{onUpload\}[^>]*>.*aria-hidden="true".*\{locale === 'en' \? 'New upload' : '새로 업로드'\}<\/button>/s);
+  assert.match(source, /ko:'내 사진 분석', en:'My photos', zh:'我的照片', es:'Mis fotos'/);
+  assert.match(source, /ko:'업로드', en:'Upload', zh:'上传', es:'Subir'/);
+  assert.match(source, /onClick=\{onUpload\}/);
+  assert.match(source, /aria-expanded=\{testsOpen\}[^>]*onClick=\{toggleTests\}/);
+  assert.ok(source.indexOf('className="profile-summary mb-4') < source.indexOf('onClick={toggleTests}'));
+  assert.doesNotMatch(source, /AdminDashboardLink|onOpenAdmin/);
+  assert.match(appSource, /const adminMenu = id === 'profile' && canViewOperations/);
+  assert.match(appSource, /<nav [\s\S]*<AdminProfileMenu[\s\S]*onAdmin=\{openAdmin\}/);
   assert.match(styles, /\.profile-summary__handle\s*\{[^}]*font-family: 'Pretendard Variable', Pretendard, sans-serif !important;[^}]*font-size: 14px !important;/);
   assert.match(source, /function focusHandleInput\(\) \{[\s\S]*?inputRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
   assert.match(source, /className="profile-handle-input min-w-0 flex-1/);
