@@ -5,6 +5,7 @@ export const AUTH_ACTION_ERROR = Object.freeze({
   NOT_CONFIGURED: 'AUTH_NOT_CONFIGURED',
   INVALID_PROVIDER: 'AUTH_INVALID_PROVIDER',
   NOT_SIGNED_IN: 'AUTH_NOT_SIGNED_IN',
+  UNAVAILABLE: 'AUTH_UNAVAILABLE',
   REQUEST_FAILED: 'AUTH_REQUEST_FAILED',
   LINK_FAILED: 'AUTH_LINK_FAILED',
   EMAIL_RATE_LIMITED: 'AUTH_EMAIL_RATE_LIMITED',
@@ -31,12 +32,32 @@ export function getOAuthRedirectUrl(data) {
   }
 }
 
+// OAuth generates a URL locally, so check availability before leaving the site.
+export async function checkAuthAvailability(client, request = fetch) {
+  try {
+    const response = await request(new URL('/auth/v1/health', client.supabaseUrl), {
+      headers: { apikey: client.supabaseKey },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+function serviceUnavailable(error) {
+  return error.status === 402 || error.status >= 500 || error.name === 'AuthRetryableFetchError';
+}
+
 /** Sends a one-time email code. The member enters it in the tab where sign-in began. */
 export async function requestEmailMagicLink(email, config, remember = true) {
   if (!config?.ok || !supabase) return unavailable(config);
   setAuthPersistence(remember);
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: withAuthPersistenceRedirect(config.redirectTo, remember) } });
   if (!error) return { ok: true };
+
+  if (serviceUnavailable(error)) return { ok: false, code: AUTH_ACTION_ERROR.UNAVAILABLE };
 
   // Provider details are intentionally not shown to visitors, but common
   // recoverable cases need a useful next step instead of a generic failure.
@@ -58,10 +79,12 @@ export async function verifyEmailOtp(client, email, token) {
   const credentials = { email, token: token.trim() };
   const first = await client.auth.verifyOtp({ ...credentials, type: 'email' });
   if (!first.error) return { ok: true, session: first.data?.session ?? null };
+  if (serviceUnavailable(first.error)) return { ok: false, code: AUTH_ACTION_ERROR.UNAVAILABLE };
   if (first.error.status === 429) return { ok: false, code: AUTH_ACTION_ERROR.EMAIL_RATE_LIMITED };
 
   const legacy = await client.auth.verifyOtp({ ...credentials, type: 'magiclink' });
   if (!legacy.error) return { ok: true, session: legacy.data?.session ?? null };
+  if (serviceUnavailable(legacy.error)) return { ok: false, code: AUTH_ACTION_ERROR.UNAVAILABLE };
   if (legacy.error.status === 429) return { ok: false, code: AUTH_ACTION_ERROR.EMAIL_RATE_LIMITED };
   return { ok: false, code: AUTH_ACTION_ERROR.EMAIL_CODE_INVALID };
 }
@@ -79,6 +102,7 @@ export async function beginOAuthSignIn(provider, config, remember = true) {
   if (!config?.ok || !supabase) return unavailable(config);
   setAuthPersistence(remember);
   try {
+    if (!await checkAuthAvailability(supabase)) return { ok: false, code: AUTH_ACTION_ERROR.UNAVAILABLE };
     // Keep the browser on FACS until Supabase has returned a valid provider URL.
     // This prevents a malformed or unavailable provider response from exposing a
     // raw Supabase error page to the visitor.
