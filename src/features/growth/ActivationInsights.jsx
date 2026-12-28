@@ -213,7 +213,7 @@ export default function ActivationInsights({ locale, days = 7 }) {
           <summary>{local('소셜 캠페인별 이벤트','Social campaign events','社交活动事件','Eventos por campaña social')}</summary>
           {ga.social?.length ? detailRows(ga.social).map(group => <div key={group.campaign} className="py-2">
             <strong>{group.campaign}</strong>
-            <Counts rows={group.rows.map(row=>[label(row.event),value(row.events)])}/>
+            <Counts rows={group.rows.map(row => [label(row.event), row.events])} value={gaValue} />
           </div>) : <p>{ga.social ? unreported : unavailable}</p>}
         </details>}
         {ga?.totals && <details open>
