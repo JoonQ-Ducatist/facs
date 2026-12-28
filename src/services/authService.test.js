@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTH_ACTION_ERROR, getOAuthRedirectUrl, verifyEmailOtp } from './authService.js';
+import { AUTH_ACTION_ERROR, checkAuthAvailability, getOAuthRedirectUrl, verifyEmailOtp } from './authService.js';
 import { withAuthPersistenceRedirect } from './supabaseClient.js';
 
 test('OAuth redirects only after Supabase returns a complete HTTPS handoff URL', () => {
@@ -54,4 +54,19 @@ test('email code verification never treats an invalid code as valid', async () =
   const client = { auth: { verifyOtp: async () => ({ error: { status: 400 } }) } };
   const result = await verifyEmailOtp(client, 'member@example.com', '000000');
   assert.equal(result.code, AUTH_ACTION_ERROR.EMAIL_CODE_INVALID);
+});
+
+test('a restricted gateway blocks OAuth handoff and does not consume a second OTP attempt', async () => {
+  const client = { supabaseUrl: 'https://example.supabase.co', supabaseKey: 'test' };
+  const check = (status) => checkAuthAvailability(client, async () => ({ ok: status === 200 }));
+  assert.equal(await check(402), false);
+  assert.equal(await check(200), true);
+  let attempts = 0;
+  const auth = { verifyOtp: async () => {
+    attempts++;
+    return { error: { status: 402 } };
+  } };
+  const result = await verifyEmailOtp({ auth }, 'example@example.org', '123456');
+  assert.equal(result.code, AUTH_ACTION_ERROR.UNAVAILABLE);
+  assert.equal(attempts, 1);
 });

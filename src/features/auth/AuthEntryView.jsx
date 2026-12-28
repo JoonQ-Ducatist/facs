@@ -7,13 +7,37 @@ import { practiceTopic } from '../../services/practice.js';
 import RatingDemoCard from './RatingDemoCard.jsx';
 import { trackGa4Event } from '../../services/ga4.js';
 import ParticipationFeedback from '../feed/ParticipationFeedback.jsx';
+import { listSupabaseAuthFeaturedPhotos } from '../../services/supabaseApi.js';
+import { AUTH_ACTION_ERROR } from '../../services/authService.js';
 import googleLogoUrl from '../../assets/google-g-logo.svg';
 import loginOutfit from '../../assets/auth-entry-outfit.webp';
 import { EMAIL_OTP_LENGTH, isCompleteEmailOtp, sanitizeEmailOtp } from './emailOtp.js';
 import LocalQaAccountSwitcher from '../../components/ui/LocalQaAccountSwitcher.jsx';
 import { clearPendingEmailAuth, readPendingEmailAuth, savePendingEmailAuth } from './pendingEmailAuth.js';
 
+const fallbackPhotos = [loginOutfit, '/guide-images/first-date-cafe-outfit.jpg', '/guide-images/interview-outfit-light-blazer.jpg'];
+const unavailableNotice = {
+  ko: '현재 로그인을 일시적으로 사용할 수 없어요. 잠시 후 다시 시도하거나 로그인 없이 평가를 체험해 보세요.',
+  en: 'Sign-in is temporarily unavailable. Try again later or try a rating without signing in.',
+  zh: '暂时无法登录。请稍后重试，或免登录体验评价。',
+  es: 'El inicio de sesión no está disponible temporalmente. Inténtalo más tarde o prueba una valoración sin iniciar sesión.',
+};
+
 export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo = true, onLocaleChange, onPreview, onRatingIntent, onInvitationIntent, onEmailAuth, onEmailCode, onGoogleAuth, onOpenPolicy, allowPreviewBypass = false, localQaEnabled = false, onQaAccountSelect }) {
+  const [fallback] = useState(() => fallbackPhotos[Math.floor(Math.random() * fallbackPhotos.length)]);
+  const [photo, setPhoto] = useState(null);
+  const [authUnavailable, setAuthUnavailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    // Fetch one randomized public photo and sign only the displayed object.
+    listSupabaseAuthFeaturedPhotos({ limit: 1, candidatePoolSize: 20, cache: null })
+      .then(({ data, meta }) => {
+        if (active && meta?.source === 'supabase-auth-featured') setPhoto(data[0]?.imageUrl ?? null);
+      })
+      .catch(() => { if (active) setPhoto(null); });
+    return () => { active = false; };
+  }, []);
+
   const [pendingEmailAuth] = useState(readPendingEmailAuth);
   const [demoOpen, setDemoOpen] = useState(() => autoOpenDemo && !entryIntent && !pendingEmailAuth);
   const [topic] = useState(() => practiceTopic(window.location.search));
@@ -63,6 +87,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
     if (!ageConfirmed || isGoogleSigningIn) return;
     setSelectedProvider('google');
     setProviderNotice('');
+    setAuthUnavailable(false);
     setIsGoogleSigningIn(true);
     const result = await onGoogleAuth?.(rememberMe);
     if (result?.ok) {
@@ -70,6 +95,10 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
       return;
     }
     setIsGoogleSigningIn(false);
+    if (result?.code === AUTH_ACTION_ERROR.UNAVAILABLE) {
+      setAuthUnavailable(true);
+      return;
+    }
     setProviderNotice(result?.message ?? ((locale === 'es' ? "No se puede iniciar sesión con Google temporalmente, usa tu correo electrónico." : locale === 'zh' ? "暂时无法使用 Google 登录，请改用邮箱。" : locale === 'en' ? 'Google sign-in is not available yet. Please continue with email.' : 'Google 로그인을 아직 시작할 수 없어요. 이메일로 계속해 주세요.')));
     window.setTimeout(() => setProviderNotice(''), 3000);
   }
@@ -78,6 +107,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
     event.preventDefault();
     if (!ageConfirmed || isEmailSending || emailSent) return;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setAuthUnavailable(false);
     setIsEmailSending(true);
     setEmailNotice('');
     const result = await onEmailAuth(email.trim(), rememberMe);
@@ -85,21 +115,30 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
     if (sent) savePendingEmailAuth(email.trim(), rememberMe);
     setIsEmailSending(false);
     setEmailSent(sent);
+    if (result?.code === AUTH_ACTION_ERROR.UNAVAILABLE) {
+      setAuthUnavailable(true);
+      return;
+    }
     setEmailNoticeTone(sent ? 'success' : 'error');
     setEmailNotice(sent
       ? ((locale === 'es' ? "Código de verificación enviado, revisa tu correo." : locale === 'zh' ? "验证码已发送，请查收邮件。" : locale === 'en' ? 'Code sent. Check your inbox.' : '인증 코드를 보냈어요. 받은편지함을 확인해 주세요.'))
       : (result?.message ?? ((locale === 'es' ? "No se pudo enviar el código de verificación, inténtalo de nuevo." : locale === 'zh' ? "未能发送验证码，请重试。" : locale === 'en' ? 'Could not send the code. Try again.' : '인증 코드를 보내지 못했어요. 다시 시도해 주세요.'))));
-    window.setTimeout(() => setEmailNotice(''), 2200);
+    if (sent) window.setTimeout(() => setEmailNotice(''), 2200);
   }
 
   async function submitCode(event) {
     event.preventDefault();
     if (isCodeVerifying || verificationCompleted || !isCompleteEmailOtp(verificationCode)) return;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setAuthUnavailable(false);
     setIsCodeVerifying(true);
     setEmailNotice('');
     const result = await onEmailCode(email.trim(), verificationCode.trim(), rememberMe);
     setIsCodeVerifying(false);
+    if (result?.code === AUTH_ACTION_ERROR.UNAVAILABLE) {
+      setAuthUnavailable(true);
+      return;
+    }
     if (result?.ok) {
       clearPendingEmailAuth();
       // Supabase consumes an OTP immediately. Keep this step locked while the
@@ -119,7 +158,7 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
   return (
     <main data-app-scroll-root className="auth-entry-screen relative mx-auto max-w-none bg-[#f9f7f2] text-[#1b1c19] shadow-2xl">
       <div className="auth-entry-backdrop" aria-hidden="true">
-        <img className="auth-entry-photo" src={loginOutfit} width="640" height="800" alt="" />
+        <img className="auth-entry-photo" src={photo ?? fallback} onError={() => setPhoto(null)} width="640" height="800" alt="" />
       </div>
 
       <div className="auth-entry-screen__content relative z-10 flex min-h-full flex-col px-5 pb-6 pt-10">
@@ -181,9 +220,10 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                     <button type="submit" disabled={!ageConfirmed || isEmailSending} className="flex h-11 w-full items-center justify-center rounded-full bg-[#c52a52] px-4 text-[13px] font-extrabold text-white transition duration-150 hover:bg-[#de3c65] active:scale-95 active:bg-[#9f1f41] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ecd8a8] disabled:cursor-not-allowed disabled:opacity-55">{isEmailSending && <span className="material-symbols-outlined mr-1 animate-spin text-[14px]" aria-hidden="true">progress_activity</span>}{isEmailSending ? ((locale === 'es' ? "Enviando..." : locale === 'zh' ? "正在发送…" : locale === 'en' ? 'Sending...' : '인증 코드 보내는 중...')) : ((locale === 'es' ? "Enviar código de verificación" : locale === 'zh' ? "发送验证码" : locale === 'en' ? 'Send verification code' : '인증 코드 보내기'))}</button>
                   </form>
                 )}
-                {emailNotice && <p role={emailNoticeTone === 'error' ? 'alert' : 'status'} className={`pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 w-max max-w-[94%] -translate-x-1/2 rounded-lg border px-3 py-1.5 text-center text-[10px] font-semibold text-white shadow-lg after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:border-x-[5px] after:border-t-[5px] after:border-x-transparent ${emailNoticeTone === 'success' ? 'border-[#22C55E]/60 bg-[#0b2a17]/95 after:border-t-[#0b2a17]/95' : 'border-[#ff8aa5]/60 bg-[#4a1020]/95 after:border-t-[#4a1020]/95'}`}>{emailNotice}</p>}
+                {emailNotice && <p role={emailNoticeTone === 'error' ? 'alert' : 'status'} className={`mt-2 rounded-lg px-3 py-2 text-center text-sm font-semibold leading-relaxed ${emailNoticeTone === 'success' ? 'bg-[#e5f5ec] text-[#10462a]' : 'bg-[#fce9ee] text-[#861736]'}`}>{emailNotice}</p>}
               </div>
             ) : <ProviderButton compact={selectedProvider !== 'email'} selected={selectedProvider === 'email'} label={(locale === 'es' ? "Continuar con correo electrónico" : locale === 'zh' ? "使用邮箱继续" : locale === 'en' ? 'Continue with email' : '이메일로 계속하기')} icon="mail" onClick={openEmailSignIn} disabled={!ageConfirmed} />}
+            {authUnavailable && <p role="alert" data-no-translate className="rounded-lg bg-[#fce9ee] px-3 py-2 text-center text-sm font-semibold leading-relaxed text-[#861736]">{unavailableNotice[locale] ?? unavailableNotice.en}</p>}
             {providerNotice && <p role="status" className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 w-max max-w-[94%] -translate-x-1/2 rounded-lg border border-[#ecd8a8]/65 bg-[#132438]/95 px-3 py-1.5 text-center text-[10px] font-semibold leading-relaxed text-white shadow-lg after:absolute after:left-1/2 after:top-full after:-translate-x-1/2 after:border-x-[5px] after:border-t-[5px] after:border-x-transparent after:border-t-[#132438]/95">{providerNotice}</p>}
           </div>
           <Dialog.Root open={demoOpen} onOpenChange={(open) => {
