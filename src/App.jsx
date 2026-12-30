@@ -40,7 +40,7 @@ import { localizeExampleQuestion } from './services/exampleQuestion.js';
 import { applySeoMetadata } from './services/seo.js';
 import { buildShareUrl, normalizeSharedPostId, rememberSharedPostForAuth } from './services/share.js';
 import { supabase } from './services/supabaseClient.js';
-import { createSupabasePostComment, createSupabasePublishedPost, deleteMySupabasePost, deleteSupabasePostComment, editSupabasePostComment, getSupabaseAggregate, getSupabaseMyVotedPostIds, listSupabaseBoostCandidates, listSupabaseMyActiveBoostedPostIds, listSupabaseMyPublishedProfileCards, listSupabaseMyScrapFeedCards, listSupabasePostComments, listSupabasePublishedFeedCards, requestSupabasePostBoost } from './services/supabaseApi.js';
+import { createSupabasePostComment, createSupabasePublishedPost, deleteMySupabasePost, deleteSupabasePostComment, editSupabasePostComment, getSupabaseAggregate, getSupabaseMyVotedPostIds, listSupabaseBoostCandidates, listSupabaseMyActiveBoostedPostIds, loadRatingNoticeCard, listSupabaseMyPublishedProfileCards, listSupabaseMyScrapFeedCards, listSupabasePostComments, listSupabasePublishedFeedCards, requestSupabasePostBoost } from './services/supabaseApi.js';
 import { applyLiveReactionToCard, getRecentPostLiveReactions, selectLiveReactionReplay, subscribeToPostLiveReactions } from './services/liveReactionService.js';
 import { clearSignedOutMemberCaches } from './services/browserAccountCache.js';
 import { getMyScrapPostIds, toggleMyScrap } from './services/scrapsApi.js';
@@ -48,6 +48,7 @@ import { getFollowTargetKey, getMyFollowingIds, toggleMyFollow } from './service
 import { blockMember, getMyBlockedMembers, unblockMember } from './services/blocksApi.js';
 import { reportDeduplicationKey, submitPostReport } from './services/reportsApi.js';
 import { getAuthCallbackCode, getAuthCallbackFailure, getCompletedAuthReturnUrl, getPublicAuthConfig } from './services/authConfig.js';
+import { resetMediaUrls } from './services/mediaUrls.js';
 import { AUTH_ACTION_ERROR, beginOAuthSignIn, requestEmailMagicLink, signOutCurrentSession, verifyEmailCode } from './services/authService.js';
 import { checkHandleAvailability, getHandleSuggestionsWithAvailability, getMyProfile, getProfileAvatarUrl, getPublicHandle, isConfiguredHandle, mapHandleSaveResult, updateMyHandle, updateMyProfilePresentation, uploadMyProfileAvatar } from './services/profileService.js';
 import { isLocalQaAccountMode, resetLocalQaAbRelationshipState, signInWithLocalQaAccount } from './services/localQaAccounts.js';
@@ -201,6 +202,7 @@ export default function App() {
   const [boostCandidateIds, setBoostCandidateIds] = useState(() => new Set());
   const [boostedPostIds, setBoostedPostIds] = useState(() => new Set());
   const [feedRefreshKey, setFeedRefreshKey] = useState(0);
+  const loadedProfileKey = useRef(null);
   const [profileRefreshKey, setProfileRefreshKey] = useState(0);
   const refreshMyRatings = useCallback(() => setProfileRefreshKey(value => value + 1), []);
   const [handleProfileRefreshKey, setHandleProfileRefreshKey] = useState(0);
@@ -520,6 +522,8 @@ export default function App() {
 
   /** Clears private libraries only when the signed-in account changes. */
   useEffect(() => {
+    resetMediaUrls(supabase);
+    loadedProfileKey.current = null;
     setProfileCards(null);
     setProfileLibraryError(false);
     setScrapCards(null);
@@ -529,24 +533,35 @@ export default function App() {
     setSharedPostUnavailable(false);
   }, [authUser?.id]);
 
-  /** Hydrates complete private profile libraries independently of the Feed page limit. */
+  // Ratings and first-upload prompts need counts, not media, before Profile opens.
+  const profileOpen = activeTab === 'profile';
   useEffect(() => {
     let active = true;
     if (!authUser) return undefined;
-    Promise.all([listSupabaseMyPublishedProfileCards(), listSupabaseMyScrapFeedCards()]).then(([profileResult, scrapResult]) => {
+    if (!profileOpen && profileRefreshKey === loadedProfileKey.current) return undefined;
+    listSupabaseMyPublishedProfileCards({ includeMedia: profileOpen }).then(profileResult => {
       if (!active) return;
       setProfileLibraryError(Boolean(profileResult.error));
       if (!profileResult.error) {
+        loadedProfileKey.current = profileRefreshKey;
         const hydratedProfileCards = profileResult.data ?? [];
         const justPublished = pendingPublishedCard.current;
         setProfileCards(justPublished && !hydratedProfileCards.some((card) => card.id === justPublished.id)
           ? [justPublished, ...hydratedProfileCards]
           : hydratedProfileCards);
       }
-      if (!scrapResult.error) setScrapCards(scrapResult.data ?? []);
     });
     return () => { active = false; };
-  }, [authUser?.id, profileRefreshKey]);
+  }, [authUser?.id, profileRefreshKey, profileOpen]);
+
+  useEffect(() => {
+    if (!authUser || !profileOpen) return undefined;
+    let active = true;
+    listSupabaseMyScrapFeedCards().then(result => {
+      if (active && !result.error) setScrapCards(result.data ?? []);
+    });
+    return () => { active = false; };
+  }, [authUser?.id, profileOpen]);
 
   /** Restores only the signed-in member's own block list for immediate feed filtering. */
   useEffect(() => {
@@ -1461,6 +1476,14 @@ export default function App() {
     setActiveTab('feed');
   }
 
+  async function openRatingNotice(card) {
+    const owner = authUser?.id;
+    const target = card.imageUrl ? card : await loadRatingNoticeCard(card.id).catch(() => null);
+    if (owner !== voteOwnerRef.current) return;
+    if (target?.authorId === owner) openScrapCard(target);
+    else setProfileLibraryError(true);
+  }
+
   /** Returns a saved post to Feed so the profile can hand it to the feed preview layer. */
   function openScrapCard(card) {
     if (!card) return;
@@ -1705,7 +1728,7 @@ export default function App() {
         <div className="app-header__actions flex shrink-0 items-center gap-1.5">
           <LocalQaAccountSwitcher locale={locale} enabled={localQaEnabled} currentUserEmail={authUser?.email} onSelect={switchLocalQaAccount} onResetRelationships={resetLocalQaRelationships} />
           <LanguageSelect locale={locale} onChange={switchLocale} className="header-language-toggle" />
-          {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} />}
+          {!wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openRatingNotice} />}
           <AdminProfileMenu locale={locale} wide={false}
             onProfile={() => openTab('profile')}
             onFeedback={openFeedback}
@@ -1741,7 +1764,7 @@ export default function App() {
 
     <nav className="fixed bottom-0 z-50 w-full border-t border-[#e4e2dd] bg-[#fbf9f4]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)] backdrop-blur-xl" aria-label={(locale === 'es' ? "Navegación principal" : locale === 'zh' ? "主导航" : locale === 'en' ? 'Primary navigation' : '주요 메뉴')}>
       <button type="button" onClick={() => setActiveTab('feed')} className="desktop-nav-brand" aria-label={locale === 'es' ? "Abrir el feed de FACt.Smack" : locale === 'zh' ? "打开 FACt.Smack 动态" : uiText(locale, "FACt.Smack 피드로 이동")}><BrandMark width="28" height="28" className="h-7 w-7 object-contain" alt="" /><BrandWordmark /></button>
-      {wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openScrapCard} showLabel />}
+      {wideNavigation && <MyRatingNotifications canTestPush={canViewOperations} locale={locale} memberId={authUser?.id} cards={displayProfileCards} error={profileLibraryError} onRefresh={refreshMyRatings} onOpenCard={openRatingNotice} showLabel />}
       <LanguageSelect locale={locale} onChange={switchLocale} className="desktop-nav-language" />
       <div className="desktop-nav-items mx-auto flex h-[44px] max-w-none items-center justify-around px-2">
         {tabs.map(([id, icon, labels, color]) => {

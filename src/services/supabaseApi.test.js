@@ -285,6 +285,25 @@ function orderedLibraryClient(rpcRows) {
   };
 }
 
+test('profile counts skip signing, then profile and scraps reuse only valid session URLs', async () => {
+  const { resetMediaUrls } = await import('./mediaUrls.js');
+  const client = orderedLibraryClient([{ post_id: 'post-b' }]);
+  let signs = 0;
+  client.storage.from = () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'photo-' + ++signs } }) });
+  const summary = await listSupabaseMyPublishedProfileCards({ client, includeMedia: false });
+  assert.equal(summary.data[0].imageUrl, undefined);
+  assert.equal(signs, 0);
+  const [profile, scraps] = await Promise.all([
+    listSupabaseMyPublishedProfileCards({ client }),
+    listSupabaseMyScrapFeedCards({ client }),
+  ]);
+  assert.equal(profile.data[0].imageUrl, 'photo-1');
+  assert.equal(scraps.data[0].imageUrl, 'photo-1');
+  assert.equal(signs, 1);
+  resetMediaUrls(client);
+  assert.equal((await listSupabaseMyPublishedProfileCards({ client })).data[0].imageUrl, 'photo-2');
+});
+
 test('profile library reads its own newest-first RPC, not the limited personalized feed', async () => {
   const client = orderedLibraryClient([{ post_id: 'post-b', published_at: '2026-09-16T09:00:00Z' }]);
   const result = await listSupabaseMyPublishedProfileCards({ client });

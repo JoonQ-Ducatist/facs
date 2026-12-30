@@ -134,8 +134,11 @@ test('the app hydrates private profile libraries and passes scrap open targets t
   const source = await readFile(resolve(featureRoot, '../../App.jsx'), 'utf8');
   assert.match(source, /listSupabaseMyPublishedProfileCards/);
   assert.match(source, /listSupabaseMyScrapFeedCards/);
-  assert.match(source, /Promise\.all\(\[listSupabaseMyPublishedProfileCards\(\), listSupabaseMyScrapFeedCards\(\)\]\)/);
-  assert.match(source, /\[authUser\?\.id, profileRefreshKey\]/);
+  assert.match(source, /const profileOpen = activeTab === 'profile';/);
+  assert.match(source, /listSupabaseMyPublishedProfileCards\(\{ includeMedia: profileOpen \}\)/);
+  assert.match(source, /if \(!authUser \|\| !profileOpen\) return undefined;[\s\S]*?listSupabaseMyScrapFeedCards\(\)/);
+  assert.match(source, /onOpenCard=\{openRatingNotice\}/);
+  assert.match(source, /\[authUser\?\.id, profileRefreshKey, profileOpen\]/);
   assert.match(source, /if \(!profileResult\.error\) \{/);
   assert.match(source, /profileCards=\{displayProfileCards\} scrapCards=\{displayScrapCards\}/);
   assert.match(source, /onOpenScrap=\{openScrapCard\}/);
