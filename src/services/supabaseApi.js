@@ -2,6 +2,7 @@ import {recoverSavedVote} from './voteRecovery.js';
 import { API_ERROR, apiFailure, apiSuccess } from './mockApi.js';
 import { formatRelativePublishedTime } from './relativeTime.js';
 import { supabase } from './supabaseClient.js';
+import { signedMediaUrl } from './mediaUrls.js';
 import { growthRequest } from './growthApi.js';
 import { normalizeSharedPostId } from './share.js';
 
@@ -397,8 +398,8 @@ export async function createSupabasePublishedPost({ category, evaluationType, qu
   }
   const post = pending.post;
   const urlResults = await Promise.all(uploads.map(async (target) => {
-    const { data, error } = await client.storage.from('facs-media').createSignedUrl(target.storage_path, 60 * 60);
-    return error ? null : { id: target.asset_id, url: data.signedUrl, storagePath: target.storage_path, type: media[target.media_position]?.type };
+    const url = await signedMediaUrl(client, target.storage_path);
+    return !url ? null : { id: target.asset_id, url, storagePath: target.storage_path, type: media[target.media_position]?.type };
   }));
   if (urlResults.some((item) => !item)) return apiFailure(API_ERROR.INTERNAL_ERROR, '업로드는 완료됐지만 사진 주소를 만들지 못했어요.');
   pendingPublications.delete(media);
@@ -450,8 +451,7 @@ export function fromDatabaseCategory(category) {
 
 /**
  * Reads only published post data, public handles, and media that RLS has made
- * visible. Signed URLs stay short-lived and are recreated whenever the feed
- * is refreshed.
+ * visible. Signed URLs are reused briefly within the active session.
  */
 export async function listSupabasePublishedFeedCards({ category = null, limit = 10, cursor = null, mode = 'all', sharedPostId = null, client = supabase } = {}) {
   if (!client) return apiSuccess([], { source: 'unavailable' });
@@ -528,7 +528,7 @@ export async function listSupabaseAuthFeaturedPhotos({ limit = 5, candidatePoolS
 }
 
 /** Converts an already-authorized ordered ID RPC response into protected Feed cards. */
-async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = 'supabase', isMyUpload = false } = {}) {
+async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = 'supabase', isMyUpload = false, includeMedia = true } = {}) {
   const postIds = (orderedPosts ?? []).map((item) => item.post_id).filter(Boolean);
   if (!postIds.length) return apiSuccess([], { source });
   const { data, error } = await client
@@ -541,7 +541,7 @@ async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = '
   const aggregateResult = await getSupabaseFeedAggregates((data ?? []).map((post) => post.id), client);
   // A temporary aggregate failure must not hide otherwise readable feed cards.
   const aggregates = aggregateResult.error ? new Map() : aggregateResult.data;
-  const commentPreviews = await listSupabaseFeedCommentPreviews((data ?? []).map((post) => post.id), client);
+  const commentPreviews = includeMedia ? await listSupabaseFeedCommentPreviews((data ?? []).map((post) => post.id), client) : new Map();
 
   const orderById = new Map(postIds.map((id, index) => [id, index]));
   const sourceById = new Map((orderedPosts ?? []).map((item) => [item.post_id, item.source]));
@@ -552,15 +552,16 @@ async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = '
       .map((link) => link.media_assets)
       .filter(Boolean);
     if (!assets.length) return null;
-    const signedMedia = await Promise.all(assets.map(async (asset) => {
-      const { data: signed, error: signedError } = await client.storage.from('facs-media').createSignedUrl(asset.storage_path, 60 * 60);
-      return signedError || !signed?.signedUrl
+    const media = await Promise.all(assets.map(async (asset) => {
+      const base = { id: asset.id, type: asset.media_type, storagePath: asset.storage_path, objectPosition: 'center 20%' };
+      if (!includeMedia) return base;
+      const url = await signedMediaUrl(client, asset.storage_path);
+      return !url
         // Keep the post (including its owner's Delete action) readable even if
         // an earlier partial deletion or a Storage outage removed its media.
         ? { id: asset.id, type: 'image', originalType: asset.media_type, url: unavailableMediaUrl, storagePath: asset.storage_path, unavailable: true, objectPosition: 'center' }
-        : { id: asset.id, type: asset.media_type, url: signed.signedUrl, storagePath: asset.storage_path, objectPosition: 'center 20%' };
+        : { ...base, url };
     }));
-    const media = signedMedia;
     const evaluationType = post.evaluation === 'numeric_age' ? 'NUMERIC_AGE' : 'BINARY';
     const aggregate = aggregates.get(post.id);
     return {
@@ -601,13 +602,18 @@ async function listSupabaseCardsInServerOrder(orderedPosts, { client, source = '
   return apiSuccess(cards.filter(Boolean), { source });
 }
 
+export async function loadRatingNoticeCard(postId, client = supabase) {
+  const result = await listSupabaseCardsInServerOrder([{ post_id: postId }], { client, isMyUpload: true });
+  return result.data?.[0] ?? null;
+}
+
 /** Reads every server-authorized profile post in stable newest-first order, independent of the Feed page limit. */
-export async function listSupabaseMyPublishedProfileCards({ limit = 100, client = supabase } = {}) {
+export async function listSupabaseMyPublishedProfileCards({ limit = 100, client = supabase, includeMedia = true } = {}) {
   const identity = await requireUser(client);
   if (identity.error) return identity.error;
   const pageSize = Math.min(Math.max(limit, 1), 100);
   const { data, error } = await client.rpc('get_my_published_profile_post_ids', { page_size: pageSize });
-  if (!error) return listSupabaseCardsInServerOrder(data, { client, source: 'supabase-profile', isMyUpload: true });
+  if (!error) return listSupabaseCardsInServerOrder(data, { client, source: 'supabase-profile', isMyUpload: true, includeMedia });
 
   // Keep the profile library usable while the owner-scoped RPC migration is
   // rolling out. RLS plus the explicit author filter preserve the same scope.
@@ -619,7 +625,7 @@ export async function listSupabaseMyPublishedProfileCards({ limit = 100, client 
     .order('published_at', { ascending: false })
     .limit(pageSize);
   if (fallbackError) return apiFailure(API_ERROR.INTERNAL_ERROR, '내 업로드를 불러오지 못했어요.');
-  return listSupabaseCardsInServerOrder((ownedPosts ?? []).map((post) => ({ post_id: post.id, published_at: post.published_at })), { client, source: 'supabase-profile-fallback', isMyUpload: true });
+  return listSupabaseCardsInServerOrder((ownedPosts ?? []).map((post) => ({ post_id: post.id, published_at: post.published_at })), { client, source: 'supabase-profile-fallback', isMyUpload: true, includeMedia });
 }
 
 /** Reads the current member's still-accessible Scraps in saved-time order for a Feed-detail popup. */
