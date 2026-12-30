@@ -2,8 +2,8 @@ import { localeHome } from './locale.js';
 /** Public facts only, shared by the static HTML and the visible signed-out view. */
 export const DISCOVERY_CONTENT = {
   es: {
-    title: "¿Cómo me queda este outfit? Fotos de perfil y edad | FACt.Smack",
-    description: "Pide opiniones sobre tu ropa para una cita, un look de oficina o tu foto de perfil. Prueba a valorar un conjunto y a adivinar la edad sin registrarte.",
+    title: "¿Me queda bien este outfit? ¿Qué foto de perfil elijo? | FACt.Smack",
+    description: "¿Voy demasiado formal para un café? ¿Y si pongo la foto en la que salgo sonriendo? Sube una foto y pide opiniones. Puedes probar con un ejemplo sin registrarte.",
     heading: '¿Me queda bien este look? ¿Qué foto de perfil elijo?',
     intro: 'Comparte una foto de tu ropa o de tu perfil con una pregunta. Otros miembros pueden votar sí o no, o decirte qué edad aparentas en esa foto.',
     safety: 'Google usa tu correo y datos básicos de perfil para autenticarte. FACt.Smack no genera imágenes ni videos con IA. Se prohíbe el contenido ilegal y el contenido sexual no consentido.',
@@ -35,8 +35,8 @@ export const DISCOVERY_CONTENT = {
     policyLabels: ['Privacidad', 'Condiciones', 'Seguridad y denuncias'],
   },
   zh: {
-    title: "穿搭点评、头像怎么选、看照片猜年龄｜FACt.Smack",
-    description: "这身衣服适合上班还是约会？发一张穿搭照或头像，让真人投票。无需注册，先用示例照片试试穿搭评价和猜年龄。",
+    title: "这身穿搭好看吗？微信头像选哪张？ | FACt.Smack",
+    description: "第一次约会穿这件外套会不会太正式？微信头像用笑得自然的那张好吗？发张照片让大家投票。想先试试，直接给示例照片投票就行，不用登录。",
     heading: '这身穿搭怎么样？头像选哪张？',
     intro: '发一张日常穿搭照或头像，附上一个问题，让其他会员投票。也可以问问大家，单看这张照片你像几岁。',
     safety: 'Google 登录使用邮箱和基本资料验证账号。FACt.Smack 不提供 AI 图像或视频生成。禁止违法内容及未经同意的色情内容。',
@@ -68,8 +68,8 @@ export const DISCOVERY_CONTENT = {
     policyLabels: ['隐私政策', '使用条款', '安全与举报'],
   },
   en: {
-    title: "Rate My Outfit, Profile Picture & Age Guess | FACt.Smack",
-    description: "Would you wear this on a first date or to work? Get outfit feedback and profile photo opinions from real people. Try a sample rating without signing up.",
+    title: "Rate My Outfit or Profile Photo: Does This Look Right? | FACt.Smack",
+    description: "Is this jacket too much for a coffee date? Does my smile look forced? Ask other people to vote on your photo, or try a sample without signing in.",
     heading: 'Get feedback on your outfit or profile photo',
     intro: 'Does this outfit suit me? Post a photo with one question and get yes or no votes from other members. You can also ask how old you look in a photo and see their estimates.',
     safety: 'Google sign-in is used to authenticate your account with your email and basic profile. FACt.Smack does not generate AI images or videos. Unlawful and non-consensual sexual content is prohibited.',
@@ -101,8 +101,8 @@ export const DISCOVERY_CONTENT = {
     policyLabels: ['Privacy', 'Terms', 'Safety & reports'],
   },
   ko: {
-    title: "오늘 코디 어때? 데일리룩·소개팅룩·프사 평가 | FACt.Smack",
-    description: "이 옷 나한테 어울릴까? 출근룩, 소개팅 코디, 운동복과 카톡 프사를 다른 사람에게 평가받아 보세요. 로그인 없이 예시 사진으로 코디 평가와 나이 맞히기를 체험할 수 있어요.",
+    title: "오늘 코디 어때? 소개팅룩·카톡 프사 평가 | FACt.Smack",
+    description: "소개팅에 이 재킷은 좀 과한가? 카톡 프사는 웃는 사진이 나을까? 사진을 올리면 다른 회원들이 투표해요. 로그인 없이 예시 사진으로 먼저 골라볼 수 있어요.",
     heading: '코디와 프로필 사진, 다른 사람 눈에는 어때요?',
     intro: '이 옷 나한테 어울려? 오늘 입은 옷이나 프로필 사진에 질문을 붙여 올리면 다른 회원이 예 또는 아니요로 답해요. 사진 속 첫인상으로 몇 살처럼 보이는지도 물어볼 수 있어요.',
     safety: 'Google 로그인은 이메일과 기본 프로필로 계정을 인증하는 데 사용합니다. FACt.Smack은 AI 이미지·영상 생성 서비스가 아니며, 불법 콘텐츠와 동의 없는 성적 콘텐츠는 금지합니다.',
