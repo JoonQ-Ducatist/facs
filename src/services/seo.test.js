@@ -36,8 +36,8 @@ test('search and share metadata stay descriptive and language-specific', () => {
   const restore = installDocumentMock();
   try {
     applySeoMetadata('ko');
-    assert.equal(document.title, '오늘 코디 어때? 옷차림·프사·나이 평가 | FACt.Smack');
-    assert.equal(document.head.querySelector('meta[property="og:title"]').getAttribute('content'), '오늘 코디 어때? 옷차림·프사·나이 평가 | FACt.Smack');
+    assert.equal(document.title, '오늘 코디 어때? 데일리룩·소개팅룩·프사 평가 | FACt.Smack');
+    assert.equal(document.head.querySelector('meta[property="og:title"]').getAttribute('content'), '오늘 코디 어때? 데일리룩·소개팅룩·프사 평가 | FACt.Smack');
     assert.equal(document.head.querySelector('meta[property="og:locale"]').getAttribute('content'), 'ko_KR');
     assert.equal(document.head.querySelector('meta[property="og:locale:alternate"]').getAttribute('content'), 'en_US');
     assert.equal(document.head.querySelector('link[rel="canonical"]').getAttribute('href'), 'https://www.factsmack.com/ko/');
@@ -45,8 +45,8 @@ test('search and share metadata stay descriptive and language-specific', () => {
     assert.equal(document.head.querySelector('link[rel="alternate"][hreflang="ko"]').getAttribute('href'), 'https://www.factsmack.com/ko/');
 
     applySeoMetadata('en');
-    assert.equal(document.title, 'Rate My Outfit, Profile Photo & Age Guess | FACt.Smack');
-    assert.equal(document.head.querySelector('meta[property="og:title"]').getAttribute('content'), 'Rate My Outfit, Profile Photo & Age Guess | FACt.Smack');
+    assert.equal(document.title, 'Rate My Outfit, Profile Picture & Age Guess | FACt.Smack');
+    assert.equal(document.head.querySelector('meta[property="og:title"]').getAttribute('content'), 'Rate My Outfit, Profile Picture & Age Guess | FACt.Smack');
     assert.equal(document.head.querySelector('meta[property="og:locale"]').getAttribute('content'), 'en_US');
     assert.equal(document.head.querySelector('meta[property="og:locale:alternate"]').getAttribute('content'), 'ko_KR');
     assert.equal(document.head.querySelector('link[rel="canonical"]').getAttribute('href'), 'https://www.factsmack.com/');

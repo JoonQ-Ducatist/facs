@@ -100,6 +100,7 @@ const RECENT_CAMPAIGNS = new Map([
   ['photo_first_20261221', PHOTO_FIRST_MEDIA],
   ['profile_friend_20261225', new Map(['threads','tumblr','pinterest','github','bluesky','medium','reddit'].map(source => [source, 'interactive_card']))],
   ['profile_photo_choice_20261221', new Map([['github', 'interactive_card'], ['medium', 'interactive_card']])],
+  ['profile_tools_20261230', new Map([['ignlab', 'directory'], ['freenosignup', 'directory']])],
   ['guest_outfit_20261221', new Map([['techtools_launchpad', 'directory']])],
   ['guest_outfit_20261220', new Map([['free5', 'banner']])],
   ['embed_readme_20261220', new Map([['github', 'banner']])],
