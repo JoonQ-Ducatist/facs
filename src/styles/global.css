@@ -159,6 +159,10 @@ button:focus-visible { outline: 2px solid #735c00; outline-offset: 3px; }
 }
 .auth-demo-dialog .rating-demo__photo { width: 100%; max-height: 38vh; max-height: 38dvh; }
 .auth-demo-dialog .rating-demo__photo img { object-position: center 25%; }
+.auth-demo-dialog .rating-demo__photo[data-close-crop="true"][data-expanded="false"] img {
+  transform: scale(1.45);
+  transform-origin: 50% 20%;
+}
 .rating-demo__expand { display: none; }
 @media (orientation: portrait) and (max-width: 480px), (orientation: portrait) and (max-height: 680px) {
   .auth-demo-dialog { max-height: 90vh; max-height: min(90dvh, calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }

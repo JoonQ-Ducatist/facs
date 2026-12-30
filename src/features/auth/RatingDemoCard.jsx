@@ -27,6 +27,21 @@ const dateAlt = {
   zh: 'AI 生成的虚构成年人穿米白色针织衫和浅色长裤在咖啡厅外与另一位成年人见面',
   es: 'Ejemplo generado por IA de una persona adulta con jersey crema y pantalón claro que se encuentra con otra persona adulta frente a un café',
 };
+const cropQuestions = {
+  wide: {
+    ko: '옷차림까지 보이는 이 구도, 업무용 프로필에 어울리나요?',
+    en: 'Does this wider crop work for a professional profile?',
+    zh: '能看到穿搭的这张照片适合做工作头像吗？',
+    es: '¿Te convence este encuadre amplio para un perfil profesional?',
+  },
+  close: {
+    ko: '얼굴을 가까이 담은 이 사진, 메신저 프사로 어울리나요?',
+    en: 'Would you use this close-up as a chat avatar?',
+    zh: '这张面部特写适合做聊天头像吗？',
+    es: '¿Usarías este primer plano como foto de perfil en un chat?',
+  },
+};
+
 const ageExample = { ageMin: 20, ageMax: 65 };
 
 export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, initialAge = false, onPracticeOpened, onPracticeCompleted, onContinueRating, onAskFriends }) {
@@ -43,13 +58,15 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
   };
   const isAge = mode === 'age';
   const isProfile = profilePractice && !isAge;
+  const crop = isProfile ? new URLSearchParams(window.location.search).get('crop') : null;
+  const cropQuestion = crop === 'wide' || crop === 'close' ? cropQuestions[crop][locale] : null;
   const ratingType = isProfile ? 'profile' : mode;
   const usePortrait = isAge || isProfile;
   const hasAnswer = answer !== null;
   const question = isAge
     ? ((locale === 'es' ? "¿Qué edad aparenta esta persona?" : locale === 'zh' ? "这位看起来几岁？" : en ? 'How old does this person look?' : '몇 살로 보이나요?'))
     : isProfile
-      ? ((locale === 'es' ? "¿Usarías esta foto para tu perfil profesional?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
+      ? cropQuestion ?? ((locale === 'es' ? "¿Usarías esta foto para tu perfil profesional?" : locale === 'zh' ? "这张适合做工作头像吗？" : en ? 'Would this work as a professional profile photo?' : '업무용 프로필 사진으로 어울리나요?'))
       : datePractice ? dateQuestion[locale] ?? dateQuestion.en
       : interviewPractice ? interviewQuestion[locale] ?? interviewQuestion.en
       : ((locale === 'es' ? "¿Te pondrías este look para ir a la oficina?" : locale === 'zh' ? "这套适合休闲通勤吗？" : en ? 'Would this outfit work for a casual office day?' : '이 코디, 편한 출근룩으로 어울리나요?'));
@@ -80,6 +97,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
       <div data-mode={mode} className="rating-demo overflow-hidden rounded-2xl border border-[#d9d4c9] bg-[#fbfaf6] text-[#1b1c19] shadow-sm">
         <DemoPhoto
           key={mode}
+          closeCrop={crop === 'close'}
           photo={usePortrait ? agePhoto : datePractice ? datePhoto : outfitPhoto}
           preview={usePortrait ? agePreview : datePractice ? datePreview : outfitPreview}
           width={!usePortrait && datePractice ? 590 : 600}
@@ -128,14 +146,14 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
   );
 }
 
-function DemoPhoto({ photo, preview, alt, locale, width, height }) {
+function DemoPhoto({ photo, preview, alt, locale, width, height, closeCrop }) {
   const en = locale === 'en';
   const [loadState, setLoadState] = useState('loading');
   const [retry, setRetry] = useState(0);
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rating-demo__photo relative" data-expanded={expanded}>
+    <div className="rating-demo__photo relative overflow-hidden" data-expanded={expanded} data-close-crop={closeCrop}>
       <img src={preview} width={width} height={height} alt={alt} />
       <img
         key={retry}
