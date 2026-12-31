@@ -2,6 +2,7 @@ import QuickInviteDialog from '../feedback/QuickInviteDialog.jsx';
 import { trackGa4Event } from '../../services/ga4.js';
 import { uiText } from '../../services/uiText.js';
 import AgeVotePanel from './AgeVotePanel.jsx';
+import { markGreetingSeen } from '../../services/feedSelection.js';
 import {feedPositionScope,readFeedPosition,saveFeedPosition,clearFeedPosition,feedSessionStorage} from './feedPosition.js';
 import {createVoteRequest,ratingCountPrompt} from './voteRequest.js';
 import QuickNote from '../feedback/QuickNote.jsx';
@@ -28,7 +29,7 @@ import ShareResultCard from './ShareResultCard.jsx';
 import { feedQuestionPresentation } from '../../services/exampleQuestion.js';
 
 /** 정의: 카드 전환 제스처가 아닌, 사용자의 스크롤 거리를 그대로 반영하는 연속 피드다. */
-export default function FeedView({ commentState, onCommentStateChange, locale = 'ko', feedMode = 'all', onFeedModeChange, categories, cards, activeCategory, featuredPostId = null, hasMore = false, onLoadMore, onVisiblePostIdsChange, votedIds, boostCandidateIds, boostedPostIds, liveReactions = [], savedPostIds, followingIds, currentUserId, positionReady = false, ratingEligible = false, showParticipationPrompt = false, draftReminder = false, publishedConfirmation = null, onDismissPublishedConfirmation, onOpenInvitations, onCategoryChange, onShuffle, onVote, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onAddComment, onThankComment, onEditComment, onDeleteComment, onLoadComments }) {
+export default function FeedView({ commentState, onCommentStateChange, locale = 'ko', feedMode = 'all', onFeedModeChange, categories, cards, activeCategory, featuredPostId = null, landingPostId = null, hasMore = false, onLoadMore, onVisiblePostIdsChange, votedIds, boostCandidateIds, boostedPostIds, liveReactions = [], savedPostIds, followingIds, currentUserId, positionReady = false, ratingEligible = false, showParticipationPrompt = false, draftReminder = false, publishedConfirmation = null, onDismissPublishedConfirmation, onOpenInvitations, onCategoryChange, onShuffle, onVote, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onAddComment, onThankComment, onEditComment, onDeleteComment, onLoadComments }) {
   const participation = useRatingParticipation({ cards, votedIds, userId: currentUserId, eligible: ratingEligible, onVote, hasMore, locale });
   const [localCommentState, setLocalCommentState] = useState(null);
   const context = commentState === undefined ? localCommentState : commentState;
@@ -62,6 +63,8 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     const storage=feedSessionStorage(),feed=feedRef.current;
     if(!positionScope){clearFeedPosition(storage);setRestoredPosition(null);return;}
     if(!feed)return;
+    const entering = landingPostId && landingPostId === latestCards.current[0]?.id;
+    if (entering) clearFeedPosition(storage);
     const saved=readFeedPosition(storage,positionScope,latestCards.current.map(c=>c.id));
     setRestoredPosition(saved);
     const root=/^(auto|scroll)$/.test(getComputedStyle(feed).overflowY)?feed:feed.closest('.editorial-main--feed');
@@ -69,7 +72,10 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     let restoring=true;
     const frame=requestAnimationFrame(()=>{
       const article=[...feed.querySelectorAll('article[data-post-id]')].find(el=>el.dataset.postId===saved?.postId);
-      if(article)root.scrollTop+=article.getBoundingClientRect().top-root.getBoundingClientRect().top+saved.offset;
+      if (entering) {
+        root.scrollTop = 0;
+        markGreetingSeen(currentUserId, landingPostId);
+      } else if(article)root.scrollTop+=article.getBoundingClientRect().top-root.getBoundingClientRect().top+saved.offset;
       restoring=false;
     });
     const capture=()=>{
@@ -84,7 +90,7 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     const onHidden=()=>{if(document.visibilityState==='hidden')capture();};
     window.addEventListener('pagehide',capture);document.addEventListener('visibilitychange',onHidden);
     return()=>{capture();cancelAnimationFrame(frame);if(scrollFrame!==null)cancelAnimationFrame(scrollFrame);root.removeEventListener('scroll',onScroll);window.removeEventListener('pagehide',capture);document.removeEventListener('visibilitychange',onHidden);};
-  },[positionScope,positionReady]);
+  },[positionScope,positionReady,landingPostId,currentUserId]);
   useLayoutEffect(()=>{if(!positionReady||!positionScope)return;const saved=readFeedPosition(feedSessionStorage(),positionScope,cards.map(c=>c.id));if(!saved)setRestoredPosition(null);},[cardIdsKey,positionReady,positionScope]);
 
   useEffect(() => {
