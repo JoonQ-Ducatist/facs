@@ -75,3 +75,16 @@ test('already-rated profiles fall back to another category without a loop', asyn
   assert.equal(page.data[0].id, 'other');
   assert.equal(page.meta.hasMore, false);
 });
+
+test('work referral prioritises work photos then falls back to the rest of the feed', async () => {
+  const { options } = fixture([], []);
+  const calls = [];
+  options.loadPage = async ({ category }) => {
+    calls.push(category);
+    return { data: [photo(category || 'other')], meta: { hasMore: false, nextCursor: null } };
+  };
+  const first = await ratingEntryPage({ ...options, preferWork: true });
+  const next = await ratingEntryPage({ ...options, preferWork: true, cursor: first.meta.nextCursor });
+  assert.deepEqual(calls, ['Work', undefined]);
+  assert.equal(next.data[0].id, 'other');
+});

@@ -253,9 +253,9 @@ export default function AuthEntryView({ locale = 'ko', entryIntent, autoOpenDemo
                   </Dialog.Close>
                 </div>
                 <div className="auth-demo-dialog__body">
-                  <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} datePractice={datePractice} initialAge={topic === 'age'} onPracticeOpened={(ratingType) => trackDemoMilestone('guest_demo_opened', ratingType)} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType) => {
+                  <RatingDemoCard locale={locale} profilePractice={profilePractice} interviewPractice={interviewPractice} datePractice={datePractice} initialAge={topic === 'age'} onPracticeOpened={(ratingType) => trackDemoMilestone('guest_demo_opened', ratingType)} onPracticeCompleted={(ratingType) => trackDemoMilestone('guest_demo_answered', ratingType)} onContinueRating={(ratingType, sample) => {
                     trackDemoMilestone('guest_demo_signin_clicked', ratingType);
-                    demoExitAction.current = () => onRatingIntent(ratingType);
+                    demoExitAction.current = () => onRatingIntent(sample === 'work' ? 'work' : ratingType);
                     setDemoOpen(false);
                   }} onAskFriends={onInvitationIntent && (() => {
                     demoExitAction.current = onInvitationIntent;
