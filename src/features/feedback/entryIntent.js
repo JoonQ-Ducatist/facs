@@ -2,7 +2,7 @@ import { practiceTopic } from '../../services/practice.js';
 import { localeHome, normalizeLocale } from '../../services/locale.js';
 export function entryStorage(){try{return window.sessionStorage;}catch{return null;}}
 const KEY = 'facs_feedback_entry_v1';
-const INTENTS = ['upload', 'tests', 'rate', 'rate-profile'];
+const INTENTS = ['upload', 'tests', 'rate', 'rate-profile', 'rate-work'];
 
 export function entryUrl(intent, locale = 'en') {
   return `${localeHome(locale)}?intent=${INTENTS.includes(intent) ? intent : 'upload'}`;

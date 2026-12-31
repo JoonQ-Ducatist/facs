@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { referralSample, recordSample, sampleMessage } from './referralSample.js';
 import { CHINESE_RATING_CHOICES, SPANISH_RATING_CHOICES } from '../growth/comparison.js';
 import PracticeShare from './PracticeShare.jsx';
 import AgeVotePanel from '../feed/AgeVotePanel.jsx';
@@ -47,6 +48,8 @@ const ageExample = { ageMin: 20, ageMax: 65 };
 export default function RatingDemoCard({ locale, profilePractice = false, interviewPractice = false, datePractice = false, initialAge = false, onPracticeOpened, onPracticeCompleted, onContinueRating, onAskFriends }) {
   const [mode, setMode] = useState(initialAge ? 'age' : 'outfit');
   const [answer, setAnswer] = useState(null);
+  const [sampleResult, setSampleResult] = useState(null);
+  const submission = useRef(0);
   const en = locale === 'en';
   const chineseLabels = CHINESE_RATING_CHOICES[profilePractice ? 'profile' : 'outfit'];
   const spanishLabels = SPANISH_RATING_CHOICES[profilePractice ? 'profile' : 'outfit'];
@@ -61,6 +64,7 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
   const crop = isProfile ? new URLSearchParams(window.location.search).get('crop') : null;
   const cropQuestion = crop === 'wide' || crop === 'close' ? cropQuestions[crop][locale] : null;
   const ratingType = isProfile ? 'profile' : mode;
+  const referral = referralSample(window.location.search, ratingType);
   const usePortrait = isAge || isProfile;
   const hasAnswer = answer !== null;
   const question = isAge
@@ -73,6 +77,8 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
 
   function switchMode(nextMode) {
     if (nextMode === mode) return;
+    submission.current++;
+    setSampleResult(null);
     setMode(nextMode);
     setAnswer(null);
     onPracticeOpened?.(nextMode === 'outfit' && profilePractice ? 'profile' : nextMode);
@@ -81,6 +87,16 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
   function submitPracticeAnswer(value) {
     setAnswer(value);
     onPracticeCompleted?.(ratingType);
+    if (!referral) return;
+    const current = ++submission.current;
+    setSampleResult({ pending: true });
+    recordSample(referral, value).then(result => {
+      if (current !== submission.current) return;
+      if (result.choice) setAnswer(result.choice);
+      setSampleResult(result);
+    }).catch(() => {
+      if (current === submission.current) setSampleResult({ failed: true });
+    });
   }
 
   function answerMessage() {
@@ -123,21 +139,21 @@ export default function RatingDemoCard({ locale, profilePractice = false, interv
               {answerMessage()}
             </p>
           )}
-          <p className="mt-2 text-xs text-[#525650]">
-            {hasAnswer
+          <p aria-live="polite" className="mt-2 text-xs text-[#525650]">
+            {referral ? sampleMessage(locale, sampleResult, answerLabels) : hasAnswer
               ? { es: 'Tu respuesta de prueba no se guarda.', zh: '体验答案不会保存。', en: 'Practice answers aren’t saved.', ko: '체험 답변은 저장되지 않아요.' }[locale]
               : { es: 'Sin iniciar sesión · No se guarda tu respuesta', zh: '无需登录 · 体验答案不会保存', en: 'No sign-in needed · Answers aren’t saved', ko: '로그인 없이 체험 · 답변은 저장되지 않아요' }[locale]}
           </p>
-          {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType)} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
+          {hasAnswer && <button type="button" onClick={() => onContinueRating?.(ratingType, referral?.sample)} disabled={sampleResult?.pending} className="rating-demo__continue mt-3 min-h-12 w-full rounded-xl px-3 py-1 text-sm font-extrabold text-white">
             {(locale === 'es' ? "Valorar otra foto · Iniciar sesión" : locale === 'zh' ? "登录后继续评价照片" : en ? 'Sign in to rate another photo' : '로그인하고 다음 사진 평가하기')}
           </button>}
           {hasAnswer && <PracticeShare locale={locale} question={question} ratingType={ratingType}
             topic={isAge ? 'age' : isProfile ? 'profile' : datePractice ? 'date' : interviewPractice ? 'interview' : 'outfit'} />}
-          {hasAnswer && <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2">
+          {hasAnswer && (!referral || sampleResult?.preview || sampleResult?.failed) && <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2">
           {ratingType === 'outfit' && onAskFriends && <button type="button" onClick={onAskFriends} className="min-h-11 px-2 text-xs font-semibold text-[#735c00] underline underline-offset-2">
             {{ ko: '내 코디에 대한 의견도 물어보기', en: 'Ask friends about my outfit', zh: '请朋友评价我的穿搭', es: 'Pedir opinión sobre mi atuendo' }[locale]}
           </button>}
-          <button type="button" onClick={() => setAnswer(null)} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
+          <button type="button" onClick={() => { submission.current++; setSampleResult(null); setAnswer(null); }} className="min-h-11 px-1 text-xs font-semibold text-[#525650] underline underline-offset-2">
             {(locale === 'es' ? "Intentarlo de nuevo" : locale === 'zh' ? "再试一次" : en ? 'Try again' : '다시 체험하기')}
           </button></div>}
         </div>

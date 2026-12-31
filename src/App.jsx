@@ -181,6 +181,7 @@ export default function App() {
   useEffect(() => { setCommentState(null); pendingCommentReturn.current = null; setResumeUploadAfterHandle(false); setUploadStarter(null); }, [authUser?.id]);
   const [activeTab, setActiveTab] = useState('feed');
   const profileRatingEntry = useRef(null);
+  const workRatingEntry = useRef(null);
   const [entryIntent,setEntryIntent]=useState(()=>rememberEntryIntent(window.location.search,entryStorage()));
   const [testsAutoOpen,setTestsAutoOpen]=useState(false);
   const [categoryRailVisible, setCategoryRailVisible] = useState(true);
@@ -306,7 +307,10 @@ export default function App() {
 
   const visibleCards = useMemo(() => displayCards.filter(card => isFeedPostAvailable(card) && (activeCategory === 'ALL' || card.category === activeCategory) && (feedMode === 'all' || (card.visibility === 'public' && card.authorId !== authUser?.id))), [activeCategory, displayCards,feedMode,authUser?.id]);
   function selectFeedView(mode) {
-    if (mode !== 'rate') profileRatingEntry.current = null;
+    if (mode !== 'rate') {
+      profileRatingEntry.current = null;
+      workRatingEntry.current = null;
+    }
     setFeedMode(mode);
     setFeaturedPostId(null);
     setCurrentIndex(0);
@@ -602,6 +606,7 @@ export default function App() {
     return ratingEntryPage({
       userId: authUser.id, cursor,
       preferProfile: !category && profileRatingEntry.current === authUser.id,
+      preferWork: !category && workRatingEntry.current === authUser.id,
       loadVotes: getSupabaseMyVotedPostIds,
       loadPage: options => listSupabasePublishedFeedCards({ category, limit: 10, ...options }),
     });
@@ -843,6 +848,7 @@ export default function App() {
       setFeaturedPostId(null);
     }
     profileRatingEntry.current = null;
+    workRatingEntry.current = null;
     setActiveCategory(category);
     setCurrentIndex(0);
   }
@@ -932,6 +938,7 @@ export default function App() {
       if (authUser?.id) window.localStorage.setItem(`facs_voted_posts_${authUser.id}`, JSON.stringify([...next]));
       return next;
     });
+    if (!result.data.recovered && authUser && workRatingEntry.current === authUser.id && feedMode === 'rate') workRatingEntry.current = null;
     if (!result.data.recovered && authUser && profileRatingEntry.current === authUser.id && feedMode === 'rate') {
       profileRatingEntry.current = null;
       trackGa4Event('profile_practice_first_saved', { locale });
@@ -1228,7 +1235,8 @@ export default function App() {
     const url=new URL(window.location.href);url.searchParams.delete('intent');window.history.replaceState(null,'',url);
     if (entryIntent === 'upload') {
       openUpload();
-    } else if (entryIntent === 'rate' || entryIntent === 'rate-profile') {
+    } else if (entryIntent === 'rate' || entryIntent === 'rate-profile' || entryIntent === 'rate-work') {
+      workRatingEntry.current = entryIntent === 'rate-work' ? authUser.id : null;
       profileRatingEntry.current = entryIntent === 'rate-profile' ? authUser.id : null;
       if (profileRatingEntry.current) trackGa4Event('profile_practice_authenticated', { locale });
       clearFeedPosition(feedSessionStorage());
@@ -1708,7 +1716,7 @@ export default function App() {
     setEntryIntent(rememberEntryIntent(`?intent=${intent}`, entryStorage()));
     window.requestAnimationFrame(() => document.getElementById('auth-sign-in-heading')?.focus());
   }
-  if (mustEnterAuth) return <CanvasStage screenKey="auth-entry"><AuthEntryView locale={locale} entryIntent={entryIntent} autoOpenDemo={!policyOpen && !sharedPostId} onLocaleChange={switchLocale} onRatingIntent={type => focusAuthFor(type === 'profile' ? 'rate-profile' : 'rate')} onInvitationIntent={() => focusAuthFor('tests')} onEmailAuth={requestEmailAuth} onEmailCode={confirmEmailCode} onGoogleAuth={startGoogleAuth} onOpenPolicy={setPolicyOpen} localQaEnabled={localQaEnabled} onQaAccountSelect={switchLocalQaAccount} allowPreviewBypass={false} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
+  if (mustEnterAuth) return <CanvasStage screenKey="auth-entry"><AuthEntryView locale={locale} entryIntent={entryIntent} autoOpenDemo={!policyOpen && !sharedPostId} onLocaleChange={switchLocale} onRatingIntent={type => focusAuthFor(type === 'profile' ? 'rate-profile' : type === 'work' ? 'rate-work' : 'rate')} onInvitationIntent={() => focusAuthFor('tests')} onEmailAuth={requestEmailAuth} onEmailCode={confirmEmailCode} onGoogleAuth={startGoogleAuth} onOpenPolicy={setPolicyOpen} localQaEnabled={localQaEnabled} onQaAccountSelect={switchLocalQaAccount} allowPreviewBypass={false} />{policyOpen && <LegalPolicyDialog type={policyOpen} locale={locale} onClose={() => setPolicyOpen(null)} />}</CanvasStage>;
   if (!feedHydrated) return <CanvasStage screenKey="feed-loading"><StatePanel locale={locale} state="loading" pageName={(locale === 'es' ? "Cargando feed" : locale === 'zh' ? "正在加载动态" : locale === 'en' ? 'Loading your feed' : '피드를 불러오는 중')} /></CanvasStage>;
   if (feedLoadError) return <CanvasStage screenKey="feed-error"><StatePanel locale={locale} state="error" pageName={(locale === 'es' ? "Feed" : locale === 'zh' ? "动态" : locale === 'en' ? 'Your feed' : '피드')} onAction={() => setFeedRefreshKey((value) => value + 1)} /></CanvasStage>;
 

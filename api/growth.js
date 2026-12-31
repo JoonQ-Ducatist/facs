@@ -1,3 +1,4 @@
+import { isSamplePreview, saveReferralSample } from '../server/referralSample.js';
 import { digest, TOKEN } from '../server/feedbackRules.js';
 import { localeHome, normalizeLocale } from '../src/services/locale.js';
 import { sendOwnPushTest } from '../server/pushTest.js';
@@ -28,8 +29,10 @@ export async function GET(request){
 }
 export async function POST(request){
  try{
-  if(!sameOrigin(request))return json({ok:false,code:'FORBIDDEN'},403);
-  const input=await body(request),ctx=await identity(request);if(!ctx.service)throw Error('UNAVAILABLE');
+  const input=await body(request);
+  if(!sameOrigin(request) && !(input.action==='referral-sample' && isSamplePreview(request,input)))return json({ok:false,code:'FORBIDDEN'},403);
+  if(input.action==='referral-sample')return await saveReferralSample(request,input);
+  const ctx=await identity(request);if(!ctx.service)throw Error('UNAVAILABLE');
   if(input.action==='claim-viral-referral'){
    if(!TOKEN.test(input.claim||''))throw Error('INPUT');
    const result=await ctx.service.rpc('claim_feedback_viral_referral',{input_claim_hash:digest(input.claim),verified_member_id:ctx.user.id});
