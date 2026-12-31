@@ -1,8 +1,13 @@
 import { clients, HOME, json, UUID } from './growthCore.js';
 import { digest } from './feedbackRules.js';
 
+export function isSamplePreview(request, input) {
+  return process.env.VERCEL_ENV === 'preview' && input.preview === true
+    && request.headers.get('origin') === 'https://product-test-git-preview-facs-joonq-ducatist.vercel.app';
+}
+
 export async function saveReferralSample(request, input) {
-  if (![HOME, 'https://factsmack.com'].includes(request.headers.get('origin'))
+  if ((!isSamplePreview(request, input) && ![HOME, 'https://factsmack.com'].includes(request.headers.get('origin')))
     || request.headers.has('authorization')) return json({ ok: false }, 403);
   const { source, sample, choice, visitor } = input;
   const allowed = source === 'free5' ? sample === 'work'

@@ -1,4 +1,4 @@
-import { saveReferralSample } from '../server/referralSample.js';
+import { isSamplePreview, saveReferralSample } from '../server/referralSample.js';
 import { digest, TOKEN } from '../server/feedbackRules.js';
 import { localeHome, normalizeLocale } from '../src/services/locale.js';
 import { sendOwnPushTest } from '../server/pushTest.js';
@@ -29,8 +29,8 @@ export async function GET(request){
 }
 export async function POST(request){
  try{
-  if(!sameOrigin(request))return json({ok:false,code:'FORBIDDEN'},403);
   const input=await body(request);
+  if(!sameOrigin(request) && !(input.action==='referral-sample' && isSamplePreview(request,input)))return json({ok:false,code:'FORBIDDEN'},403);
   if(input.action==='referral-sample')return await saveReferralSample(request,input);
   const ctx=await identity(request);if(!ctx.service)throw Error('UNAVAILABLE');
   if(input.action==='claim-viral-referral'){
