@@ -134,6 +134,7 @@ test('portrait single-post cards fit below fixed navigation with native scrollin
 test('feed pages content and activates media only near the scroll viewport', async () => {
   const source = await readFile(resolve(featureRoot, 'FeedView.jsx'), 'utf8');
   const app = await readFile(resolve(featureRoot, '../../App.jsx'), 'utf8');
+  assert.match(app, /const landing = useSharedEntry \? sharedPostTarget : null;/);
   assert.match(app, /listSupabasePublishedFeedCards\(\{\s*category: requestedCategory, limit: 10, cursor: null, mode: feedMode,\s*sharedPostId: landing,\s*\}\)/);
   assert.match(app, /listSupabasePublishedFeedCards\(\{ category: pageState\.category, limit: 10, cursor: pageState\.cursor, mode:pageState\.mode \}\)/);
   assert.match(app, /\[authUser\?\.id, feedRefreshKey, activeCategory, featuredPostId, feedMode, sharedPostId, sharedPostTarget\]/);

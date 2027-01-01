@@ -2,7 +2,6 @@ import QuickInviteDialog from '../feedback/QuickInviteDialog.jsx';
 import { trackGa4Event } from '../../services/ga4.js';
 import { uiText } from '../../services/uiText.js';
 import AgeVotePanel from './AgeVotePanel.jsx';
-import { markGreetingSeen } from '../../services/feedSelection.js';
 import {feedPositionScope,readFeedPosition,saveFeedPosition,clearFeedPosition,feedSessionStorage} from './feedPosition.js';
 import {createVoteRequest,ratingCountPrompt} from './voteRequest.js';
 import QuickNote from '../feedback/QuickNote.jsx';
@@ -74,7 +73,6 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
       const article=[...feed.querySelectorAll('article[data-post-id]')].find(el=>el.dataset.postId===saved?.postId);
       if (entering) {
         root.scrollTop = 0;
-        markGreetingSeen(currentUserId, landingPostId);
       } else if(article)root.scrollTop+=article.getBoundingClientRect().top-root.getBoundingClientRect().top+saved.offset;
       restoring=false;
     });
