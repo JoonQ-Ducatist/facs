@@ -453,21 +453,27 @@ export function fromDatabaseCategory(category) {
  * Reads only published post data, public handles, and media that RLS has made
  * visible. Signed URLs are reused briefly within the active session.
  */
-export async function listSupabasePublishedFeedCards({ category = null, limit = 10, cursor = null, mode = 'all', sharedPostId = null, client = supabase } = {}) {
+export async function listSupabasePublishedFeedCards({ category = null, limit = 10, cursor = null, mode = 'all', sharedPostId = null, includePin = false, client = supabase } = {}) {
   if (!client) return apiSuccess([], { source: 'unavailable' });
   if (typeof client.rpc !== 'function') return apiSuccess([], { source: 'degraded' });
   const pageSize = Math.min(Math.max(limit, 1), 20);
   const categoryFilter = category ? toDatabaseCategory(category) : null;
-  const preferredId = !cursor && !categoryFilter && mode === 'all' ? normalizeSharedPostId(sharedPostId) : null;
-  // Keep the regular feed cursor independent of this extra RLS-checked ID.
+  const mainPage = !cursor && !categoryFilter && mode === 'all';
+  const sharedId = mainPage ? normalizeSharedPostId(sharedPostId) : null;
+  const [order, pin] = await Promise.all([
+    client.rpc(mode === 'waiting' ? 'get_waiting_feed_post_page' : 'get_personalized_feed_post_page', {
+      page_size: pageSize + 1,
+      category_filter: categoryFilter,
+      after_post_id: cursor,
+    }),
+    includePin && mainPage && !sharedId ? readFeedPin(client) : null,
+  ]);
+  const { data: orderedPosts, error: orderError } = order;
+  const preferredId = sharedId ?? pin?.postId;
+  // The pinned or shared card is extra. Pagination still follows the original RPC order.
   const includeSharedPost = (rows = []) => preferredId
     ? [{ post_id: preferredId, source: rows.find(row => row.post_id === preferredId)?.source }, ...rows.filter(row => row.post_id !== preferredId)]
     : rows;
-  const { data: orderedPosts, error: orderError } = await client.rpc(mode === 'waiting' ? 'get_waiting_feed_post_page' : 'get_personalized_feed_post_page', {
-    page_size: pageSize + 1,
-    category_filter: categoryFilter,
-    after_post_id: cursor,
-  });
   if (mode !== 'waiting' && (orderError?.code === 'PGRST202' || orderError?.code === '42883')) {
     const legacyPage = await client.rpc('get_personalized_feed_post_ids', { page_size: 20, category_filter: categoryFilter });
     if (legacyPage.error) return feedReadFailure('feed-order');
@@ -478,7 +484,23 @@ export async function listSupabasePublishedFeedCards({ category = null, limit = 
   const page = orderedPosts ?? [];
   const hasMore = page.length > pageSize;
   const result = await listSupabaseCardsInServerOrder(includeSharedPost(page.slice(0, pageSize)), { client, source: 'supabase' });
-  return { ...result, meta: { ...result.meta, hasMore, nextCursor: hasMore ? page.at(pageSize - 1)?.post_id ?? null : null } };
+  const activePin = pin && result.data?.[0]?.id === pin.postId ? pin : null;
+  return { ...result, meta: { ...result.meta, activePin, hasMore, nextCursor: hasMore ? page.at(pageSize - 1)?.post_id ?? null : null } };
+}
+
+export async function readFeedPin(client = supabase) {
+  try {
+    const { data, error } = await client.rpc('get_active_feed_pin');
+    return !error && normalizeSharedPostId(data?.postId) && Number.isFinite(Date.parse(data.expiresAt)) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setFeedPin(postId, hours, client = supabase) {
+  const { data, error } = await client.rpc('admin_set_feed_pin', { target_post_id: postId, duration_hours: hours });
+  if (error || data?.postId !== postId) throw Error('Pin unavailable');
+  return data;
 }
 
 function feedReadFailure(source) {

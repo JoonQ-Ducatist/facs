@@ -40,7 +40,7 @@ import { localizeExampleQuestion } from './services/exampleQuestion.js';
 import { applySeoMetadata } from './services/seo.js';
 import { buildShareUrl, normalizeSharedPostId, rememberSharedPostForAuth } from './services/share.js';
 import { supabase } from './services/supabaseClient.js';
-import { createSupabasePostComment, createSupabasePublishedPost, deleteMySupabasePost, deleteSupabasePostComment, editSupabasePostComment, getSupabaseAggregate, getSupabaseMyVotedPostIds, listSupabaseBoostCandidates, listSupabaseMyActiveBoostedPostIds, loadRatingNoticeCard, listSupabaseMyPublishedProfileCards, listSupabaseMyScrapFeedCards, listSupabasePostComments, listSupabasePublishedFeedCards, requestSupabasePostBoost } from './services/supabaseApi.js';
+import { readFeedPin, createSupabasePostComment, createSupabasePublishedPost, deleteMySupabasePost, deleteSupabasePostComment, editSupabasePostComment, getSupabaseAggregate, getSupabaseMyVotedPostIds, listSupabaseBoostCandidates, listSupabaseMyActiveBoostedPostIds, loadRatingNoticeCard, listSupabaseMyPublishedProfileCards, listSupabaseMyScrapFeedCards, listSupabasePostComments, listSupabasePublishedFeedCards, requestSupabasePostBoost } from './services/supabaseApi.js';
 import { applyLiveReactionToCard, getRecentPostLiveReactions, selectLiveReactionReplay, subscribeToPostLiveReactions } from './services/liveReactionService.js';
 import { clearSignedOutMemberCaches } from './services/browserAccountCache.js';
 import { getMyScrapPostIds, toggleMyScrap } from './services/scrapsApi.js';
@@ -52,7 +52,7 @@ import { resetMediaUrls } from './services/mediaUrls.js';
 import { AUTH_ACTION_ERROR, beginOAuthSignIn, requestEmailMagicLink, signOutCurrentSession, verifyEmailCode } from './services/authService.js';
 import { checkHandleAvailability, getHandleSuggestionsWithAvailability, getMyProfile, getProfileAvatarUrl, getPublicHandle, isConfiguredHandle, mapHandleSaveResult, updateMyHandle, updateMyProfilePresentation, uploadMyProfileAvatar } from './services/profileService.js';
 import { isLocalQaAccountMode, resetLocalQaAbRelationshipState, signInWithLocalQaAccount } from './services/localQaAccounts.js';
-import { resolveFeedCardIndex, newYearEntry } from './services/feedSelection.js';
+import { resolveFeedCardIndex } from './services/feedSelection.js';
 import { acceptCurrentTerms, CURRENT_TERMS_VERSION, getMyTermsAcceptanceStatus } from './services/termsAcceptance.js';
 import { selectUniqueAccountRecommendations } from './services/recommendationService.js';
 
@@ -197,6 +197,7 @@ export default function App() {
   const [currentIndex, setCurrentIndex] = useState(() => Math.max(initialCards.findIndex((card) => card.id === sharedPostId), 0));
   const [featuredPostId, setFeaturedPostId] = useState(null);
   const [landingPostId, setLandingPostId] = useState(null);
+  const [activePin, setActivePin] = useState(null);
   const [votedIds, setVotedIds] = useState(() => new Set());
   const [savedPostIds, setSavedPostIds] = useState(() => new Set());
   const [followingIds, setFollowingIds] = useState(() => new Set());
@@ -536,6 +537,7 @@ export default function App() {
     setFeaturedPostId(null);
     sharedEntryHandled.current = null;
     setLandingPostId(null);
+    setActivePin(null);
     setSharedPostUnavailable(false);
   }, [authUser?.id]);
 
@@ -623,9 +625,7 @@ export default function App() {
     setHasMoreFeed(false);
     if (!authUser) { setFeedHydrated(true); return undefined; }
     const useSharedEntry = Boolean(sharedPostId && sharedEntryHandled.current !== sharedPostId && !requestedCategory && feedMode === 'all');
-    const greeting = !sharedPostId && !featuredPostId && !requestedCategory && feedMode === 'all' && !feedRefreshKey
-      ? newYearEntry(authUser.id) : null;
-    const landing = useSharedEntry ? sharedPostTarget : greeting;
+    const landing = useSharedEntry ? sharedPostTarget : null;
     setFeedHydrated(false);
     setFeedLoadError(false);
     async function hydrateFeed() {
@@ -633,7 +633,7 @@ export default function App() {
         const result = feedMode === 'rate' ? await loadRatingEntry(requestedCategory, null)
           : await listSupabasePublishedFeedCards({
           category: requestedCategory, limit: 10, cursor: null, mode: feedMode,
-          sharedPostId: landing,
+          sharedPostId: landing, includePin: !featuredPostId,
         });
         if (!active) return;
         if (result.error) {
@@ -644,7 +644,10 @@ export default function App() {
         pageState.hasMore = Boolean(result.meta.hasMore);
         setHasMoreFeed(pageState.hasMore);
         const serverCards = result.data ?? [];
-        setLandingPostId(landing && serverCards[0]?.id === landing && isFeedPostAvailable(serverCards[0]) ? landing : null);
+        const pin = result.meta.activePin ?? null;
+        setActivePin(pin);
+        const target = landing ?? pin?.postId;
+        setLandingPostId(target && serverCards[0]?.id === target && isFeedPostAvailable(serverCards[0]) ? target : null);
         if (useSharedEntry) {
           sharedEntryHandled.current = sharedPostId;
           setIsSharedGuest(false);
@@ -675,6 +678,34 @@ export default function App() {
     void hydrateFeed();
     return () => { active = false; };
   }, [authUser?.id, feedRefreshKey, activeCategory, featuredPostId, feedMode, sharedPostId, sharedPostTarget]);
+
+  // Refresh on expiry and when a mobile browser returns from the background.
+  useEffect(() => {
+    if (!authUser || !feedHydrated || feedMode !== 'all' || activeCategory !== 'ALL' || featuredPostId || (sharedPostId && landingPostId === sharedPostTarget && !activePin)) return;
+    let active = true;
+    const refresh = () => setFeedRefreshKey(value => value + 1);
+    const timer = activePin ? window.setTimeout(refresh, Math.max(1000, Date.parse(activePin.expiresAt) - Date.now() + 1000)) : null;
+    async function checkPin() {
+      if (document.visibilityState !== 'visible') return;
+      const current = await readFeedPin();
+      if (active && (current?.postId !== activePin?.postId || current?.expiresAt !== activePin?.expiresAt)) refresh();
+    }
+    document.addEventListener('visibilitychange', checkPin);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', checkPin);
+    };
+  }, [authUser?.id, feedHydrated, feedMode, activeCategory, featuredPostId, sharedPostId, sharedPostTarget, landingPostId, activePin]);
+
+  function refreshPinnedFeed() {
+    clearFeedPosition(feedSessionStorage());
+    setFeaturedPostId(null);
+    setFeedMode('all');
+    setActiveCategory('ALL');
+    setCurrentIndex(0);
+    setFeedRefreshKey(value => value + 1);
+  }
 
   async function loadMoreFeed() {
     const pageState = feedPage.current;
@@ -1760,7 +1791,7 @@ export default function App() {
         <button type="button" className="min-h-8 font-semibold underline" onClick={() => setSharedPostUnavailable(false)}>{(locale === 'es' ? "Continuar explorando el feed" : locale === 'zh' ? "继续浏览动态" : locale === 'en' ? 'Continue to feed' : '피드 계속 보기')}</button>
       </div>}
       {previewState !== 'ready' ? <StatePanel locale={locale} state={previewState} pageName={tabs.find(([id]) => id === activeTab)?.[2]?.[locale] ?? 'FACt.Smack'} onAction={() => { if (previewState === 'permission') setIsGuest(true); else if (previewState === 'review') setActiveTab('profile'); setPreviewState('ready'); }} /> : <>
-        {activeTab === 'feed' && <FeedView onThankComment={thankComment} commentState={commentState} onCommentStateChange={setCommentState} feedMode={feedMode} onFeedModeChange={(mode) => {setFeedMode(mode);setFeaturedPostId(null);setCurrentIndex(0);}} onVisiblePostIdsChange={setVisibleFeedPostIds} locale={locale} categories={displayCategories} cards={visibleCards} activeCategory={activeCategory} featuredPostId={featuredPostId} landingPostId={landingPostId} hasMore={hasMoreFeed} onLoadMore={loadMoreFeed} votedIds={votedIds} boostCandidateIds={boostCandidateIds} boostedPostIds={boostedPostIds} liveReactions={liveReactions} savedPostIds={savedPostIds} followingIds={followingIds} currentUserId={authUser?.id} positionReady={feedHydrated} ratingEligible={Boolean(authUser && feedHydrated && isRatingMember(profile))} showParticipationPrompt={Array.isArray(displayProfileCards) && displayProfileCards.length === 0 && !hasUploadDraft && !publishedConfirmation} draftReminder={hasUploadDraft} publishedConfirmation={publishedConfirmation} onDismissPublishedConfirmation={() => setPublishedConfirmation(null)} onOpenInvitations={(postId) => {setTestsAutoOpen(postId);setActiveTab('profile');}} onCategoryChange={changeCategory} onShuffle={shuffle} onVote={vote} onShare={shareCard} onToggleSave={toggleSavedPost} onToggleFollow={toggleFollowing} onBlockAuthor={blockAuthor} onReportPost={reportPost} onBoost={requestBoostForCurrentCard} onStartUpload={openUpload} onAddComment={addComment} onEditComment={editComment} onDeleteComment={deleteComment} onLoadComments={loadComments} />}
+        {activeTab === 'feed' && <FeedView onThankComment={thankComment} commentState={commentState} onCommentStateChange={setCommentState} feedMode={feedMode} onFeedModeChange={(mode) => {setFeedMode(mode);setFeaturedPostId(null);setCurrentIndex(0);}} onVisiblePostIdsChange={setVisibleFeedPostIds} locale={locale} categories={displayCategories} cards={visibleCards} activeCategory={activeCategory} featuredPostId={featuredPostId} landingPostId={landingPostId} activePin={activePin} onPinChanged={canViewOperations ? refreshPinnedFeed : undefined} hasMore={hasMoreFeed} onLoadMore={loadMoreFeed} votedIds={votedIds} boostCandidateIds={boostCandidateIds} boostedPostIds={boostedPostIds} liveReactions={liveReactions} savedPostIds={savedPostIds} followingIds={followingIds} currentUserId={authUser?.id} positionReady={feedHydrated} ratingEligible={Boolean(authUser && feedHydrated && isRatingMember(profile))} showParticipationPrompt={Array.isArray(displayProfileCards) && displayProfileCards.length === 0 && !hasUploadDraft && !publishedConfirmation} draftReminder={hasUploadDraft} publishedConfirmation={publishedConfirmation} onDismissPublishedConfirmation={() => setPublishedConfirmation(null)} onOpenInvitations={(postId) => {setTestsAutoOpen(postId);setActiveTab('profile');}} onCategoryChange={changeCategory} onShuffle={shuffle} onVote={vote} onShare={shareCard} onToggleSave={toggleSavedPost} onToggleFollow={toggleFollowing} onBlockAuthor={blockAuthor} onReportPost={reportPost} onBoost={requestBoostForCurrentCard} onStartUpload={openUpload} onAddComment={addComment} onEditComment={editComment} onDeleteComment={deleteComment} onLoadComments={loadComments} />}
         <div className={activeTab === 'upload' ? 'contents' : 'hidden'}>
           <UploadView isActive={activeTab === 'upload'} categories={displayCategories} locale={locale} publicHandle={profile?.handle ?? ''} isFirstUpload={Array.isArray(displayProfileCards) && displayProfileCards.length === 0} starter={uploadStarter} onDraftStateChange={setHasUploadDraft} onSubmit={addCard} onMessage={setToast} onOpenProfile={() => setActiveTab('profile')} onOpenInvitations={() => {setTestsAutoOpen(true);setActiveTab('profile');}} />
         </div>

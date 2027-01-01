@@ -1,8 +1,8 @@
+import { FeedPinDialog, feedPinText } from './FeedPinDialog.jsx';
 import QuickInviteDialog from '../feedback/QuickInviteDialog.jsx';
 import { trackGa4Event } from '../../services/ga4.js';
 import { uiText } from '../../services/uiText.js';
 import AgeVotePanel from './AgeVotePanel.jsx';
-import { markGreetingSeen } from '../../services/feedSelection.js';
 import {feedPositionScope,readFeedPosition,saveFeedPosition,clearFeedPosition,feedSessionStorage} from './feedPosition.js';
 import {createVoteRequest,ratingCountPrompt} from './voteRequest.js';
 import QuickNote from '../feedback/QuickNote.jsx';
@@ -29,7 +29,7 @@ import ShareResultCard from './ShareResultCard.jsx';
 import { feedQuestionPresentation } from '../../services/exampleQuestion.js';
 
 /** 정의: 카드 전환 제스처가 아닌, 사용자의 스크롤 거리를 그대로 반영하는 연속 피드다. */
-export default function FeedView({ commentState, onCommentStateChange, locale = 'ko', feedMode = 'all', onFeedModeChange, categories, cards, activeCategory, featuredPostId = null, landingPostId = null, hasMore = false, onLoadMore, onVisiblePostIdsChange, votedIds, boostCandidateIds, boostedPostIds, liveReactions = [], savedPostIds, followingIds, currentUserId, positionReady = false, ratingEligible = false, showParticipationPrompt = false, draftReminder = false, publishedConfirmation = null, onDismissPublishedConfirmation, onOpenInvitations, onCategoryChange, onShuffle, onVote, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onAddComment, onThankComment, onEditComment, onDeleteComment, onLoadComments }) {
+export default function FeedView({ commentState, onCommentStateChange, locale = 'ko', feedMode = 'all', onFeedModeChange, categories, cards, activeCategory, featuredPostId = null, landingPostId = null, activePin, onPinChanged, hasMore = false, onLoadMore, onVisiblePostIdsChange, votedIds, boostCandidateIds, boostedPostIds, liveReactions = [], savedPostIds, followingIds, currentUserId, positionReady = false, ratingEligible = false, showParticipationPrompt = false, draftReminder = false, publishedConfirmation = null, onDismissPublishedConfirmation, onOpenInvitations, onCategoryChange, onShuffle, onVote, onShare, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onAddComment, onThankComment, onEditComment, onDeleteComment, onLoadComments }) {
   const participation = useRatingParticipation({ cards, votedIds, userId: currentUserId, eligible: ratingEligible, onVote, hasMore, locale });
   const [localCommentState, setLocalCommentState] = useState(null);
   const context = commentState === undefined ? localCommentState : commentState;
@@ -74,7 +74,6 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
       const article=[...feed.querySelectorAll('article[data-post-id]')].find(el=>el.dataset.postId===saved?.postId);
       if (entering) {
         root.scrollTop = 0;
-        markGreetingSeen(currentUserId, landingPostId);
       } else if(article)root.scrollTop+=article.getBoundingClientRect().top-root.getBoundingClientRect().top+saved.offset;
       restoring=false;
     });
@@ -178,6 +177,7 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
   function moveCategoryDrag(event) { if (!categoryDrag.current || !categoryRailRef.current) return; categoryRailRef.current.scrollLeft = categoryDrag.current.scrollLeft - (event.clientX - categoryDrag.current.x); }
   function endCategoryDrag() { categoryDrag.current = null; }
 
+  const [pinCard, setPinCard] = useState(null);
   const [quickInvitePostId,setQuickInvitePostId]=useState(null);
   const publishedPhoto = publishedConfirmation?.card;
   const canInviteForPublishedPhoto = publishedPhoto?.visibility === 'public'
@@ -199,11 +199,14 @@ export default function FeedView({ commentState, onCommentStateChange, locale = 
     {ratingEligible && <RatingParticipation locale={locale} participation={participation} />}
     {publishedConfirmation ? <FeedUploadNudge locale={locale} kind="published" onAction={onDismissPublishedConfirmation} onShare={canInviteForPublishedPhoto && onOpenInvitations ? () => setQuickInvitePostId(publishedConfirmation.id) : undefined} /> : draftReminder ? <FeedUploadNudge locale={locale} kind="draft" onAction={onStartUpload} /> : showParticipationPrompt && votedIds?.size > 0 && feedMode === 'all' ? <FeedUploadNudge locale={locale} kind="prompt" onAction={onStartUpload} /> : null}
 
+    {pinCard && onPinChanged && <FeedPinDialog card={pinCard} locale={locale} onClose={() => setPinCard(null)} onChanged={onPinChanged} />}
     {quickInvitePostId && <QuickInviteDialog postId={quickInvitePostId} locale={locale} onClose={()=>setQuickInvitePostId(null)} onManage={()=>{onOpenInvitations?.(quickInvitePostId);setQuickInvitePostId(null);}}/>}
     {ratingEligible && <div className="mx-4 mb-1.5 shrink-0 text-right"><ParticipationFeedback locale={locale} className="min-h-8 text-[10px] text-[#66686d] underline underline-offset-2" /></div>}
     {(cards.length || hasMore) ? <section ref={feedRef} className="editorial-feed editorial-feed--scroll relative flex w-full min-h-0 flex-col items-center">
       <div className="media-carousel media-carousel--scroll relative w-full">
-        {cards.map((item) => <FeedPost key={item.id} initialMediaIndex={restoredPosition?.postId===item.id?restoredPosition.mediaIndex:0} card={item} locale={locale} categories={categories} clockNow={clockNow} hasVoted={votedIds?.has(item.id)} isOwnPost={Boolean(item.authorId === currentUserId || (item.isMyUpload && !item.authorId))} boostEligible={boostCandidateIds?.has(item.id)} boostRequested={boostedPostIds?.has(item.id) || item.boostStatus === 'active'} liveReactions={liveReactions.filter((reaction) => reaction.postId === item.id)} saved={savedPostIds?.has(item.id)} following={followingIds?.has(item.authorId ?? `sample:${String(item.author).trim().toLowerCase()}`)} currentUserId={currentUserId} onVote={participation.vote} hasFeedbackNext={votedIds?.has(item.id) && Boolean(participation.feedbackTarget(item))} onNext={handleNextPhoto} nextStatus={nextNavigation?.scope === navigationScope && nextNavigation.cardId === item.id ? nextNavigation.status : null} onShare={onShare} onInvite={item.authorId === currentUserId && item.visibility === 'public' && item.evaluationType === 'BINARY' && item.mediaType === 'image' && !item.comparisonMode ? () => setQuickInvitePostId(item.id) : undefined} onToggleSave={onToggleSave} onToggleFollow={onToggleFollow} onBlockAuthor={onBlockAuthor} onReportPost={onReportPost} onBoost={onBoost} onStartUpload={onStartUpload} onOpenComments={(post) => { updateContext(previous => ({ post, postId: post.card.id, body: previous?.postId === post.card.id ? previous.body : '' })); void onLoadComments?.(post.card.id); }} />)}
+        {cards.map((item) => <FeedPost key={item.id} initialMediaIndex={restoredPosition?.postId===item.id?restoredPosition.mediaIndex:0} card={item} locale={locale} categories={categories}
+          pinned={activePin?.postId === item.id}
+          onManagePin={onPinChanged && item.visibility === 'public' && item.authorId && !item.comparisonMode ? () => setPinCard(item) : undefined} clockNow={clockNow} hasVoted={votedIds?.has(item.id)} isOwnPost={Boolean(item.authorId === currentUserId || (item.isMyUpload && !item.authorId))} boostEligible={boostCandidateIds?.has(item.id)} boostRequested={boostedPostIds?.has(item.id) || item.boostStatus === 'active'} liveReactions={liveReactions.filter((reaction) => reaction.postId === item.id)} saved={savedPostIds?.has(item.id)} following={followingIds?.has(item.authorId ?? `sample:${String(item.author).trim().toLowerCase()}`)} currentUserId={currentUserId} onVote={participation.vote} hasFeedbackNext={votedIds?.has(item.id) && Boolean(participation.feedbackTarget(item))} onNext={handleNextPhoto} nextStatus={nextNavigation?.scope === navigationScope && nextNavigation.cardId === item.id ? nextNavigation.status : null} onShare={onShare} onInvite={item.authorId === currentUserId && item.visibility === 'public' && item.evaluationType === 'BINARY' && item.mediaType === 'image' && !item.comparisonMode ? () => setQuickInvitePostId(item.id) : undefined} onToggleSave={onToggleSave} onToggleFollow={onToggleFollow} onBlockAuthor={onBlockAuthor} onReportPost={onReportPost} onBoost={onBoost} onStartUpload={onStartUpload} onOpenComments={(post) => { updateContext(previous => ({ post, postId: post.card.id, body: previous?.postId === post.card.id ? previous.body : '' })); void onLoadComments?.(post.card.id); }} />)}
       </div>
       {hasMore && <div ref={pageSentinelRef} className="feed-page-sentinel" aria-live="polite">
         {!cards.length || loadMoreError || !('IntersectionObserver' in window) ? <button type="button" disabled={loadingMore} onClick={() => void requestNextPage()}>{loadingMore ? ((locale === 'es' ? "Cargando..." : locale === 'zh' ? "正在加载…" : locale === 'en' ? 'Loading…' : '불러오는 중…')) : ((locale === 'es' ? "Cargar más" : locale === 'zh' ? "加载更多" : locale === 'en' ? 'Load more' : '더 불러오기'))}</button> : null}
@@ -272,7 +275,7 @@ function FeedUploadNudge({ locale, kind, onAction, onShare }) {
   return <aside className="mx-4 mb-1.5 flex shrink-0 items-center gap-2 rounded-lg border border-[#d9d4c9] bg-[#fbf9f4] px-3 py-2 text-[#1b1c19] shadow-sm" aria-label={content.title}><span className="material-symbols-outlined text-[19px] text-[#d94c70]" aria-hidden="true">{content.icon}</span><div className="min-w-0 flex-1"><strong className="block text-[11px]">{content.title}</strong><p className="text-[10px] text-[#66686d]">{content.body}</p></div><div data-no-translate className="flex shrink-0 flex-col items-end gap-1">{onShare && <button type="button" onClick={onShare} className="min-h-11 max-w-[10rem] rounded-xl bg-[#735c00] px-2.5 py-1 text-center text-[11px] font-bold text-white">{(locale === 'es' ? "Crear enlace de invitación para amigos" : locale === 'zh' ? "创建好友邀请链接" : korean ? '친구에게 평가 링크 만들기' : 'Create a link for friends')}</button>}<button type="button" onClick={action} className="min-h-8 shrink-0 rounded-full border border-[#d94c70]/60 px-2.5 py-1 text-[10px] font-bold text-[#a22d50]">{content.action}</button></div></aside>;
 }
 
-function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, hasVoted, isOwnPost, boostEligible, boostRequested, liveReactions, saved, following, currentUserId, onVote, hasFeedbackNext, onNext, nextStatus, onShare, onInvite, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onOpenComments }) {
+function FeedPost({ initialMediaIndex=0, card, locale, pinned, onManagePin, categories, clockNow, hasVoted, isOwnPost, boostEligible, boostRequested, liveReactions, saved, following, currentUserId, onVote, hasFeedbackNext, onNext, nextStatus, onShare, onInvite, onToggleSave, onToggleFollow, onBlockAuthor, onReportPost, onBoost, onStartUpload, onOpenComments }) {
   const [mediaIndex, setMediaIndex] = useState(0);
   const [nearViewport, setNearViewport] = useState(false);
   const [imagePrepared, setImagePrepared] = useState(false);
@@ -424,6 +427,7 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
   const nextLabel = firstActions
     ? { ko: '다음 사진 평가', en: 'Rate next photo', zh: '评价下一张', es: 'Valorar otra' }[locale]
     : resultVisible ? { ko: '다음 사진', en: 'Next photo', zh: '下一张', es: 'Siguiente' }[locale] : { ko: '사진 건너뛰기', en: 'Skip photo', zh: '跳过照片', es: 'Omitir foto' }[locale];
+  const pinText = feedPinText(locale);
   const nextStatusText = nextStatus ? ({
     ko: { loading: '다음 사진을 불러오는 중…', retry: '다음 사진을 불러오지 못했어요. 다시 눌러 주세요.', end: '이 목록의 마지막 사진이에요. 다른 카테고리도 살펴보세요.' },
     en: { loading: 'Loading more photos…', retry: 'Could not load the next photo. Tap again to retry.', end: 'You reached the end of this list. Try another category.' },
@@ -444,7 +448,7 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
       <div className="feed-top-overlay__row">
         <div className="flex min-w-0 flex-col items-start gap-px">
           <div className="flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-0.5 shadow-lg backdrop-blur-sm"><span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ backgroundColor: theme.color, boxShadow: `0 0 8px ${theme.color}` }} /><span className="font-mono text-[8px] font-bold leading-none tracking-wide text-white">{isVideo ? ((locale === 'es' ? "Video" : locale === 'zh' ? "视频" : locale === 'en' ? 'VIDEO' : '영상')) : ((locale === 'es' ? "Foto" : locale === 'zh' ? "照片" : locale === 'en' ? 'PHOTO' : '사진'))}</span><time dateTime={card.publishedAt || undefined} className="font-mono text-[8px] leading-none text-white/75">{timestamp}</time></div>
-          <div className="flex flex-wrap items-stretch gap-1"><CategoryBadge theme={theme} category={card.category} />{questionDisplay.showAI && <span data-no-translate title={aiLabel} className="inline-flex items-center rounded-full border border-white/40 bg-[#061225]/85 px-2 py-0.5 text-[10px] font-semibold leading-none text-white"><span aria-hidden="true">AI</span><span className="sr-only">{aiLabel}</span></span>}</div>
+          <div className="flex flex-wrap items-stretch gap-1"><CategoryBadge theme={theme} category={card.category} />{pinned && <span className="inline-flex items-center rounded-full bg-[#1b1c19]/85 px-2 text-[11px] font-bold text-white">{pinText.pinned}</span>}{questionDisplay.showAI && <span data-no-translate title={aiLabel} className="inline-flex items-center rounded-full border border-white/40 bg-[#061225]/85 px-2 py-0.5 text-[10px] font-semibold leading-none text-white"><span aria-hidden="true">AI</span><span className="sr-only">{aiLabel}</span></span>}</div>
         </div>
         <UserBadge locale={locale} author={card.author} canFollow={Boolean(card.author) && !isOwnPost && card.authorId !== currentUserId} canReport={Boolean(currentUserId && card.authorId) && card.authorId !== currentUserId} following={following} onToggleFollow={() => onToggleFollow?.(authorKey)} onBlock={() => onBlockAuthor?.(authorKey, card.author)} onReport={() => setReportOpen(true)} />
       </div>
@@ -482,6 +486,9 @@ function FeedPost({ initialMediaIndex=0, card, locale, categories, clockNow, has
         if (firstActions) trackGa4Event('first_rating_next_clicked', { locale });
         onNext?.(card, !resultVisible);
       }} data-rated={resultVisible} aria-label={nextAccessibleLabel} className="feed-next-action">{nextLabel}<ChevronRight size={17} aria-hidden="true" /></button>
+      {onManagePin && <button type="button" className="px-2 text-xs font-semibold text-[#88163b]" onClick={onManagePin}>
+        {pinned ? pinText.manage : pinText.pin}
+      </button>}
       {nextStatusText && <p role="status" className="feed-next-status">{nextStatusText}</p>}
     </div>
     {card.commentsAllowed && <CommentPreview locale={locale} comments={card.comments ?? []} saved={saved} color={theme.color} notice={saveNotice} onToggleSave={toggleSaved} onShare={() => setSharePreviewOpen(true)} onExpand={() => onOpenComments({ card, media: activeMedia, timestamp })} />}
