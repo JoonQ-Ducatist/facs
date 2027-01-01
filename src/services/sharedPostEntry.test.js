@@ -82,3 +82,23 @@ test('an RLS-hidden shared photo never gets a card or signed media, and paginati
   await listSupabasePublishedFeedCards({ limit: 1, cursor: nextId, sharedPostId: sharedId, client });
   assert.deepEqual(client.queried, [[sharedId, regularId], [regularId]]);
 });
+
+test('temporary pin adds one visible card without changing the personalized cursor or other entry points', async () => {
+  const client = feedClient([regularId, sharedId]);
+  const rpc = client.rpc;
+  const pin = { postId: sharedId, expiresAt: '2027-01-03T00:00:00Z' };
+  client.rpc = async (name, args) => name === 'get_active_feed_pin' ? { data: pin } : rpc(name, args);
+  const options = { client, includePin: true, limit: 1 };
+  const first = await listSupabasePublishedFeedCards(options);
+  assert.deepEqual(first.data.map(card => card.id), [sharedId, regularId]);
+  assert.deepEqual(first.meta.activePin, pin);
+  assert.equal(first.meta.nextCursor, regularId);
+  for (const request of [{ cursor: regularId }, { category: 'WORK' }, { mode: 'waiting' }, { sharedPostId: regularId }, { includePin: false }]) {
+    const page = await listSupabasePublishedFeedCards({ ...options, ...request });
+    assert.equal(page.meta.activePin, null);
+    assert.ok(!page.data.some(card => card.id === sharedId));
+  }
+  const hidden = await listSupabasePublishedFeedCards({ ...options, client: { ...feedClient([regularId]), rpc: client.rpc } });
+  assert.equal(hidden.meta.activePin, null);
+  assert.deepEqual(hidden.data.map(card => card.id), [regularId]);
+});
