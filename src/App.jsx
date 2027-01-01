@@ -52,7 +52,7 @@ import { resetMediaUrls } from './services/mediaUrls.js';
 import { AUTH_ACTION_ERROR, beginOAuthSignIn, requestEmailMagicLink, signOutCurrentSession, verifyEmailCode } from './services/authService.js';
 import { checkHandleAvailability, getHandleSuggestionsWithAvailability, getMyProfile, getProfileAvatarUrl, getPublicHandle, isConfiguredHandle, mapHandleSaveResult, updateMyHandle, updateMyProfilePresentation, uploadMyProfileAvatar } from './services/profileService.js';
 import { isLocalQaAccountMode, resetLocalQaAbRelationshipState, signInWithLocalQaAccount } from './services/localQaAccounts.js';
-import { resolveFeedCardIndex, newYearEntry } from './services/feedSelection.js';
+import { resolveFeedCardIndex } from './services/feedSelection.js';
 import { acceptCurrentTerms, CURRENT_TERMS_VERSION, getMyTermsAcceptanceStatus } from './services/termsAcceptance.js';
 import { selectUniqueAccountRecommendations } from './services/recommendationService.js';
 
@@ -623,9 +623,7 @@ export default function App() {
     setHasMoreFeed(false);
     if (!authUser) { setFeedHydrated(true); return undefined; }
     const useSharedEntry = Boolean(sharedPostId && sharedEntryHandled.current !== sharedPostId && !requestedCategory && feedMode === 'all');
-    const greeting = !sharedPostId && !featuredPostId && !requestedCategory && feedMode === 'all' && !feedRefreshKey
-      ? newYearEntry(authUser.id) : null;
-    const landing = useSharedEntry ? sharedPostTarget : greeting;
+    const landing = useSharedEntry ? sharedPostTarget : null;
     setFeedHydrated(false);
     setFeedLoadError(false);
     async function hydrateFeed() {
